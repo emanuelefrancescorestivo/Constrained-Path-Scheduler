@@ -55,7 +55,7 @@ PARTS: tuple[tuple[str, str], ...] = (
     ("cards_make", "Cards from notes"),
     ("tips", "Tips"),
     ("weekly", "The weekly note"),
-    ("coach", "The coach"),
+    ("coach", "Questions to Spark"),
     ("garden", "How it works"),  # D116
     ("science", "The science behind it"),
     ("you", "Your avatar"),

@@ -7,12 +7,12 @@
   <div class="row-end"><button type="submit" name="on" value="{{ '0' if ai.on else '1' }}" class="btn{% if not ai.on %} btn-primary{% endif %}">{% if ai.on %}{{ _("Turn AI off") }}{% else %}{{ _("Turn AI on") }}{% endif %}</button></div>
 </form>
 {# D176: the coach's answers with AI a day, and premium by a code from the owner. #}
-<h2 class="section" id="premium">{{ _("The coach with AI") }}</h2>
+<h2 class="section" id="premium">{{ _("Spark with AI") }}</h2>
 <div class="card premium-card">
   {% if premium.on %}
-  <p><b>{{ _("Premium") }}</b> · {{ _n("the coach answers with AI up to {n} time a day.", "the coach answers with AI up to {n} times a day.", premium.most) }}{% if premium.since %} {{ _("Since {date}.", date=premium.since) }}{% endif %}</p>
+  <p><b>{{ _("Premium") }}</b> · {{ _n("Spark answers with AI up to {n} time a day.", "Spark answers with AI up to {n} times a day.", premium.most) }}{% if premium.since %} {{ _("Since {date}.", date=premium.since) }}{% endif %}</p>
   {% else %}
-  <p>{{ _n("Free: the coach answers with AI {n} time a day, then from the tips.", "Free: the coach answers with AI {n} times a day, then from the tips.", premium.free) }}</p>
+  <p>{{ _n("Free: Spark answers with AI {n} time a day, then from the tips.", "Free: Spark answers with AI {n} times a day, then from the tips.", premium.free) }}</p>
   <form method="post" action="/p/{{ token }}/premium" class="premium-form">
     <label for="premium-code">{{ _("Premium code") }}</label>
     <div class="row-input"><input id="premium-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" placeholder="ABCD-EFGH-JKLM" required><button type="submit" class="btn btn-tinted">{{ _("Use it") }}</button></div>

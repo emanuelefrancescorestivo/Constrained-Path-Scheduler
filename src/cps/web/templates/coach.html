@@ -1,21 +1,29 @@
 {% extends "base.html" %}
 {% from "_mascot.html" import mascot %}
-{% block title %}{{ _("Ask the coach") }} · {{ APP }}{% endblock %}
-{# D374: without a script, a question and its answer on this page; with one, Spark's conversation opens over it. #}
+{% block title %}{{ _("Ask Spark") }} · {{ APP }}{% endblock %}
+{# D415: what was the coach's page (D65), which took one question and gave one answer. Where the conversation can
+   open (ui.js) it does, and the page is a door to it; where it cannot, in a browser without scripts or popovers, the
+   question is asked and answered here. #}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/courses">{{ _("Courses") }}</a></p>
 <div class="page-title">
-  <h1>{{ _("Ask the coach") }}</h1>
-  <p>{{ _("A question about a lecture, a topic or how to study. The coach sums up what matters and quizzes you, from your course's files when it has them, and gives the research behind its advice.") }}</p>
+  <h1>{{ _("Ask Spark") }}</h1>
+  <p>{{ _("A question about a lecture, a topic or how to study. Spark sums up what matters and quizzes you, from your course's files when it has them, and gives the research behind its advice.") }}</p>
 </div>
 
-<form method="post" action="/p/{{ token }}/coach" class="card coach-form"{% if not answer and not error %} data-spark-open{% endif %}>
+{% if not answer and not error %}
+<section class="card mascot-tip spark-door" data-with-spark data-spark-open hidden>
+  {{ mascot("wave", "mascot-coach") }}
+  <div class="mascot-words"><p>{{ _("Ask me anything: a lecture, an exercise, your plan.") }}</p><a class="btn btn-primary" href="/p/{{ token }}/coach" data-spark>{{ _("Ask Spark") }}</a></div>
+</section>
+{% endif %}
+<form method="post" action="/p/{{ token }}/coach" class="card coach-form"{% if not answer and not error %} data-without-spark{% endif %}>
   <label for="coach-question">{{ _("Your question") }}</label>
   <textarea id="coach-question" name="question" rows="3" maxlength="{{ limit }}" required placeholder="{{ _('I have a quiz on lectures 10 and 11 tomorrow: what matters most?') }}">{{ asked or "" }}</textarea>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <div class="row-end"><button type="submit" class="btn btn-primary">{{ _("Ask") }}</button></div>
   <p class="hint">{% if by_ai %}{{ _("AI is on: Claude, a model by Anthropic, answers from your course's files read from Moodle, the tips and what your plan says today: your next exams, the topics you may remember least, today's sessions. Your question is not kept.") }}
-    {% if allowance %}<span class="coach-left">{% if allowance.left %}{{ _n("{n} answer with AI left today.", "{n} answers with AI left today.", allowance.left) }}{% else %}{{ _("Today's answers with AI are used: until midnight the coach answers from the tips.") }}{% if not allowance.premium %} <a href="/p/{{ token }}/settings/data#premium">{{ _("A premium code gives more") }}</a>{% endif %}{% endif %}</span>{% endif %}{% else %}{{ _("AI is off: the coach matches your question to the tips.") }}{% if ai_available %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a>{% endif %}{% endif %}</p>
+    {% if allowance %}<span class="coach-left">{% if allowance.left %}{{ _n("{n} answer with AI left today.", "{n} answers with AI left today.", allowance.left) }}{% else %}{{ _("Today's answers with AI are used: until midnight Spark answers from the tips.") }}{% if not allowance.premium %} <a href="/p/{{ token }}/settings/data#premium">{{ _("A premium code gives more") }}</a>{% endif %}{% endif %}</span>{% endif %}{% else %}{{ _("AI is off: Spark matches your question to the tips.") }}{% if ai_available %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a>{% endif %}{% endif %}</p>
 </form>
 
 {% if answer %}
@@ -24,7 +32,7 @@
   <div class="card mascot-tip">
     {{ mascot(answer.mood, "mascot-coach") }}
     <div class="mascot-words">
-      <span class="tip-reason">{% if answer.by == "ai" %}{{ _("The coach, with AI") }}{% else %}{{ _("The coach, from the tips") }}{% endif %}</span>
+      <span class="tip-reason">{% if answer.by == "ai" %}{{ _("Spark, with AI") }}{% else %}{{ _("Spark, from the tips") }}{% endif %}</span>
       <p>{{ answer.answer }}</p>
       {% if answer.points %}
       <p class="kicker">{{ _("What matters") }}</p>

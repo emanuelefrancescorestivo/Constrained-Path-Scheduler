@@ -472,7 +472,7 @@ async function reopen(form, name) {
 }
 
 // -- Spark, floating (D71) --------------------------------------------------------
-// The bubble is a link to the coach; where the browser knows popovers, it opens
+// Each door is a link to Spark's page; where the browser knows popovers, it opens
 // Spark's sheet instead.
 const sparkSheet = document.getElementById("spark-help");
 if (sparkSheet && "popover" in HTMLElement.prototype) {
@@ -513,6 +513,9 @@ if (sparkSheet && "popover" in HTMLElement.prototype) {
       talk(says.dataset.ask);
     });
   }
+  // D415: Spark's own page is a door to the conversation, and its form is for who cannot open it.
+  document.querySelectorAll("[data-with-spark]").forEach((part) => (part.hidden = false));
+  document.querySelectorAll("[data-without-spark]").forEach((part) => (part.hidden = true));
   if (document.querySelector("[data-spark-open]")) talk();
 }
 

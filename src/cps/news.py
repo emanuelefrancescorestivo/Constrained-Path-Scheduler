@@ -316,6 +316,11 @@ ALSO: tuple[tuple[str, str, str], ...] = (
         "/community",
     ),
     (
+        "calendar-cog",
+        "Set up your week, a tap for each thing you have on, and the plan is made around it.",
+        "/week",
+    ),
+    (
         "calendar-range",
         "Drag a class or an exam to when it really is: the rest of your plan stays put.",
         "/week",
@@ -723,6 +728,15 @@ ENTRIES: tuple[Entry, ...] = (
         "challenge them to a week of Focus.",
         "/community",
         "Open Community",
+        quiet=True,
+    ),
+    Entry(
+        41,
+        date(2027, 1, 1),
+        "Your week first, then the plan",
+        "Put in training, work and dinners, a tap each, while the plan waits. Then it is made around them.",
+        "/week",
+        "Open the calendar",
         quiet=True,
     ),
 )

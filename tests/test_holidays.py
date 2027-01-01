@@ -161,6 +161,7 @@ def web(tmp_path):
 def test_today_s_card_rests_the_holiday_in_one_tap_and_progress_undoes_it(web, sub):
     service.save_subscription(web.root, sub)
     token = sub.token
+    web.post(f"/p/{token}/week/not-now")  # what the week holds is asked before it (D414)
     page = unescape(web.get(f"/p/{token}").text)
     assert 'action="/p/' + token + '/holiday"' in page
     assert "No classes from" in page and "Rest, or keep studying?" in page

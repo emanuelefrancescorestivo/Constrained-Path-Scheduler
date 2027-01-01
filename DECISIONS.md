@@ -13713,3 +13713,31 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Rejected.** All the weeks' classes at once: a class that moves for good moves in the timetable, which the app reads again by itself.
 
 **How to go back.** `_where_put` returning the class as the timetable has it: what was moved is ignored, and nothing is lost.
+
+## D414. The week is set first, and the plan is made round it
+
+**Asked.** The owner, on 2027-01-01: "maybe you should let the user enter a planning mode in which they set all commitments they have that week and after they fill it the plan is shaped around those". Shown in five lines first, and built after their yes.
+
+**Chosen.**
+
+- **"Set up your week", in the calendar's bar**, on a phone an icon beside Today. The sessions fade and lie behind: they stay where they were, and cannot be touched.
+- **What, then when.** A row of chips names what can be put in: first what the student has put in before, by its own name, then the kinds. A tap puts an hour of it there, a drag its length, on that day alone; the message offers "Every week". Nothing is typed, but for "Something else…", which asks for its name.
+- **The whole of the calendar is theirs meanwhile**: a class, a test, an exam the student gave and lunch are dragged as on any day, or skipped from their sheet.
+- **Each change is saved as it is made (D165); only the plan waits** (`service.plan_waits`, `options["waits"]`): the calendar is read again under the sessions it had, which takes no planning. "Make the plan" makes all of it again, and says how many sessions have changed place.
+- **Nobody is left with a plan that ignores what they put in.** Who opens Today has the plan made then, and a calendar app's reading or the reminders' round has it made after ten minutes. Who comes back to the calendar finds the week as they left it. A page the phone only asks for ahead of a tap makes nothing.
+- **Two ways back.** "Undo" after the plan is made gives the week as it was put in, its plan waiting again; "Cancel" the calendar as it was before all of it, for three hours (`web/undo.py`).
+- **Today asks once a week**, from Sunday at five to Tuesday, when the week has sessions; "Not this week" puts it away until the next. Who has set their week by themselves is not asked.
+
+**Rejected.** A draft kept on the phone until the plan is made: a page closed by mistake would lose a week's dinners, and the laptop would not know of them. A form with a list of commitments: a week is a grid, and everybody already knows where Thursday evening is.
+
+**How to go back.** `plan_waits` yielding without a mark: each change plans at once, as on any day. What was put in stays.
+
+## D415. Spark, and no coach
+
+**Asked.** The owner, on 2027-01-01, of the page "Ask the coach": "i even forgot about this honestly what does it even do maybe we dont need it anymore". Told that it was Spark's older form, one question and one answer, they said yes to letting Spark take its place.
+
+**Chosen.** One name and one place. Every door says "Ask Spark" and opens the conversation where one is, the menu's too. What was the coach's page, at the same address for who had kept it, is a door to the same conversation; where a browser cannot open it, without scripts or popovers, it still takes a question and answers it. The tutor that answers a question to the class first is Spark by name as well, on the privacy page too.
+
+**Rejected.** Taking the address out: an old link, and who has no scripts, would find nothing.
+
+**How to go back.** The page's form without `data-without-spark`, and the old words.

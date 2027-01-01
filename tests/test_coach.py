@@ -10,6 +10,7 @@ now (tests/test_coach_premium.py); never the plan's address. The question is not
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, date, datetime
 from html import unescape
 from pathlib import Path
@@ -133,6 +134,11 @@ from fastapi.testclient import TestClient  # noqa: E402
 from cps.web import Config, create_app  # noqa: E402
 
 
+def visible(page: str) -> str:
+    """A page's words, without its tags."""
+    return re.sub(r"<(script|style|template)\b.*?</\1>|<[^>]+>", " ", page, flags=re.S).casefold()
+
+
 def test_the_coach_page_without_its_scripts(tmp_path):
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
@@ -142,14 +148,21 @@ def test_the_coach_page_without_its_scripts(tmp_path):
         token = start.headers["location"].split("/")[2]
         assert f'href="/p/{token}/coach"' in web.get(f"/p/{token}/tips").text
         page = unescape(web.get(f"/p/{token}/coach").text)
-        assert "Demander au coach" in page and "L'IA est désactivée" in page
+        assert "Demander à Spark" in page and "L'IA est désactivée" in page
+        # D415: a door to Spark's conversation where the browser can open it, and then no form; the form
+        # where it cannot, and with an answer on the page whatever the browser.
+        door = page.index("data-with-spark data-spark-open hidden")
+        assert door < page.index('class="card coach-form" data-without-spark') and "coach" not in visible(
+            page
+        )
+        menu = page[page.index('<aside class="sidebar"') : page.index("</aside>")]
+        assert f'<a href="/p/{token}/coach" data-spark>' in menu
 
         asked = unescape(web.post(f"/p/{token}/coach", data={"question": "Le café avant de réviser ?"}).text)
-        assert (
-            f"/p/{token}/tips?topic=body#tip-caffeine" in asked and "Le coach, d'après les conseils" in asked
-        )
+        assert f"/p/{token}/tips?topic=body#tip-caffeine" in asked and "Spark, d'après les conseils" in asked
         assert 'class="mascot is-think"' in asked
         assert "Le café avant de réviser ?" in asked  # in the box again, nowhere stored
+        assert "data-with" not in asked and 'class="card coach-form">' in asked
         empty = unescape(web.post(f"/p/{token}/coach", data={"question": "?"}).text)
         assert "pose une question en quelques mots" in empty
     measures = service.engagement(tmp_path)

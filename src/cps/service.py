@@ -56,6 +56,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
@@ -2801,6 +2802,9 @@ def _refresh(
     subscription = _without_quiz_tasks(subscription)
     subscription = _with_repeated_tasks(subscription, now)
     options = subscription.options
+    if options.get("waits") and not _WAITS.get():
+        # D414: the week is set, or was left as it is: the whole plan is made round it.
+        options = {k: v for k, v in options.items() if k not in ("waits", "stay")}
     cached = subscription.ics_text
     try:
         if subscription.source_url and (reread or cached is None):
@@ -2835,6 +2839,8 @@ def _refresh(
                 if s.start_day < cut or session_id(s) in reported
             )
             stay = _what_stays(previous, done, options, now)
+            if _WAITS.get():
+                return _with_plan_waiting(subscription, previous, report, now)
         subjects = [SubjectSpec(**s) for s in subscription.subjects]
         if options.get("engine", "planner") == "assistant":
 
@@ -2868,9 +2874,10 @@ def _refresh(
     except NothingToPlan as error:
         # A student whose exams are not out yet is told by Today what to add, not that something went
         # wrong (AUDIT 229). With a plan from before, why it stays as it was is still said.
-        return replace(subscription, error=str(error) if subscription.plan is not None else None)
+        said = str(error) if subscription.plan is not None else None
+        return replace(subscription, options=options, error=said)
     except ServiceError as error:
-        return replace(subscription, error=str(error))
+        return replace(subscription, options=options, error=str(error))
     # A pin behind now has done its work: its session is in the history.
     pins = [p for p in options.get("pins", ()) if datetime.fromisoformat(p["end"]) > now]
     apart = _studied_apart(subscription, plan, now)
@@ -2915,7 +2922,8 @@ def stay_put(subscription: Subscription, now: datetime) -> Subscription:
 def plan_again(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
     """The whole plan made again around what is on the calendar; what the student placed stays there."""
     options = {k: v for k, v in subscription.options.items() if k != "stay"}
-    fresh = refresh_subscription(replace(subscription, options=options), now=now, reread=False)
+    with plan_waits(False):
+        fresh = refresh_subscription(replace(subscription, options=options), now=now, reread=False)
     if fresh.error:
         raise InvalidInput(fresh.error)
     return fresh
@@ -2977,6 +2985,113 @@ def made_room(
     was = [s for s in PlanReport.from_dict(before.plan).sessions if datetime.fromisoformat(s.start) > now]
     near = (session_id(s) for s in was if f"{_local(s.start, zone):%Y-%m-%d}" < until)
     return sum(1 for sid in near if sid not in there and sid not in moved)
+
+
+# D414 (the owner, 2027-01-01: "maybe you should let the user enter a planning mode in which they set all
+# commitments they have that week and after they fill it the plan is shaped around those"). While they set
+# the week, each change is saved as it is made, and the plan waits: its sessions stay where they were, over
+# a calendar that changes under them. It is made when they say the week is set, or when they leave it.
+_WAITS: ContextVar[bool] = ContextVar("plan_waits", default=False)
+WAITS_MOST = timedelta(minutes=10)  # then a calendar app, or a reminder, has the plan made
+
+
+@contextlib.contextmanager
+def plan_waits(on: bool = True) -> Iterator[None]:
+    """A change made inside leaves the plan as it is, to be made later (`plan_again`)."""
+    mark = _WAITS.set(on)
+    try:
+        yield
+    finally:
+        _WAITS.reset(mark)
+
+
+def waits(subscription: Subscription, now: datetime | None = None, least: timedelta = timedelta(0)) -> bool:
+    """Whether the plan waits for the student to finish setting their week, since `least` ago or longer."""
+    since = subscription.options.get("waits")
+    if not since:
+        return False
+    return (now or datetime.now(UTC)) - datetime.fromisoformat(since) >= least
+
+
+def settle_week(store: str | os.PathLike, token: str, now: datetime | None = None) -> Subscription | None:
+    """The plan made round a week the student has left without saying it was set (D414)."""
+    now = now or datetime.now(UTC)
+
+    def settled(current: Subscription) -> Subscription:
+        return refresh_subscription(current, now=now, reread=False) if waits(current) else current
+
+    try:
+        return update_subscription(store, token, settled)
+    except Conflict:  # it keeps changing: whoever reads it next
+        return load_subscription(store, token)
+
+
+def _with_plan_waiting(
+    subscription: Subscription, plan: PlanReport, report: CalendarReport, now: datetime
+) -> Subscription:
+    """The calendar as it is now, under the sessions the plan had."""
+    days = plan.settings.horizon_days
+    zone = _zone(report.tz)
+    given = {
+        str(s["name"]): _iso(_local(str(s["exam"]), zone)) for s in subscription.subjects if s.get("exam")
+    }
+    waiting = replace(
+        plan,
+        events=(_extend(report, days) if days > report.days else report).events,
+        subjects=tuple(replace(s, exam=given.get(s.name, s.exam)) for s in plan.subjects),
+    )
+    since = now.astimezone(UTC).isoformat(timespec="seconds")
+    set_ = {"waits": since, "week_set": _week_to_set(subscription, now).isoformat()}
+    options = {**subscription.options, **set_}
+    return replace(subscription, options=options, plan=waiting.to_dict(), error=None)
+
+
+def sessions_moved(before: Subscription | None, after: Subscription, now: datetime) -> int:
+    """How many of the next two weeks' sessions are at another time, or gone, in the plan `after`: what the
+    week the student set changed."""
+    if before is None or before.plan is None or after.plan is None:
+        return 0
+    there = {session_id(s) for s in PlanReport.from_dict(after.plan).sessions}
+    until = now + timedelta(days=STAY_DAYS)
+    was = (
+        s for s in PlanReport.from_dict(before.plan).sessions if now < datetime.fromisoformat(s.start) < until
+    )
+    return sum(session_id(s) not in there for s in was)
+
+
+def _week_to_set(subscription: Subscription, now: datetime) -> date:
+    """The Monday of the week a student would set now: on a Sunday, the one that begins tomorrow."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    ahead = today + timedelta(days=1) if today.weekday() == 6 else today
+    return ahead - timedelta(days=ahead.weekday())
+
+
+def week_ask(subscription: Subscription, now: datetime | None = None) -> bool:
+    """Whether Today asks what the week holds besides classes (D414): from Sunday at five in the afternoon to
+    Tuesday, once a week, when the plan has sessions in it; never over a first run."""
+    now = now or datetime.now(UTC)
+    if subscription.plan is None or first_run(subscription) is not None:
+        return False
+    local = now.astimezone(_zone(subscription.options["tz"]))
+    if not (local.weekday() in (0, 1) or (local.weekday() == 6 and local.hour >= WEEK_ASK_HOUR)):
+        return False
+    monday = _week_to_set(subscription, now)
+    if subscription.options.get("week_set") == monday.isoformat():
+        return False
+    days = {(monday + timedelta(days=k)).isoformat() for k in range(7)}
+    return any(
+        s.start[:10] in days and datetime.fromisoformat(s.start) > now
+        for s in PlanReport.from_dict(subscription.plan).sessions
+    )
+
+
+WEEK_ASK_HOUR = 17
+
+
+def week_is_set(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """This week was set, or the student said not this week: Today asks again about the next."""
+    monday = _week_to_set(subscription, now or datetime.now(UTC))
+    return replace(subscription, options={**subscription.options, "week_set": monday.isoformat()})
 
 
 def _studied_apart(subscription: Subscription, plan: PlanReport, now: datetime) -> list[dict]:
@@ -5598,6 +5713,8 @@ MESSAGES = (
     # What was taught before the plan began, all of it taken for followed: was any of it skipped (D344)?
     "skipped",
     "remind",
+    # A week begins (D414): what it holds besides classes, before what the last one was.
+    "week",
     "recalled",
     # Last week's friends' league (D189): where the student finished, said in the week after.
     "league",
@@ -7428,6 +7545,8 @@ def send_due_reminders(
     subject = _push_subject(contact, base_url)
     for token in tokens:
         subscription = load_subscription(store, token)
+        if subscription is not None and waits(subscription, now, WAITS_MOST):
+            subscription = settle_week(store, token, now)
         if subscription is not None:
             reached += _send_focus(where, subscription, now, key, subject, send)
             reached += _send_line_reminders(where, subscription, now, key, subject, send)
@@ -7435,7 +7554,7 @@ def send_due_reminders(
             reached += _send_news(where, subscription, now, key, subject, send)
             reached += _send_nudges(store, where, subscription, now, key, subject, send)
         lead = reminder_lead(subscription) if subscription is not None else 0
-        if subscription is None or subscription.plan is None or not lead:
+        if subscription is None or subscription.plan is None or not lead or waits(subscription):
             continue
         if not awake(subscription, now):
             continue  # never between bed and getting up (D129); still due, it waits till then
@@ -10534,6 +10653,7 @@ def calendar_view(
         "first": first.isoformat(),
         "planned": subscription.plan is not None,
         "stays": stays(subscription, moment),  # D412: kept where it is, until made again
+        "waits": waits(subscription),  # D414: the student is setting their week
         "error": subscription.error,
         # Where the sun is at each hour of today (D157), for the ribbon beside the hours.
         "sun": sun_hours(options["tz"], moment.date()),
