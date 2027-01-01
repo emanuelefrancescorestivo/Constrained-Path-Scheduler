@@ -123,10 +123,12 @@ def test_the_pages_ask_before_and_after_and_the_diary_keeps_the_answer(tmp_path)
         assert sent.status_code == 303 and sent.headers["location"] == f"{at}/focus"
         page = unescape(web.get(f"{at}/focus").text)
         assert "is-arriving" not in page and 'id="focus-timer" aria-live="off">0:00<' in page
-        assert "<span>chapter 4</span><small>Explaining it aloud</small>" in page
+        assert '<span id="live-aim">chapter 4</span>' in page  # under the course; the way is in the Studio
+        assert '<p class="studio-way">Explaining it aloud</p>' in page
         clock[0] = NOW + timedelta(minutes=30)
         web.post(f"{at}/focus/finish")
-        assert "Did you finish chapter 4?" in unescape(web.get(f"{at}/log").text)
+        page = unescape(web.get(f"{at}/log").text)
+        assert "<p>chapter 4</p>" in page and "Did you finish it?" in page
         web.post(f"{at}/log/aim", data={"finished": "partly"})
         page = unescape(web.get(f"{at}/log").text)
         assert 'value="partly" class="btn btn-sm btn-primary" aria-pressed="true"' in page

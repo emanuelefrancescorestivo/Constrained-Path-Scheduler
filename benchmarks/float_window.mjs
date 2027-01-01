@@ -1,5 +1,5 @@
 // A session kept in sight over the other apps (DECISIONS.md D358), tried in Chromium: the small window opened, each of
-// its keys pressed, its clock and the heartbeats while the page behind it is hidden, one tap on ChatGPT from the tools;
+// its keys pressed, its clock and the heartbeats while the page behind it is hidden, one tap on ChatGPT from the Studio;
 // then the video that Safari and Android have in its place; then what an iPhone's player is told of the session. Says
 // each thing it looked for, and ends with 1 if one is not so.
 //
@@ -99,7 +99,10 @@ async function aWindow() {
   const tap = async () => {
     const tabs = context.pages().length;
     const link = page.locator(".elsewhere-links a").first();
-    if (!(await link.isVisible())) await page.click('.live-keys [popovertarget="live-tools"]');
+    if (!(await link.isVisible())) {
+      await page.click('.live-keys [popovertarget="live-studio"]'); // the Studio (D416), on Spark's part
+      await page.click('.studio-tabs [for="studio-spark"]');
+    }
     if (!(await link.isVisible())) await page.click(".elsewhere > summary");
     await link.click();
     await page.waitForTimeout(1200);

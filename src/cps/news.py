@@ -739,6 +739,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Open the calendar",
         quiet=True,
     ),
+    Entry(
+        42,
+        date(2027, 1, 1),
+        "A calmer Focus",
+        "The clock leads and one bar holds the rest: steps, files, Spark and the place are in the Studio. "
+        "At the end, your session at a glance.",
+        "/focus",
+        "Open Focus",
+        quiet=True,
+    ),
 )
 
 

@@ -505,13 +505,20 @@ the same commit.
   in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
 - The places to focus in (D320): seven, what happens in each and at which thirds are choices; whether a place makes
   anyone stay longer is for the pilot, and the page claims nothing. A scene that moves costs a browser without a
-  graphics chip 41 to 57 % of one core at phone size, and 20 % once untouched for a minute
-  (`benchmarks/place_cost.mjs`); what it takes from a phone's battery is not measured. A page opened while a session
+  graphics chip 63 to 87 % of one core at phone size, and 31 % once untouched for a minute
+  (`benchmarks/place_cost.mjs`, 1 January 2027, with the dock's glass over it); what it takes from a phone's battery is not measured. A page opened while a session
   runs (from Today, or again) waits for the first tap to be heard. On an iPhone the place and its music are two
   players: if it lets one play at a time, the last one started is heard. A browser from before popovers (Safari before
   17) opens the page's sheets by the script. Drawn by hand, the scenes were looked at in Chromium only, at 393, 820,
   1280 and 1920 px, upright and lying down, with reduced motion and without the script. A postcard keeps the place a
   session ended in, wherever it had begun, and its moments are the clock's.
+- A session's dock and its Studio (D416): looked at in Chromium only, 320 to 1920 px, never on an iPhone. The dock's glass is
+  blurred over a picture that moves, which is drawn again at each step of it: in a browser without a
+  graphics chip that is 4 to 8 points of one core more than the page before it took on the same three places. A device that was
+  slow to blur gets flat panes (D93), and so does who turns the glass off. Where the screen is shorter than 640 px a question
+  to start with makes the page scroll.
+- How much of a session was understood (D416): what its student says right after it, which is known to run ahead of what a
+  test finds. Nothing reads it but the diary: not the plan, not the insights, not Spark.
 - The pauses of a focus session (D323): 25 + 5 and 50 + 10 are conventions. What the ways to rest are said to do is from
   abstracts: one study each, but for doing nothing (37 together); 18 women students for the stairs, 34 people for the water;
   the one on slow breaths is a month of five minutes a day, not one pause. The bell was heard by nobody: its loudness is measured in Chromium, and on

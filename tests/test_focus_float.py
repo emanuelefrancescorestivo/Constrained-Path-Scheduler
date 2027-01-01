@@ -63,7 +63,8 @@ def _script(name: str) -> str:
 
 
 def _card(page: str) -> str:
-    return page[page.index('<template id="float-card"') : page.index("</template>")]
+    begins = page.index('<template id="float-card"')  # Spark's own templates come before it (D416)
+    return page[begins : page.index("</template>", begins)]
 
 
 @pytest.mark.parametrize(

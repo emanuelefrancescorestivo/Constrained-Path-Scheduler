@@ -129,6 +129,8 @@ PLACES: tuple[str, ...] = (
     "pause",  # the focus page's sound, playing or not (D207)
     "music",
     "volume-2",
+    "volume-x",
+    "lamp-desk",  # a session's Studio (D416)
     "picture-in-picture-2",  # a session kept over the other apps (D358)
     # D403: `sparkles` is what AI writes, and nothing else.
     "dices",  # a round or an avatar by surprise

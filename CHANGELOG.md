@@ -4,6 +4,8 @@
 
 ### Added
 
+- A focus session, made calmer: the clock leads, one bar holds the step to do, the pause and Finish, and the Studio keeps the rest together: your path, the week's materials, Spark, and the place with its sound. Each place lends its own two colours. At
+  the end your session is there at a glance, with one question to skip, how much of it you understood, that only you see (DECISIONS.md D416).
 - Set up your week: in the calendar, pick what you have on and tap when. Your sessions fade and wait, then the plan is made around the whole week in one go; Undo gives it back. Today offers it once as a week begins (DECISIONS.md D414).
 - In Community people talk to each other: a heart and a reply on a comment, @name in any words, "Who was there?" on a session, and a challenge between two, so much Focus each in a week, in two tubes of glass. Only somebody you follow can name, ask or
   challenge you, each stands only by your yes, and your profile turns it off (DECISIONS.md D409).
@@ -511,6 +513,7 @@
 
 ### Fixed
 
+- The week's ring on Today has its colour again (AUDIT 356), and the steps you write during a focus session stay in your diary even without an aim (AUDIT 355).
 - On Today the line to add to the to-do is a line again: it had become a tall box with a "+" and half a word (AUDIT 354).
 - On /new and /2027 the bar is as dark as the sky under it, in the light mode too (AUDIT 353).
 - On the calendar the short boxes' words are whole again, a narrow one gives its room to the title first, and a class you skip lies behind what you do instead (AUDIT 350).

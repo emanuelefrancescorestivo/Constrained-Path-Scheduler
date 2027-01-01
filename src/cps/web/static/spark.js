@@ -1,4 +1,5 @@
-// A conversation with Spark (DECISIONS.md D374), in the sheet its button opens (_spark.html), from every page.
+// A conversation with Spark (DECISIONS.md D374), in the sheet its button opens (_spark.html), from every page, or
+// in the Studio of a session running (D416): `settle` says where.
 //
 // - The answer comes as it is written: the server sends it drawn (formulas, lists, programs), a paragraph again
 //   each time it grows, over one request kept open (text/event-stream).
@@ -13,22 +14,16 @@ import { toast } from "./ui.js";
 const KEPT = 40; // turns kept on the device
 const SENT = 12; // turns sent with a message
 
-const sheet = document.getElementById("spark-help");
-const log = sheet.querySelector("[data-chat-log]");
-const chips = sheet.querySelector("[data-chat-chips]");
-const form = sheet.querySelector("[data-chat-bar]");
-const field = form.querySelector("textarea");
-const [sendButton, stopButton] = [form.querySelector('[type="submit"]'), form.querySelector("[data-chat-stop]")];
-const again = sheet.querySelector("[data-chat-new]");
-const plan = `/p/${sheet.dataset.plan}`;
-const KEY = `cps-spark:${sheet.dataset.plan}`;
 const here = () => location.pathname + location.search;
 
-let turns = read(); // {who: "me" | "spark", text, html}; an answer's `cut`, `did`, `rules` say how it went
+let sheet, log, chips, form, field, sendButton, stopButton, again, plan, KEY; // where it is (`settle`)
+let turns = []; // {who: "me" | "spark", text, html}; an answer's `cut`, `did`, `rules` say how it went
 let hello = null; // what the server says of this page
+let ready = null; // settled once it has said it
 let going = null; // the answer under way
 let writing = null; // its turn and its place in the log, once it has begun
 let mending = false; // the last question is in the field, to be corrected
+let follow = true; // the log follows the answer while its end is in sight
 
 function read() {
   try {
@@ -53,9 +48,7 @@ const make = (tag, props = {}, ...children) => {
 };
 const drawn = (html, tag = "span", className = "") => Object.assign(document.createElement(tag), { innerHTML: html, className }); // the server's own markup
 
-// The log follows the answer while its end is in sight; whoever has scrolled up to read is left there.
-let follow = true;
-log.addEventListener("scroll", () => (follow = log.scrollHeight - log.scrollTop - log.clientHeight < 60), { passive: true });
+// Whoever has scrolled up to read is left there.
 const down = (force = false) => {
   if (force || follow) log.scrollTop = log.scrollHeight;
 };
@@ -460,59 +453,84 @@ function size() {
   field.style.height = "auto";
   field.style.height = `${Math.min(field.scrollHeight + 2, 140)}px`;
 }
-field.addEventListener("input", size);
-field.addEventListener("keydown", (event) => {
-  // Return sends, as in every chat; with Shift, and while a word is being composed, it is a new line.
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
-    ask(field.value);
-  }
-});
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  ask(field.value);
-});
-stopButton.addEventListener("click", () => going?.abort());
-again.addEventListener("click", () => {
-  going?.abort();
-  turns = [];
-  mending = false;
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // Nothing was kept.
-  }
-  draw();
-  suggest();
-  field.focus();
-});
 
 // A phone's keyboard covers the page's bottom without moving it: the sheet keeps to what is in view.
 const view = window.visualViewport;
 if (view) {
   const fit = () => {
-    if (!sheet.matches(":popover-open")) return;
+    const over = sheet?.closest("[popover]");
+    if (!over?.matches(":popover-open")) return;
     const covered = innerHeight - view.height > 120;
-    sheet.style.setProperty("--chat-tall", covered ? `${Math.round(view.height)}px` : "");
-    sheet.style.setProperty("--chat-up", covered ? `${Math.max(0, Math.round(innerHeight - view.offsetTop - view.height))}px` : "");
+    over.style.setProperty("--chat-tall", covered ? `${Math.round(view.height)}px` : "");
+    over.style.setProperty("--chat-up", covered ? `${Math.max(0, Math.round(innerHeight - view.offsetTop - view.height))}px` : "");
     down();
   };
   view.addEventListener("resize", fit);
   view.addEventListener("scroll", fit);
 }
 
-const ready = (async () => {
+async function greet() {
+  const place = sheet;
+  let said = null;
   try {
     const answer = await fetch(`${plan}/spark/hello?at=${encodeURIComponent(here())}`, { cache: "no-store" });
-    if (answer.ok) hello = await answer.json();
+    if (answer.ok) said = await answer.json();
   } catch {
     // Offline: the sheet says so when something is asked.
   }
+  if (place !== sheet) return;
+  hello = said;
   if (hello) sheet.querySelector("[data-chat-hello]").textContent = hello.words;
   suggest();
   left();
   after();
   if (hello && hello.ai === "off" && !turns.length) askLeave(suggest);
-})();
-draw();
-if (matchMedia("(pointer: fine)").matches) field.focus();
+}
+
+// Where the conversation goes on: the page's own sheet, or the Studio of a session, whose page takes the place of
+// the one before it without being opened (D320), so that there may be another after the first.
+export function settle(place) {
+  if (place === sheet) return;
+  going?.abort();
+  sheet = place;
+  log = sheet.querySelector("[data-chat-log]");
+  chips = sheet.querySelector("[data-chat-chips]");
+  form = sheet.querySelector("[data-chat-bar]");
+  field = form.querySelector("textarea");
+  [sendButton, stopButton] = [form.querySelector('[type="submit"]'), form.querySelector("[data-chat-stop]")];
+  again = sheet.querySelector("[data-chat-new]");
+  plan = `/p/${sheet.dataset.plan}`;
+  KEY = `cps-spark:${sheet.dataset.plan}`;
+  turns = read();
+  [hello, mending, follow] = [null, false, true];
+  field.addEventListener("input", size);
+  field.addEventListener("keydown", (event) => {
+    // Return sends, as in every chat; with Shift, and while a word is being composed, it is a new line.
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      ask(field.value);
+    }
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    ask(field.value);
+  });
+  stopButton.addEventListener("click", () => going?.abort());
+  again.addEventListener("click", () => {
+    going?.abort();
+    turns = [];
+    mending = false;
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      // Nothing was kept.
+    }
+    draw();
+    suggest();
+    field.focus();
+  });
+  log.addEventListener("scroll", () => (follow = log.scrollHeight - log.scrollTop - log.clientHeight < 60), { passive: true });
+  ready = greet();
+  draw();
+  if (matchMedia("(pointer: fine)").matches) field.focus();
+}

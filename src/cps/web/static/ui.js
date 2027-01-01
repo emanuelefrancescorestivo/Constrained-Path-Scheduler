@@ -480,14 +480,16 @@ if (sparkSheet && "popover" in HTMLElement.prototype) {
   const talk = async (words = "") => {
     sparkSheet.showPopover();
     const chat = await import(sparkSheet.dataset.src);
+    chat.settle(sparkSheet);
     if (words) chat.ask(words);
   };
-  document.querySelectorAll("[data-spark]").forEach((link) =>
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      talk(link.dataset.ask);
-    }),
-  );
+  // Every door, also one that comes into the page after it was opened (D416: an answer's own).
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("[data-spark]");
+    if (!link) return;
+    event.preventDefault();
+    talk(link.dataset.ask);
+  });
   // Spark speaks first when an exam is near: once a day on this device, and never again once waved away.
   const says = document.querySelector("[data-spark-says]");
   if (says) {

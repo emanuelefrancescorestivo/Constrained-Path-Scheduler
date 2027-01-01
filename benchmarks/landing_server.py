@@ -178,7 +178,7 @@ def main() -> None:
     shown = os.environ.get("CPS_SHOTS_AT")
     moment = datetime.fromisoformat(shown) if shown else MOMENT
     # D326: and moved on by the seconds written in a file, for a focus session under way.
-    later = os.environ.get("CPS_SHOTS_LATER")
+    later = os.environ.get("CPS_SHOTS_LATER") or os.environ.get("CPS_SHOTS_CLOCK")
     config.clock = lambda: moment + timedelta(seconds=int(Path(later).read_text() or 0)) if later else moment
     uvicorn.run(create_app(config), host="127.0.0.1", port=port, access_log=False, log_level="warning")
 
