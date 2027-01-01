@@ -479,6 +479,7 @@
 
 ### Fixed
 
+- The new-task sheet offers the courses by their names on every page: opened from Courses, or from the lectures missed, its menu showed lines of code (AUDIT 344).
 - The New Year greeting is right under the next step on Today, and what Today asks or says is above the feed: both stood under every post of it, thousands of pixels down (AUDIT 343).
 - On Focus a finger that starts on the row of places, in the middle of the screen, turns the page too, once the row has no more to show that way (AUDIT 342).
 - "First session done! Day 1 of your streak" is said once there is a session: no longer over the blank form of a session logged by hand, nor for a timer stopped at once. A session under five minutes says

@@ -83,6 +83,17 @@ def test_no_page_asks_spanish_for_a_sentence_it_lacks(walked):
     assert not asked, "\n".join(f"{text!r} on {sorted(pages)[0]}" for text, pages in sorted(asked.items()))
 
 
+def test_no_page_shows_a_record_where_a_name_belongs(walked):
+    """AUDIT 344: the new-task sheet, on every page, offered the page's own courses: on Courses and on the
+    lectures missed they are records, and the menu listed them as the code writes them."""
+    pages, _asked = walked
+    raw = {kind: found[0] for kind, page in pages.items() if (found := re.search(r"\{'\w+': .{0,40}", page))}
+    assert not raw
+    sheets = [re.search(r'<select id="qa-course".*?</select>', page, re.S) for page in pages.values()]
+    offered = {tuple(re.findall(r'<option value="([^"]*)"', sheet[0])) for sheet in sheets if sheet}
+    assert len(offered) == 1 and "Algebra 3" in offered.pop()  # the same names on every page
+
+
 def _lit(page: str) -> str | None:
     """The place a phone's bars light: one of the bar's, or the courses, in the top bar. None for Focus, the
     bar's middle, which is a button there."""

@@ -2903,3 +2903,8 @@ Year's Day the greeting to everyone (D400) began 4405 pixels down a phone's page
 find the greeting still there, in the copy of the page the phone had kept (D325). Found by walking the app as a student who uses it, on the demo set to that morning, before the notification was due. Status: fixed. The greeting is under the next
 step (464 pixels down), as the question on skipped lectures is (D344); every other message is above the feed; opening What's new, or a weekly note, drops the phone's copies, as opening Community does (`tests/test_news.py`,
 `tests/test_tips.py`).
+
+**344. The new-task sheet listed records in place of the courses.** Severity: medium. The sheet under "+" is on every page of a plan, and offered the courses of the page it was opened from: on Courses, on its semester view and on the lectures
+missed those are records, and its menu read "{'index': 0, 'course': 'Algebra 3', ...". Chosen, that was the task's course. So since the page of the courses has the records (D104), on a laptop above all, where "New task" is in the sidebar of every
+page; nobody had said so. Found by opening every page a made-up student can reach on 1 and 4 January, to look for dates that go wrong at the turn of the year: there were none. Status: fixed; the sheet has the names as its own, whatever page it is
+on, and a test reads every page of a plan for a record shown as the code writes it (`tests/test_pages_speak.py`).
