@@ -2338,7 +2338,7 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
   font-size: var(--type-1); font-weight: 600; white-space: nowrap;
 }
 .strength-strong { background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 65%, var(--text)); }
-.strength-moderate { background: var(--accent-soft); color: var(--accent-ink); }
+.strength-moderate { background: var(--accent-soft); color: color-mix(in srgb, var(--accent-ink) 70%, var(--text)); }
 .strength-early { background: var(--warn-soft); color: color-mix(in srgb, var(--warn) 65%, var(--text)); }
 .strengths { display: grid; grid-template-columns: max-content 1fr; gap: 10px 12px; align-items: baseline; margin: 0 0 14px; }
 .strengths div { display: contents; }
@@ -4834,6 +4834,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .days-cols > * { display: grid; justify-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none !important; }
 .days-cols > [aria-current] { background: var(--accent-soft); color: var(--accent-ink); }
 .days-cols svg { width: 70%; height: 120px; border-radius: var(--radius-mark); overflow: hidden; }
+.days-cols > :not([aria-current]) small { color: color-mix(in srgb, var(--muted) 75%, var(--text)); }
 .day-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-3); }
 .day-dot.day-s1, .day-dot.day-s2 { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
 .day-dot.day-s3, .day-dot.day-s4 { background: var(--ok); }
