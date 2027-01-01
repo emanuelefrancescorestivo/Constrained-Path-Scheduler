@@ -2783,6 +2783,7 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
   }
   /* D401 (swipe.js): the place coming in beside this one, under the bars; and the drop, while a finger carries it. */
   [data-across] { touch-action: pan-y pinch-zoom; }
+  [data-across] :is(.place-tiles, .hq-near, .act-filter, .feed-now, .course-chips) { overscroll-behavior-x: none; } /* at its end the page moves, not the row (AUDIT 342) */
   :root[data-swipe] { overflow: hidden; } /* a slanted finger would scroll the page as well */
   :root[data-swipe] body { overflow-x: clip; } /* or a phone would widen its page as this one goes right */
   :root[data-swipe] :is(main.site, .plan) { will-change: transform; }

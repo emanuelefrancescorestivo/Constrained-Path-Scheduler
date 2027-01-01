@@ -29,12 +29,13 @@ NOW = datetime(2026, 10, 14, 8, 0, tzinfo=UTC)
 ASKED = re.compile(r'<script type="module" src="[^"]*/swipe\.js"></script>')
 
 FINGERS = """
-import { goes, lasts, meant } from %s;
+import { goes, lasts, meant, shows } from %s;
 const on = [[-160, -0.1], [-120, -0.1], [-30, -0.5], [-160, 0.2], [30, 0.5], [30, -0.5], [0, 0]];
 console.log(JSON.stringify({
   meant: [[3, 2], [-20, 4], [20, -4], [4, 20], [14, 10], [-15, 9]].map(([dx, dy]) => meant(dx, dy)),
   goes: on.map(([dx, speed]) => goes(dx, speed, 393)),
   lasts: [[250, 0], [250, 4], [40, 1.2]].map(([left, speed]) => lasts(left, speed)),
+  shows: [0, 0.6, 120, 248.7, 249].map((at) => shows({ scrollLeft: at, clientWidth: 371, scrollWidth: 620 })),
 }));
 """
 
@@ -55,6 +56,10 @@ def test_a_finger_across_turns_the_page_and_one_that_reads_on_does_not():
     # Past a third of the screen, or fast; not when it was coming back, nor for a touch that went nowhere.
     assert said["goes"] == [True, False, True, False, True, False, False]
     assert said["lasts"] == [227, 150, 150]  # ms for what is left of the way: never a crawl, never a jump
+    # A row under the finger keeps it only the way it has more to show (AUDIT 342): at its start not to the
+    # right, at its end not to the left, whatever part of a pixel it stopped at.
+    ways = [(w["back"], w["on"]) for w in said["shows"]]
+    assert ways == [(False, True), (False, True), (True, True), (True, False), (True, False)]
 
 
 @pytest.fixture
