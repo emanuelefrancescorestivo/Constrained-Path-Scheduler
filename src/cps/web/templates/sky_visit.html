@@ -33,7 +33,7 @@
     {% if visit.comet_today %}
     <p class="map-hint">{% if saved %}{{ _("Comet sent: @{handle} will see it in their sky.", handle=visit.person.handle) }}{% else %}{{ _("You left a comet today.") }}{% endif %}</p>
     {% else %}
-    <form method="post" action="/p/{{ token }}/u/{{ visit.person.handle }}/sky/comet"><button type="submit" class="btn btn-primary">{{ lucide("sparkles") }}{{ _("Leave a comet") }}</button></form>
+    <form method="post" action="/p/{{ token }}/u/{{ visit.person.handle }}/sky/comet"><button type="submit" class="btn btn-primary">{{ lucide("send") }}{{ _("Leave a comet") }}</button></form>
     {% endif %}
     <div class="map-zoom" data-zoom-for="sky" hidden>
       <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>

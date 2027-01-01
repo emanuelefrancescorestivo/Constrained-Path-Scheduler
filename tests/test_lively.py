@@ -71,13 +71,12 @@ def test_each_row_of_settings_has_its_own_picture(web):
     assert len(rows) == 11 and len({name for _, name in rows}) == 11  # with How you study (D382) and D388
     art = (WEB / "templates" / "_art.html").read_text(encoding="utf-8")
     assert "style=" not in art and "<script" not in art  # the Content-Security-Policy allows neither
-    # Since D139 each picture is a Lucide icon on a soft tile of the place's colour.
+    # Since D139 each picture is a line icon on a soft tile; since D403 all in the look's accent, so the
+    # drawing alone tells one row from another: no two are the same.
     from cps.web import icons
 
     assert all(name in icons.ART for _, name in rows)
-    css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
-    for name in icons.ART:
-        assert f".art-{name} {{ --hue: var(--t-" in css, name
+    assert len({str(icons.tile(name)) for _, name in rows}) == 11
 
 
 def test_each_topic_of_study_tips_has_its_own_picture(web):
@@ -87,10 +86,10 @@ def test_each_topic_of_study_tips_has_its_own_picture(web):
 
     token = _start(web)
     page = web.get(f"/p/{token}/tips").text
-    topics = re.findall(r'href="/p/[^"]+/tips\?topic=([a-z]+)"><span class="art art-([a-z]+)"', page)
+    topics = re.findall(r'href="/p/[^"]+/tips\?topic=([a-z]+)"><span class="art art-([a-z]+) is-tip"', page)
     assert [key for key, _ in topics] == list(tips.TOPICS)
     links = re.findall(
-        r'href="/p/[^"]+/(coach|weekly)"(?: data-spark)?>\s*<span class="art art-([a-z]+)"', page
+        r'href="/p/[^"]+/(coach|weekly)"(?: data-spark)?>\s*<span class="art art-([a-z]+) is-tip"', page
     )
     assert [where for where, _ in links] == ["coach", "weekly"]
     drawn = [name for _, name in topics + links]

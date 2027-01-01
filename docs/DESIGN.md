@@ -25,7 +25,8 @@ The words the screens are made of, so a new one looks like the rest:
 | **page** | Repetita Modern (D395), the letters mathematics is printed in: a finished course's cards, the titles and figures of Your story, the night its last star is lit, the names on a course's constellation and on the map (D396); nowhere else | `--font-page`, `--font-page-big` (`story.css`), `constellation.css`, `skymap.css` |
 | **what is reached** | as the sky has it (D403): how well a topic is remembered is a star, a level a real constellation with as many stars as its number, a league a body (ringed planet, Moon, Sun, comet, northern lights). Lit once reached, its outline before. Stars and threads in the accent, bodies in their own colours in every look | `templates/_crest.html`, `_rank.html`, `web/emblems.py` |
 | **a badge** | a lens of glass: its group goes round it, its lit satellites are its tier; still to earn, its outline with an arc for how far it is. Flat, in the same outline, without glass | `badge_lens` in `_crest.html`, `.bd`, `web/emblems.py` |
-| **a place** | an icon of its own: a line, one plane of glass, one lit star | `place_icon`, `OWN` in `web/icons.py` |
+| **a place** | an icon of its own: a line, one plane of glass, one lit star, never two; on a tile in the accent, or alone over a title. What one does is Lucide's, and `sparkles` is what AI writes | `place_icon`, `art`, `OWN` in `web/icons.py` |
+| **an icon's line** | by the size it is seen at: up to 21 px, from 22, from 28 | `--pen`, `--pen-lg`, `--pen-xl` |
 | **the move** | from one league to the next: one body sets, the other rises, over a night that is the same in every look; under a second and a half, ended by a tap, still where motion is reduced; no confetti | `--scene`, `--scene-hill`, `--scene-halo` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules

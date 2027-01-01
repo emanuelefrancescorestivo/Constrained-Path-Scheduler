@@ -10,7 +10,8 @@ them come after. The five questions at the end were answered as advised.
 | 1. Common ground | Done (DECISIONS.md D403) |
 | 2. Leagues and levels | Done (D403) |
 | 3. *You* | Done (D403) |
-| 4 to 9 | To do, in this order |
+| 4. Icons | Done (D403) |
+| 5 to 9 | To do, in this order |
 
 ## How each phase goes
 

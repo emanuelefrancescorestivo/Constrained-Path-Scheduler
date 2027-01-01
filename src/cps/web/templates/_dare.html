@@ -3,7 +3,7 @@
 {% macro squares(marks) %}<span class="dare-mini" role="img" aria-label="{{ _('{n} of {of} right', n=marks | replace('0', '') | length, of=marks | length) }}">{% for m in marks %}<i{% if m == "1" %} class="is-right"{% endif %}></i>{% endfor %}</span>{% endmacro %}
 {% macro dare_row(token, dare) %}
 {% if dare.kind == "surprise" %}
-<a class="cards-due dare is-open" href="/p/{{ token }}/play/surprise"><span class="game-icon">{{ lucide('sparkles') }}</span><b class="grow">{{ _("Surprise round") }}<small>{{ _("{course}: {n} questions, until {time}", course=dare.course, n=dare.n, time=dare.until) }}</small></b><span>{{ _("Play") }} ›</span></a>
+<a class="cards-due dare is-open" href="/p/{{ token }}/play/surprise"><span class="game-icon">{{ lucide('dices') }}</span><b class="grow">{{ _("Surprise round") }}<small>{{ _("{course}: {n} questions, until {time}", course=dare.course, n=dare.n, time=dare.until) }}</small></b><span>{{ _("Play") }} ›</span></a>
 {% elif dare.marks %}
 <a class="cards-due dare" href="/p/{{ token }}/play/day"><span class="game-icon">{{ lucide('circle-check') }}</span><b class="grow">{{ _("Questions of the day") }}<small>{% if dare.run > 1 %}{{ _n("{n} day in a row", "{n} days in a row", dare.run) }}{% else %}{{ dare.course }}{% endif %}</small></b>{{ squares(dare.marks) }}</a>
 {% elif dare.kind %}

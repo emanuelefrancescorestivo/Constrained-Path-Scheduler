@@ -15,7 +15,7 @@
 <div class="review-bar">
   <a class="review-back" data-way{% if not view.card %}="over"{% endif %} href="{% if view.week and view.course_index is not none %}/p/{{ token }}/courses/{{ view.course_index }}#weeks{% else %}/p/{{ token }}/cards{% if view.course %}?course={{ view.course | urlencode }}{% endif %}{% endif %}" aria-label="{{ _('Flashcards') }}">{{ lucide('chevron-left') }}</a>
   {% if view.card %}<progress class="review-progress" value="{{ view.today }}" max="{{ view.today + view.left }}" aria-label="{{ _n('{n} card left', '{n} cards left', view.left) }}">{{ view.today }}/{{ view.today + view.left }}</progress>{% endif %}
-  <span class="review-points{% if gained %} is-gained{% endif %}" title="{{ _('+1 a card, up to +{n} a day', n=view.points_most) }}">{{ lucide('sparkles') }}<b>{{ view.points_today }}</b>{% if gained %}<span class="review-plus" aria-hidden="true">+1</span>{% endif %}</span>
+  <span class="review-points{% if gained %} is-gained{% endif %}" title="{{ _('+1 a card, up to +{n} a day', n=view.points_most) }}">{{ lucide('zap') }}<b>{{ view.points_today }}</b>{% if gained %}<span class="review-plus" aria-hidden="true">+1</span>{% endif %}</span>
   {% if view.card %}{{ size_key(token, size) }}{% endif %}
 </div>
 {% if view.card %}

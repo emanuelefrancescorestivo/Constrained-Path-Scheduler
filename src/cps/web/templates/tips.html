@@ -61,18 +61,18 @@
 <ul class="card list tip-topic-list" aria-label="{{ _('Topics') }}" data-tour="tip-topics">
   {% for t in view.topics %}
   <li>
-    <a class="grow tip-topic-link" href="/p/{{ token }}/tips?topic={{ t.key }}">{% if t.key in pictures %}{{ art(pictures[t.key]) }}{% endif %}<span class="grow"><b>{{ t.name }}</b><small>{{ t.note }} · {{ _n("{n} tip", "{n} tips", t.count) }}</small></span></a>
+    <a class="grow tip-topic-link" href="/p/{{ token }}/tips?topic={{ t.key }}">{% if t.key in pictures %}{{ art(pictures[t.key], tip=true) }}{% endif %}<span class="grow"><b>{{ t.name }}</b><small>{{ t.note }} · {{ _n("{n} tip", "{n} tips", t.count) }}</small></span></a>
     <span class="chev" aria-hidden="true">›</span>
   </li>
   {% endfor %}
 </ul>
 
 <a class="card link-card cards-link with-art" data-tour="tip-coach" href="/p/{{ token }}/coach" data-spark>
-  {{ art("coach") }}<span class="grow"><b>{{ _("Ask the coach") }}</b>
+  {{ art("coach", tip=true) }}<span class="grow"><b>{{ _("Ask the coach") }}</b>
   <span>{{ _("A question about studying, answered from these tips.") }}</span></span>
 </a>
 <a class="card link-card cards-link with-art" href="/p/{{ token }}/weekly">
-  {{ art("letter") }}<span class="grow"><b>{{ _("The weekly note") }}</b>
+  {{ art("letter", tip=true) }}<span class="grow"><b>{{ _("The weekly note") }}</b>
   <span>{{ _("One study a week on how we learn, in plain words, with its source.") }}</span></span>
 </a>
 {{ strengths() }}

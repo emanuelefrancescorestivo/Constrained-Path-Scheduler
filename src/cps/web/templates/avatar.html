@@ -74,7 +74,7 @@
     {{ face(chosen, "maker", every=true, extra=" av-preview") }}{{ face(chosen, "saved", extra=" av-saved") }}
     <div class="av-stage-acts">
       <button class="btn btn-primary btn-sm" type="submit">{{ _("Save") }}</button>
-      <a class="btn btn-tinted btn-sm" href="/p/{{ token }}/avatar?surprise=1#maker">{{ lucide('sparkles') }}{{ _("Surprise me") }}</a>
+      <a class="btn btn-tinted btn-sm" href="/p/{{ token }}/avatar?surprise=1#maker">{{ lucide('dices') }}{{ _("Surprise me") }}</a>
       <p class="hint" data-unsaved{% if not surprise %} hidden{% endif %}>{{ _("Not saved yet: Save keeps it.") }}</p>
     </div>
     </div>

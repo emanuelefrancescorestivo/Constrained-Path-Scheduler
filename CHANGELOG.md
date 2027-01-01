@@ -337,6 +337,7 @@
 
 ### Changed
 
+- The app's places have icons of their own, each with one lit star, in the colour of your theme; they had a different colour for each. The study tips keep theirs (DECISIONS.md D403).
 - You opens on where you stand: your face in a ring that fills towards the next level, the level's constellation, and your league with each friend at the height of their week. Under it, your semester's sky as a picture, four badges in glass and your exams
   (DECISIONS.md D403).
 - Your league is a body of the sky: a ringed planet, the Moon, the Sun, a comet, the northern lights. In Community each friend stands at the height of their week's points, over a horizon, with a line where
