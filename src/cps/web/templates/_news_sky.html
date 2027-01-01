@@ -107,7 +107,7 @@
    them by itself. A tap here is kept nowhere. #}
 {% macro pour(day) %}
 <div class="nw-pour" data-pour>
-  <div class="nw-glass" aria-hidden="true">{% for p in day.parts | reverse %}<i class="tb-{{ p.part }}" data-layer="{{ p.part }}" data-minutes="{{ p.minutes }}"></i>{% endfor %}</div>
+  <div class="nw-vial" aria-hidden="true">{% for p in day.parts | reverse %}<i class="tb-{{ p.part }}" data-layer="{{ p.part }}" data-minutes="{{ p.minutes }}"></i>{% endfor %}</div>
   <div class="nw-day">
     {% for r in day.rows %}
     <div class="tb-{{ r.part }}" data-part="{{ r.part }}">
@@ -115,7 +115,8 @@
       <div class="nw-tube" role="group" aria-labelledby="nw-day-{{ r.part }}">{% for c in r.choices %}<button type="button" data-minutes="{{ c.value }}" aria-pressed="{{ 'true' if c.on else 'false' }}">{{ c.says }}</button>{% endfor %}</div>
     </div>
     {% endfor %}
-    <p class="nw-note">{{ _("Counted by themselves: focus {focus}, classes {classes}.", focus=day.focus, classes=day.classes) }}</p>
+    <p class="nw-note" data-pour-fits>{{ _("Counted by themselves: focus {focus}, classes {classes}.", focus=day.focus, classes=day.classes) }}</p>
+    <p class="nw-note" data-pour-over hidden>{{ _("That is more than a day holds: some of it went together.") }}</p>
   </div>
 </div>
 {% endmacro %}

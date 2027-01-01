@@ -2912,3 +2912,13 @@ on, and a test reads every page of a plan for a record shown as the code writes 
 **345. On You at a laptop's width the three round buttons lay over the student's name.** Severity: medium, for who has the dashboard's button besides Share and Settings. The head of the page (D403) is half a card wide there, and in one row the ring of the
 level and three buttons left the name two letters, "@.", and the university under the buttons. The same row left a phone 120 pixels for both. Found by the owner, with a screenshot, on 1 January 2027; the made-up student it was checked with has two buttons. Status: fixed;
 the buttons stand under the name, which has the whole width beside the ring, on a phone too (`tests/test_you_and_terms.py`).
+
+**346. The looks to try on What's new lost their colours.** Severity: medium, live for an hour and a half on 1 January 2027, on What's new, /new and /2027. Each look is a bead in its colour; they were flat lines, and the whole chapter had a frame and a
+rounded foot of its own. A chapter's section is named after its key, `nw-glass` for the one on the glass, and the tube of the day to fill (D408) was given the same name, so its rules reached them. The two new chapters had been looked at, the old ones had
+not. Found by the owner, with a screenshot. Status: fixed; the tube is `nw-vial`, and a test holds that a chapter's name is nothing else's on the page (`tests/test_news.py`).
+
+**347. The cap was worn sideways, and drawn cut.** Severity: low. Its crown ended in a flat edge over the eyebrows and its peak began at the middle of the forehead, to one side, over an eye: the avatars of D403 kept the shape from before. The owner, of the
+faces on /2027: "how is the hat still off". Status: fixed; the crown is round over the forehead with its seams, the peak faces whoever looks and leaves the eyes free, seen with the twenty haircuts.
+
+**348. A day could be fuller than a day.** Severity: low. With each answer at its most the day to fill on /2027 makes twenty-five hours, and the tube was full to its brim, its roundness gone. Found by the owner. Status: fixed; a whole day stands under the brim,
+more than one makes every layer thinner, and the page says it: "some of it went together" (`tests/test_news.py`). On You the two weeks are drawn to the longest day, so none goes over.

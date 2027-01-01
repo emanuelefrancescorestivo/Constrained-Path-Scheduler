@@ -329,7 +329,7 @@ ALREADY: tuple[tuple[str, str], ...] = (
     ("plan", "Your exams and your classes make a plan"),
     ("figures", "Your slides become six games"),
     ("path", "Each course says where you would be on exam day"),
-    ("is-today", "Every day, one next step"),
+    ("today", "Every day, one next step"),
 )
 
 

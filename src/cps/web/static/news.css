@@ -187,18 +187,18 @@ main.ns > .nw { margin-inline: 0; }
 .nw-pour { --t-indigo: #8d9bff; --t-orange: #ffb057; --t-pink: #ff93bf; --t-teal: #57d8dc; display: grid; grid-template-columns: clamp(80px, 22vw, 104px) minmax(0, 1fr); gap: clamp(14px, 4vw, 26px); align-items: stretch; width: min(100%, 540px); min-width: 0; margin-inline: auto; }
 .nw-pour .tb-focus { --tb: #6ff0c6; } .nw-pour .tb-classes { --tb: var(--t-teal); } .nw-pour .tb-screens { --tb: #c3c7df; }
 .nw-pour .tb-sleep { --tb: var(--t-indigo); } .nw-pour .tb-sport { --tb: var(--t-orange); } .nw-pour .tb-people { --tb: var(--t-pink); }
-.nw-glass {
+.nw-vial {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 380px; padding: 7px; overflow: hidden; border-radius: 26px 26px 52px 52px;
   background: linear-gradient(90deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 5%) 26%, rgb(255 255 255 / 5%) 72%, rgb(255 255 255 / 24%)); box-shadow: inset 0 0 0 1.5px var(--nw-edge), inset 0 14px 20px rgb(2 5 26 / 30%), var(--nw-fall);
 }
-.nw-glass::after { content: ""; position: absolute; left: 15px; top: 16px; bottom: 44px; width: 9px; border-radius: var(--radius-full); background: linear-gradient(rgb(255 255 255 / 74%), rgb(255 255 255 / 10%)); }
-.nw-glass i { position: relative; flex: none; height: calc(var(--h, 0) * 1%); background: linear-gradient(90deg, color-mix(in srgb, var(--tb) 72%, #fff), var(--tb) 34%, color-mix(in srgb, var(--tb) 78%, #10164a)); transition: height 0.75s cubic-bezier(0.3, 1.35, 0.5, 1); }
-.nw-glass i::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: -5px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--tb) 60%, #fff); opacity: clamp(0, var(--h, 0), 1); }
+.nw-vial::after { content: ""; position: absolute; left: 15px; top: 16px; bottom: 44px; width: 9px; border-radius: var(--radius-full); background: linear-gradient(rgb(255 255 255 / 74%), rgb(255 255 255 / 10%)); }
+.nw-vial i { position: relative; flex: none; height: calc(var(--h, 0) * 1%); background: linear-gradient(90deg, color-mix(in srgb, var(--tb) 72%, #fff), var(--tb) 34%, color-mix(in srgb, var(--tb) 78%, #10164a)); transition: height 0.75s cubic-bezier(0.3, 1.35, 0.5, 1); }
+.nw-vial i::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: -5px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--tb) 60%, #fff); opacity: clamp(0, var(--h, 0), 1); }
 @media (scripting: none) { /* the day it starts from, news.DAY, over twenty-four hours */
-  .nw-glass .tb-sleep { --h: 33.3; } .nw-glass .tb-classes { --h: 16.7; } .nw-glass :is(.tb-focus, .tb-people) { --h: 8.3; } .nw-glass :is(.tb-sport, .tb-screens) { --h: 4.2; }
+  .nw-vial .tb-sleep { --h: 31.3; } .nw-vial .tb-classes { --h: 15.7; } .nw-vial :is(.tb-focus, .tb-people) { --h: 7.8; } .nw-vial :is(.tb-sport, .tb-screens) { --h: 3.9; }
 }
-.nw-glass i:last-child { border-radius: 0 0 45px 45px / 0 0 45px 45px; }
-.nw-glass.is-slosh i::before { animation: nw-slosh 0.9s ease-out; }
+.nw-vial i:last-child { border-radius: 0 0 45px 45px / 0 0 45px 45px; }
+.nw-vial.is-slosh i::before { animation: nw-slosh 0.9s ease-out; }
 @keyframes nw-slosh { 20% { transform: rotate(-5deg) scaleY(1.5); } 48% { transform: rotate(4deg) scaleY(1.25); } 74% { transform: rotate(-2deg); } }
 .nw-day { display: grid; gap: 14px; align-content: center; min-width: 0; }
 .nw-day .nw-part { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 650; }
@@ -265,7 +265,7 @@ main.ns > .nw { margin-inline: 0; }
   .nw-shots.is-cards figure:nth-child(3) { transform: rotate(2.4deg); } .nw-shots.is-cards figure:nth-child(4) { transform: translateY(26px) rotate(7deg); }
   .nw-shots.is-cards figure:hover { z-index: 1; transform: translateY(-16px); }
   .nw-reel { margin-inline: 0; padding-inline: 0; } .nw-tip { padding: 22px 22px 26px; }
-  .nw-glass { min-height: 430px; }
+  .nw-vial { min-height: 430px; }
   .nw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nw-honest { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
