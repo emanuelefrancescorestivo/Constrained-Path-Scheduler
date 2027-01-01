@@ -84,7 +84,10 @@
       <button type="button" class="btn btn-sm btn-icon legend-toggle" data-go="legend" aria-pressed="false" aria-label="{{ _('Courses') }}">
         {{ lucide('layers') }}</button>
       {% if setup %}<button type="button" class="btn btn-sm btn-tinted" data-go="busy">+ {{ _("Add a class") }}</button>
-      {% else %}<button type="button" class="btn btn-sm wide-only" data-go="day">{{ _("Your day") }}</button>
+      {% else %}
+      {# D412: what the student moves by hand leaves the rest of the plan where it was; this makes it again. #}
+      <button type="button" class="btn btn-sm wide-only" data-go="again" title="{{ _('Your plan stays where you put it. This makes it again, around what is on your calendar.') }}" hidden>{{ _("Make the plan again") }}</button>
+      <button type="button" class="btn btn-sm wide-only" data-go="day">{{ _("Your day") }}</button>
       <button type="button" class="btn btn-sm btn-tinted wide-only" data-go="busy" data-tour="block">{{ _("Block time") }}</button>{% endif %}
     </div>
     {% if calendar %}<script type="application/json" id="calendar-days">{{ calendar }}</script>{% endif %}

@@ -29,13 +29,14 @@ export function toast(text, { bad = false, action = null } = {}) {
   const words = document.createElement("span");
   words.textContent = text ? text[0].toUpperCase() + text.slice(1) : "";
   node.append(words);
-  if (action) {
+  const actions = [action].flat().filter(Boolean); // one, or a few (D412)
+  for (const { label, run } of actions) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = action.label;
+    button.textContent = label;
     button.addEventListener("click", () => {
       node.remove();
-      action.run();
+      run();
     });
     node.append(button);
   }
@@ -50,7 +51,7 @@ export function toast(text, { bad = false, action = null } = {}) {
   const covered = view ? innerHeight - view.offsetTop - view.height : 0;
   if (covered > 80) node.style.bottom = `${Math.round(covered + 14)}px`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => leave(node), bad ? 6000 : action ? 6000 : 3500);
+  toastTimer = setTimeout(() => leave(node), bad || actions.length ? 6000 : 3500);
 }
 
 // The toast sinks away rather than vanishing (D30); without motion it just goes.

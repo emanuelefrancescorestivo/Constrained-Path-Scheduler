@@ -13660,3 +13660,38 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Rejected.** Taking the exams' pieces off the page altogether: who works from the list would have to go and look for them. Lists with a page each: a heading is enough, and needs no name before the first line.
 
 **How to go back.** `_pages_of` in `service.py` says whose each line is; returning only the lines' own `page` of a project brings the old list back.
+
+## D412. A change by hand leaves the rest of the plan where it was
+
+**Asked.** The owner, on 2027-01-01, with a screenshot of the week: "the calendar should work like a calendar, there are still many things one cant do here, like simply dragging events without changing the plan".
+
+**What was wrong.** Every change made the whole plan again from nothing. On the sample semester, five weeks in, one session put some hours away moved 7.2 of the 21 others of the next two weeks on average, and all of them at worst (`benchmarks/calendar_moves.py`).
+
+**Chosen.**
+
+- **For two weeks from the last thing moved, the plan stays where it is** (`service.stay_put`, `assistant.Pin.stays`). Only what has lost its place goes elsewhere: 0.3 sessions of those 21 on average, two at most, none at all in 116 moves of 166. It costs 0.11 points of predicted recall on the exams' days on average, 0.34 at most.
+- **What the plan is for still comes first.** A topic the student has answered for since is planned by what they said. And where a deadline's hours, an exam's practice or a lecture to learn would no longer fit, the whole plan is made again (`_costs_work`): they are worth more than an unmoved self-test.
+- **Two weeks, not for good.** Further on a plan is a forecast, made again every day.
+- **It says what it did, and takes it back.** "The rest of the next two weeks stays as it was", or how many sessions made room; then Undo, on the message or with Ctrl+Z. What the plan was is kept fifteen minutes in the server's memory (`web/undo.py`), never in the store, and goes back only onto the plan it was taken from.
+- **"Make the plan again"** stands in the calendar's bar while the plan stays, on a phone beside the courses. A change of an exam, of the week's hours or of the day's does it by itself, as before.
+- The same holds for a busy time, lunch, a class skipped or marked as a test, and "I'm busy" on Today.
+- As in other calendars, Alt while dragging copies a busy time, and Delete takes out the one in focus.
+
+**Rejected.** The student's pin on every session of the week, once one is moved: pins are theirs, and a plan full of them could not learn from an answer. A question at each drag, this one alone or the plan too: one more tap each time, for an answer that is nearly always the same.
+
+**How to go back.** `stay_put` returning the plan as it is given: every change makes it again.
+
+## D413. A class, a test and an exam are put where they are
+
+**Asked.** The same words: on the calendar one could drag a session, a busy time and lunch, and nothing else.
+
+**Chosen.**
+
+- **A class to come is dragged like the rest, or pulled longer, this time only.** The other weeks stay as the timetable has them; its course learns it at its new time, and the trip to campus goes with it. It wears a pin, "Put it back" is in its sheet, and dragged back where it was nothing is kept. Marked as a test, or skipped, it stays where it was put.
+- **A test too, and an exam whose day the student gave.** One read from the timetable is not: its time would change back at the next reading, and the calendar says so.
+- **Without dragging**: "Is it at another time?", with the day and the hours, in each one's sheet.
+- Carried to another day at its own hour, a class of 8:35 stays at 8:35.
+
+**Rejected.** All the weeks' classes at once: a class that moves for good moves in the timetable, which the app reads again by itself.
+
+**How to go back.** `_where_put` returning the class as the timetable has it: what was moved is ignored, and nothing is lost.

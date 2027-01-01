@@ -565,6 +565,8 @@ def _iso(moment: datetime) -> str:
 # and may catch up on their own. A class is known by its start and its title, as
 # the timetable gives them, so a change outlives a reading of the timetable's link;
 # a class the university moves is a new class, and the change stays with the old.
+# One the student moves (D413) has "to" and "end", its time on their calendar; "moved" says nothing else
+# happened to it.
 LECTURE_ACTIONS = ("skip", "self")
 # A class may be a test (D61): a pop-up quiz, a mock exam, or a partial exam. It
 # stays busy; it is drawn and planned around as what it is.
@@ -603,16 +605,20 @@ def lecture_ref(summary: str) -> str:
     return hashlib.sha256(summary.encode("utf-8")).hexdigest()[:16]
 
 
-def _lecture_change(changes: Iterable[Mapping], event: BusyEvent, zone: ZoneInfo) -> Mapping | None:
+def _lecture_change(
+    changes: Iterable[Mapping], event: BusyEvent, zone: ZoneInfo, *, shown: bool = False
+) -> Mapping | None:
     """The change, once or weekly, that the timetable's `event` falls under: its own first, so that
-    a class skipped every week can still be one the student catches up on (D343)."""
+    a class skipped every week can still be one the student catches up on (D343). `shown`: the event
+    is as the calendar draws it, where the student moved it (D413), and not where the timetable has it."""
     local = event.start.astimezone(zone)
     weekly = None
     for change in changes:
         if change.get("summary") != event.summary:
             continue
         if change.get("at"):
-            if datetime.fromisoformat(change["at"]) == event.start:
+            at = change["to"] if shown and change.get("to") else change["at"]
+            if datetime.fromisoformat(at) == event.start:
                 return change
         elif (
             weekly is None
@@ -622,6 +628,14 @@ def _lecture_change(changes: Iterable[Mapping], event: BusyEvent, zone: ZoneInfo
         ):
             weekly = change
     return weekly
+
+
+def _where_put(event: BusyEvent, change: Mapping | None) -> BusyEvent:
+    """A class of the timetable where the student moved it (D413), or where it is."""
+    if not change or not change.get("to"):
+        return event
+    start, end = datetime.fromisoformat(change["to"]), datetime.fromisoformat(change["end"])
+    return replace(event, start=start, end=end)
 
 
 def _missed_since(change: Mapping | None) -> str:
@@ -775,19 +789,22 @@ def analyse_calendar(
         exams = {d.when for d in found}
         zone_ = _zone(tz)
 
-        def changed(e: BusyEvent, source: str) -> str:
+        def changed(e: BusyEvent, source: str) -> tuple[BusyEvent, str]:
             change = _lecture_change(lecture_changes, e, zone_) if source == "calendar" else None
             if change is None or e.start in exams:
-                return source
+                return e, source
+            e = _where_put(e, change)
+            if change["action"] == "moved":  # D413: a class like the others, at another time
+                return e, source
             # D275: a class skipped stays busy (an interview, a doctor), shown as skipped, unless
             # the student freed its time to study; a skip from before D275, saved without
             # `free`, kept its time free (D60), and still does. A test: busy, shown as it is (D61).
             if change["action"] == "skip" and change.get("free") is False:
                 held.add((e.start, e.summary))
-            return change["action"] if change["action"] in TEST_KINDS else "skipped"
+            return e, change["action"] if change["action"] in TEST_KINDS else "skipped"
 
         held: set[tuple[datetime, str]] = set()
-        tagged = [(e, changed(e, source)) for e, source in tagged]
+        tagged = [changed(e, source) for e, source in tagged]
         # A test the timetable does not have, added by the student (D194): busy, and a
         # test like a class marked as one.
         horizon = (
@@ -803,7 +820,11 @@ def analyse_calendar(
             if c.get("added") and c.get("action") in TEST_KINDS
         ]
         tagged = sorted(
-            tagged + [(e, kind) for e, kind in added if horizon[0] <= e.start < horizon[1]],
+            [
+                (e, kind)
+                for e, kind in (*tagged, *added)
+                if horizon[0] <= e.start < horizon[1] or kind not in TEST_KINDS
+            ],
             key=lambda pair: (pair[0].start, pair[0].end),
         )
     if commute_minutes:
@@ -952,7 +973,7 @@ def _classes_said(
     except (ValueError, TypeError, KeyError) as exc:
         raise InvalidCalendar(_no_calendar(ics_text)) from exc
     said = [(course, e, _lecture_change(changes, e, zone)) for course, e in find_lectures(events)]
-    return [x for x in said if (x[2] or {}).get("action") not in TEST_KINDS]
+    return [(c, _where_put(e, x), x) for c, e, x in said if (x or {}).get("action") not in TEST_KINDS]
 
 
 def _lectures(
@@ -1602,7 +1623,8 @@ def _partials(report: CalendarReport) -> list[dict[str, Any]]:
         if e.source != "partial":
             continue
         start = datetime.fromisoformat(e.start)
-        change = _lecture_change(report.lecture_changes, BusyEvent(start, start, e.summary), zone) or {}
+        at = BusyEvent(start, start, e.summary)
+        change = _lecture_change(report.lecture_changes, at, zone, shown=True) or {}
         course = course_of(e.summary) or short_title(e.summary)
         out.append(
             {
@@ -2290,12 +2312,12 @@ def calendar_week(
     """
     if isinstance(source, PlanReport):
         start, tz, days = source.settings.start, source.settings.tz, source.settings.horizon_days
-        exams = {s.exam: s.name for s in source.subjects}
+        exams = [(s.exam, s.name) for s in source.subjects]
         shown_sessions = source.history + source.sessions if history else source.sessions
         sessions = [(x.start, x.end, x.title, x) for x in shown_sessions]
     else:
         start, tz, days = source.start, source.tz, source.days
-        exams = {a.when: a.subject for a in source.assessments}
+        exams = [(a.when, a.subject) for a in source.assessments]
         sessions = []
     weeks = max(1, math.ceil(days / 7))
     if first is None:
@@ -2325,7 +2347,18 @@ def calendar_week(
                     }
                 )
 
-    shown_exams = set()
+    def its_exam(event: EventView) -> str | None:
+        """The exam this event of the timetable is: by its hour, and by its title. A class of another
+        course at the hour of an exam the student gave is still a class (AUDIT 351)."""
+        then = [name for when, name in exams if when == event.start]
+        if not then or event.source in ("commute", "lunch", "skipped", "personal"):
+            return None
+        course = (course_of(event.summary) or "").casefold()
+        at = datetime.fromisoformat(event.start)
+        called = find_deadlines([BusyEvent(at, at, event.summary)])
+        return next((n for n in then if n.casefold() == course), then[0] if called else None)
+
+    shown_exams: set[tuple[str, str]] = set()
     for event in source.events:
         if event.source == "typed" and not typed:
             continue
@@ -2334,9 +2367,10 @@ def calendar_week(
             if event.source in ("typed", "commute", "lunch", "skipped", "personal", *TEST_KINDS)
             else "calendar"
         )
-        if event.start in exams and event.source not in ("commute", "lunch", "skipped", "personal"):
+        examined = its_exam(event)
+        if examined is not None:
             kind = "exam"
-            shown_exams.add(event.start)
+            shown_exams.add((event.start, examined))
         label = (
             event.summary
             if kind == "exam"
@@ -2345,7 +2379,7 @@ def calendar_week(
             else short_title(event.summary)
         )
         plain = kind in ("commute", "lunch", "personal")
-        course = None if plain else exams.get(event.start) or course_of(event.summary)
+        course = None if plain else examined or course_of(event.summary)
         lo, hi = datetime.fromisoformat(event.start), datetime.fromisoformat(event.end)
         changeable = ("calendar", "skipped", *TEST_KINDS)
         named: dict[str, Any] = {}
@@ -2355,10 +2389,11 @@ def calendar_week(
         if kind != "typed" and _whole_days(lo.astimezone(zone), hi.astimezone(zone)):
             named |= {"all_day": True, "free": event.free}
         place(lo, hi, label, kind, course=course, **named)
-    for when, name in exams.items():
-        if when not in shown_exams:
+    for when, name in exams:
+        if (when, name) not in shown_exams:
             moment = datetime.fromisoformat(when)
-            place(moment, moment + timedelta(hours=1), _("Exam: {name}", name=name), "exam", course=name)
+            words = _("Exam: {name}", name=name)
+            place(moment, moment + timedelta(hours=1), words, "exam", course=name, given=True)
     for begin, end, label, session in sessions:
         extra: dict[str, Any] = {}
         if isinstance(session, SessionView):
@@ -2788,6 +2823,7 @@ def _refresh(
             own_busy=own_busy_of(options),
         )
         done: tuple[SessionView, ...] = ()
+        stay: _Staying | None = None
         if subscription.plan is not None:
             previous = PlanReport.from_dict(subscription.plan)
             cut = _days_after(previous.settings.start, now.astimezone(_zone(previous.settings.tz)))
@@ -2797,19 +2833,27 @@ def _refresh(
                 for s in previous.history + previous.sessions
                 if s.start_day < cut or session_id(s) in reported
             )
+            stay = _what_stays(previous, done, options, now)
         subjects = [SubjectSpec(**s) for s in subscription.subjects]
         if options.get("engine", "planner") == "assistant":
-            plan = make_schedule(
-                report,
-                subjects,
-                tasks=[TaskSpec(**t) for t in options.get("tasks", ())],
-                retention=options["retention"],
-                lectures_as_topics=options["lectures_as_topics"],
-                done=done,
-                now=now,
-                pins=options.get("pins", ()),
-                **options.get("preferences", {}),
-            )
+
+            def scheduled(stay: _Staying | None) -> PlanReport:
+                return make_schedule(
+                    report,
+                    subjects,
+                    tasks=[TaskSpec(**t) for t in options.get("tasks", ())],
+                    retention=options["retention"],
+                    lectures_as_topics=options["lectures_as_topics"],
+                    done=done,
+                    now=now,
+                    pins=options.get("pins", ()),
+                    stay=stay,
+                    **options.get("preferences", {}),
+                )
+
+            plan = scheduled(stay)
+            if stay is not None and _costs_work(plan, whole := scheduled(None)):
+                plan = whole  # what stayed took the room of a deadline, or of an exam's practice
         else:
             plan = continue_plan(
                 report,
@@ -2841,6 +2885,97 @@ def _refresh(
         refreshed=now.astimezone(UTC).isoformat(timespec="seconds"),
         error=None,
     )
+
+
+# D412 (the owner, 2027-01-01: "the calendar should work like a calendar, there are still many things one
+# cant do here, like simply dragging events without changing the plan"). Every change made the plan again
+# from nothing: a self-test put an hour later moved up to 14 of a plan's 31 other sessions. Once the
+# student has moved something by hand, what the plan had for the coming days stays where it was, and only
+# what has lost its place, or what something happened to, is planned again.
+STAY_DAYS = 14
+
+
+class _Staying(NamedTuple):
+    """The plan's own sessions of the coming days, which stay where they are (D412)."""
+
+    until: datetime
+    sessions: tuple[SessionView, ...]
+    stirred: frozenset[str]  # the topics something happened to since: planned as the rules say
+    specs: Mapping[str, Mapping]  # the topics as they were, by name
+
+
+def stay_put(subscription: Subscription, now: datetime) -> Subscription:
+    """The plan of the next `STAY_DAYS` days stays as it is from now on, but for what has no place left."""
+    zone = _zone(subscription.options["tz"])
+    until = now.astimezone(zone).date() + timedelta(days=STAY_DAYS)
+    return replace(subscription, options={**subscription.options, "stay": until.isoformat()})
+
+
+def plan_again(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
+    """The whole plan made again around what is on the calendar; what the student placed stays there."""
+    options = {k: v for k, v in subscription.options.items() if k != "stay"}
+    fresh = refresh_subscription(replace(subscription, options=options), now=now, reread=False)
+    if fresh.error:
+        raise InvalidInput(fresh.error)
+    return fresh
+
+
+def stays(subscription: Subscription, now: datetime) -> bool:
+    """Whether the plan is being kept where it is."""
+    until = str(subscription.options.get("stay") or "")
+    return until > f"{now.astimezone(_zone(subscription.options['tz'])):%Y-%m-%d}"
+
+
+def _what_stays(
+    previous: PlanReport, done: Sequence[SessionView], options: Mapping, now: datetime
+) -> _Staying | None:
+    """What of the `previous` plan stays where it is (`stay_put`), None when nothing has to."""
+    until = str(options.get("stay") or "")
+    if not until:
+        return None
+    zone = _zone(previous.settings.tz)
+    last = datetime.combine(date.fromisoformat(until), time(0, 0), tzinfo=zone)
+    if last <= now:
+        return None
+    before = {session_id(s): s for s in previous.history + previous.sessions}
+    said = {
+        s.title
+        for s in done
+        if (was := before.get(session_id(s))) is not None and (was.outcome, was.grade) != (s.outcome, s.grade)
+    }
+    ahead = tuple(s for s in previous.sessions if now < datetime.fromisoformat(s.start) < last)
+    return _Staying(last, ahead, frozenset(said), {str(s["name"]): s for s in previous.specs})
+
+
+def _costs_work(kept: PlanReport, whole: PlanReport) -> bool:
+    """Whether the plan that stays where it was has less of a task, of an exam's practice or of the
+    lectures to learn than the one made again: room for them is worth more than an unmoved self-test."""
+
+    def work(plan: PlanReport) -> Counter[tuple[str, str]]:
+        return Counter((s.kind, s.title) for s in plan.sessions if s.kind in ("task", "practice", "learn"))
+
+    return bool(work(whole) - work(kept))
+
+
+def nothing_to_undo() -> InvalidInput:
+    """Why the last change on the calendar is not taken back: another came after it, or time went by."""
+    return InvalidInput(_("there is nothing to undo any more"))
+
+
+def made_room(
+    before: Subscription | None, after: Subscription, now: datetime, moved: Collection[str] = ()
+) -> int:
+    """How many sessions of the coming days, those the plan keeps in their place (`stay_put`), are at another
+    time in the plan `after` than in the one `before`, those the student moved (`moved`, by their names
+    before) left out: what to say of a change on the calendar. Later ones are planned again all the time."""
+    until = str(after.options.get("stay") or "")
+    if before is None or before.plan is None or after.plan is None or not until:
+        return 0
+    zone = _zone(after.options["tz"])
+    there = {session_id(s) for s in PlanReport.from_dict(after.plan).sessions}
+    was = [s for s in PlanReport.from_dict(before.plan).sessions if datetime.fromisoformat(s.start) > now]
+    near = (session_id(s) for s in was if f"{_local(s.start, zone):%Y-%m-%d}" < until)
+    return sum(1 for sid in near if sid not in there and sid not in moved)
 
 
 def _studied_apart(subscription: Subscription, plan: PlanReport, now: datetime) -> list[dict]:
@@ -3102,17 +3237,16 @@ def move_session(
             "from": origin,
         }
     )
-    changed = replace(subscription, options={**subscription.options, "pins": pins})
-    if started:
-        # Not done at its time: out of the plan's past, so the plan does not count it as
-        # done (`_as_reported`) and the memory model does not take it as studied then.
-        left = replace(
-            plan,
-            sessions=tuple(s for s in plan.sessions if session_id(s) != sid),
-            history=tuple(s for s in plan.history if session_id(s) != sid),
-        )
-        changed = replace(changed, plan=left.to_dict())
-    fresh = refresh_subscription(changed, now=now, reread=False)
+    # Not at its old time any more, for the rest of the plan to stay (D412). One that had started was not
+    # done then: out of the plan's past, so the plan does not count it as done (`_as_reported`) and the
+    # memory model does not take it as studied then.
+    left = replace(
+        plan,
+        sessions=tuple(s for s in plan.sessions if session_id(s) != sid),
+        history=tuple(s for s in plan.history if session_id(s) != sid),
+    )
+    changed = replace(subscription, options={**subscription.options, "pins": pins}, plan=left.to_dict())
+    fresh = refresh_subscription(stay_put(changed, now), now=now, reread=False)
     if fresh.error:
         raise InvalidInput(fresh.error)
     return fresh
@@ -3454,21 +3588,22 @@ def change_lecture(
         if added:
             return remove_test(subscription, added[0]["summary"], added[0]["at"], now=now)
     text = subscription.ics_text
-    local = start.astimezone(zone)
-    day = _events(text, (), local.date(), 1, options["tz"]) if text is not None else []
-    event = next((e for e in day if e.start == start and which in (e.summary, lecture_ref(e.summary))), None)
+    changes = [dict(c) for c in options.get("lecture_changes", ())]
+    event, current, is_exam = _timetable_class(subscription, start, which, changes)
     if event is None:
         raise InvalidInput(_("this class is not in your timetable any more"))
     summary = event.summary
-    if any(d.when == start for d in find_deadlines(day)):
+    if is_exam:
         raise InvalidInput(_("an exam is not skipped here: give it another date in Settings"))
-    changes = [dict(c) for c in options.get("lecture_changes", ())]
+    put = {k: current[k] for k in ("to", "end") if current and current.get(k)}  # where they moved it (D413)
+    event = _where_put(event, current)
     tasks = _task_specs(subscription)
-    current = _lecture_change(changes, event, zone)
     if action == "restore":
         if current is None:
             raise InvalidInput(_("this class is not skipped"))
         changes = [c for c in changes if c != current]
+        if put and current["action"] != "moved":  # a class again, where it was put
+            changes.append({"at": current["at"], "summary": summary, "action": "moved", **put})
         brought = current.get("task")
         tasks = [t for t in tasks if t.done or t.name != brought]
         return revise_subscription(subscription, tasks=tasks, lecture_changes=changes, now=now, strict=False)
@@ -3478,13 +3613,17 @@ def change_lecture(
         raise InvalidInput(_("a class skipped every week is not caught up by itself: add the work as a task"))
     if every_week and action in TEST_KINDS:
         raise InvalidInput(_("a test is one class: mark each one"))
-    if current is not None:
+    its = datetime.fromisoformat(current["at"]) if current and current.get("at") else start
+    if current is not None and current.get("action") == "moved":
+        changes = [c for c in changes if c is not current]
+    elif current is not None:
         if current.get("action") in TEST_KINDS:
             raise InvalidInput(_("this class is already marked as a test"))
         # D343: one skipped, every week or once, can still be caught up on afterwards.
         if action != "self" or current.get("action") == "self" or start > now:
             raise InvalidInput(_("this class is already skipped"))
         changes = [c for c in changes if c is not current or not c.get("at")]
+    local = its.astimezone(zone)
     if every_week:
         change: dict = {
             "weekday": local.weekday(),
@@ -3492,7 +3631,7 @@ def change_lecture(
             "from": local.date().isoformat(),
         }
     else:
-        change = {"at": _iso(start)}
+        change = {"at": _iso(its), **put}
     change.update(summary=summary, action=action)
     if action == "skip":
         change["free"] = bool(free)  # D275
@@ -3506,7 +3645,8 @@ def change_lecture(
         later = [e.start for e in ahead if e.start > since and course_of(e.summary) == course_of(summary)]
         due = min(later, default=max(event.start, now) + timedelta(days=7)).astimezone(zone)
         hours = max(0.5, math.ceil(event.duration / timedelta(minutes=30)) / 2)
-        name = _("Catch up: {course}, class of {day}", course=course, day=format_date(local.date(), "short"))
+        when = format_date(event.start.astimezone(zone).date(), "short")
+        name = _("Catch up: {course}, class of {day}", course=course, day=when)
         task = TaskSpec(name, f"{due:%Y-%m-%d %H:%M}", hours, course)
     elif action == "partial":
         change["exempt"] = bool(exempt)
@@ -3519,6 +3659,107 @@ def change_lecture(
         change["task"] = task.name
     changes.append(change)
     return revise_subscription(subscription, tasks=tasks, lecture_changes=changes, now=now, strict=False)
+
+
+def _timetable_class(
+    subscription: Subscription, start: datetime, which: str, changes: Sequence[Mapping]
+) -> tuple[BusyEvent | None, Mapping | None, bool]:
+    """The class the calendar shows at `start`, as the timetable has it, with what the student said of it,
+    and whether it is an exam's; (None, None, False) when there is none. One they moved (D413) is found
+    by where it is now."""
+    text, tz = subscription.ics_text, subscription.options["tz"]
+    zone = _zone(tz)
+    moved = next(
+        (
+            c
+            for c in changes
+            if c.get("to")
+            and datetime.fromisoformat(c["to"]) == start
+            and which in (c["summary"], lecture_ref(c["summary"]))
+        ),
+        None,
+    )
+    at = datetime.fromisoformat(moved["at"]) if moved else start
+    day = _events(text, (), at.astimezone(zone).date(), 1, tz) if text is not None else []
+    event = next((e for e in day if e.start == at and which in (e.summary, lecture_ref(e.summary))), None)
+    if event is None:
+        return None, None, False
+    return event, _lecture_change(changes, event, zone), any(d.when == at for d in find_deadlines(day))
+
+
+def move_class(
+    subscription: Subscription,
+    at: str,
+    which: str,
+    to: str,
+    minutes: int | None = None,
+    *,
+    now: datetime | None = None,
+) -> Subscription:
+    """A class of the timetable put where it is this time (D413): `at` and `which` name it as the calendar
+    shows it, `to` is its new start, `minutes` its new length. Only this one, not those of the other weeks;
+    back where the timetable has it, nothing is kept. Its course learns it at its new time, and the rest
+    of the plan stays where it was."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    changes = [dict(c) for c in subscription.options.get("lecture_changes", ())]
+    try:
+        start, begin = (_local(x, zone).replace(second=0, microsecond=0) for x in (at, to))
+    except ValueError:
+        raise InvalidInput(_("this class is not in your timetable any more")) from None
+    event, current, is_exam = _timetable_class(subscription, start, which, changes)
+    if event is None:
+        raise InvalidInput(_("this class is not in your timetable any more"))
+    if is_exam:
+        raise InvalidInput(_("this exam is in your timetable: its time changes there"))
+    here = _where_put(event, current)
+    if here.start <= now:
+        raise InvalidInput(_("this class has already begun"))
+    if begin <= now:
+        raise InvalidInput(_("that time is already past"))
+    finish = begin + (here.end - here.start if minutes is None else timedelta(minutes=minutes))
+    midnight = datetime.combine(begin.date() + timedelta(days=1), time(0, 0), zone)
+    if (minutes is not None and minutes < SESSION_SHORTEST) or finish > midnight:
+        raise InvalidInput(_("a class ends after it begins, by midnight"))
+    if current is not None and not current.get("at"):
+        raise InvalidInput(_("this class is already skipped"))
+    kept = [c for c in changes if c != current]
+    change = dict(current) if current else {"summary": event.summary, "action": "moved"}
+    change = {k: v for k, v in change.items() if k not in ("to", "end")} | {"at": _iso(event.start)}
+    if (begin, finish) != (event.start, event.end):
+        kept.append({**change, "to": _iso(begin), "end": _iso(finish)})
+    elif change["action"] != "moved":
+        kept.append(change)
+    put = stay_put(subscription, now)
+    return revise_subscription(put, lecture_changes=kept, now=now, strict=False)
+
+
+def move_exam(
+    subscription: Subscription, course: str, to: str, *, now: datetime | None = None
+) -> Subscription:
+    """An exam the student gave the day of, at another time, from the calendar (D413). What prepares it is
+    planned again; the rest of the plan stays where it was."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    name = course.strip().casefold()
+    mine = next((s for s in subscription.subjects if str(s["name"]).casefold() == name), None)
+    if mine is None or not mine.get("exam"):
+        raise InvalidInput(_("this exam is in your timetable: its time changes there"))
+    try:
+        begin = _local(to, zone).replace(second=0, microsecond=0)
+    except ValueError:
+        raise InvalidInput(_("give the test's day, and when it starts and ends")) from None
+    if begin <= now:
+        raise InvalidInput(_("this day is already behind you"))
+    subjects = tuple(
+        {**s, "exam": f"{begin:%Y-%m-%d %H:%M}"} if s is mine else s for s in subscription.subjects
+    )
+    fresh = refresh_subscription(
+        stay_put(replace(subscription, subjects=subjects), now), now=now, reread=False
+    )
+    if fresh.error:
+        raise InvalidInput(fresh.error)
+    return fresh
 
 
 # --------------------------------------------------------------------------- #
@@ -3611,13 +3852,16 @@ def _mark_missed(
         if (event.start in starts) == missed:
             continue
         changed = True
+        place = {"at": _iso(event.start)}
         if change is not None and change.get("at"):
             changes = [c for c in changes if c != change]
             brought = change.get("task")
             tasks = [t for t in tasks if t.done or t.name != brought]
+            place = {k: change[k] for k in ("at", "to", "end") if change.get(k)}
         if not missed:
-            mark = {"at": _iso(event.start), "summary": event.summary, "action": "self", "said": said}
-            changes.append(mark)
+            changes.append({**place, "summary": event.summary, "action": "self", "said": said})
+        elif "to" in place:
+            changes.append({**place, "summary": event.summary, "action": "moved"})
     if not changed:
         return subscription
     return revise_subscription(subscription, tasks=tasks, lecture_changes=changes, now=now, strict=False)
@@ -4283,6 +4527,7 @@ def revise_subscription(
     warm_up: bool | None = None,
     lecture_changes: Sequence[Mapping] | None = None,
     day: Mapping | None = None,
+    staying: bool = False,
     **options: Any,
 ) -> Subscription:
     """Change what the plan is made from (subjects, deadlines, activities, the trip
@@ -4291,8 +4536,12 @@ def revise_subscription(
     once from the calendar last read. A new `deadlines_url` ("" removes it) is read
     at once, which is the only network access here. A change that leaves nothing to
     plan is refused, unless `strict` is False: busy times drawn before any exam is
-    known are kept, with `error` saying what is missing."""
+    known are kept, with `error` saying what is missing. A change of the subjects or of the settings
+    makes the whole plan again, where it was kept in its place (D412), unless `staying`."""
     merged = dict(subscription.options)
+    asked = (subjects, preferences, commute_minutes, study_time, quick_tests, study_on_the_way, day)
+    if not staying and (options or any(x is not None for x in asked)):
+        merged.pop("stay", None)
     unknown = set(options) - set(merged)
     if unknown:
         raise InvalidInput(f"unknown settings: {', '.join(sorted(unknown))}")
@@ -4783,9 +5032,13 @@ def change_routine(
         raise InvalidInput(
             _("the trip to university must be 0 to {most} minutes", most=MAX_COMMUTE_MINUTES)
         ) from None
+    # Lunch put at another hour is a box moved like the others (D412); the rest is how the plan is made.
+    lunch = bool(day) and not {"wake", "bed"} & set(day) and commute is None
+    lunch = lunch and not any(changes.get(k) is not None for k in ("study_time", "on_the_way"))
     return revise_subscription(
-        subscription,
+        stay_put(subscription, now or datetime.now(UTC)) if lunch else subscription,
         day={**kept, **day} if day else None,
+        staying=lunch,
         commute_minutes=commute,
         study_time=None if changes.get("study_time") is None else str(changes["study_time"]),
         study_on_the_way=None if changes.get("on_the_way") is None else bool(changes["on_the_way"]),
@@ -4820,7 +5073,7 @@ def _change_lunch_days(subscription: Subscription, changes: Mapping, now: dateti
     kept = {d: h for d, h in (subscription.options.get("lunch_days") or {}).items() if d >= today.isoformat()}
     kept |= {(first + timedelta(days=k)).isoformat(): hours for k in range((last - first).days + 1)}
     changed = replace(subscription, options={**subscription.options, "lunch_days": kept})
-    return refresh_subscription(changed, now=now, reread=False)
+    return refresh_subscription(stay_put(changed, now), now=now, reread=False)
 
 
 # D275 (the owner, approved: "I'm busy" in one tap on Today): busy from now for an hour, two, the
@@ -4832,7 +5085,8 @@ BUSY_NOW_SPANS = ("60", "120", "day", "until")
 def busy_now(
     subscription: Subscription, span: str, until: str = "", now: datetime | None = None
 ) -> Subscription:
-    """Today busy from now (D275), as a block of the calendar; the plan made again around it."""
+    """Today busy from now (D275), as a block of the calendar: what was planned there goes elsewhere, and
+    the rest stays where it was (D412)."""
     now = now or datetime.now(UTC)
     if span not in BUSY_NOW_SPANS:
         raise InvalidInput(_("choose how long you are busy"))
@@ -4857,7 +5111,8 @@ def busy_now(
         "start": f"{start:%H:%M}",
         "end": end_text,
     }
-    return revise_subscription(subscription, busy_rows=[*subscription.busy_rows, row], now=now, strict=False)
+    rows = [*subscription.busy_rows, row]
+    return revise_subscription(stay_put(subscription, now), busy_rows=rows, now=now, strict=False)
 
 
 def _rows(busy_rows: Iterable[BusyRow | Mapping]) -> tuple[dict, ...]:
@@ -10129,26 +10384,33 @@ def calendar_view(
     ends = _exams_ahead(planned, moment) if planned else {}
     changes = tuple(options.get("lecture_changes", ()))
     changed = ("skipped", *TEST_KINDS)
-    titles = {(e.start, lecture_ref(e.summary)): e.summary for e in source.events if e.source in changed}
+    classes = ("calendar", *changed)
+    titles = {(e.start, lecture_ref(e.summary)): e.summary for e in source.events if e.source in classes}
     for item in week["items"]:
         course = str(item.get("course") or "").casefold()
         # Practice for a partial exam (D61) wears its course's colour.
         item["color"] = colours.get(
             course, next((v for k, v in colours.items() if course.startswith(f"{k},")), None)
         )
-        if item["kind"] in changed:
+        if item["kind"] in classes:
             at = datetime.fromisoformat(item["at"])
             title = titles.get((item["at"], item["ref"]), "")
-            change = _lecture_change(changes, BusyEvent(at, at, title), zone) or {}
+            change = _lecture_change(changes, BusyEvent(at, at, title), zone, shown=True) or {}
+            item["past"] = at <= moment
+            # D413: a class to come is put where it is this time, as any event of a calendar.
+            item["movable"] = item["kind"] != "skipped" and not item["past"] and not item.get("all_day")
+            item["put"] = bool(change.get("to"))
+            # D343: a class of a course with an exam ahead can be caught up on after it too.
+            item["catchable"] = item["past"] and item["at"] < ends.get(course, "")
+        if item["kind"] in changed:
             item["weekly"] = not change.get("at")
+            item["busy"] = change.get("action") == "skip" and change.get("free") is False  # D275
             item["catch_up"] = change.get("task")  # a catch-up (D60) or a quiz's preparation (D61)
             item["exempt"] = bool(change.get("exempt"))
             if _missed_since(change):
                 item["missed"] = learnt.get(item["at"], {"says": "", "sid": ""})
-        if item["kind"] in ("calendar", *changed):
-            item["past"] = datetime.fromisoformat(item["at"]) <= moment
-            # D343: a class of a course with an exam ahead can be caught up on after it too.
-            item["catchable"] = item["past"] and item["at"] < ends.get(course, "")
+        if item.get("given"):  # an exam's day the student gave, not the timetable's
+            item["movable"] = first + timedelta(days=item["day"]) > moment.date()
         if item["kind"] == "study":
             started = _local(item["at"], zone) <= moment
             item["started"] = started
@@ -10235,6 +10497,7 @@ def calendar_view(
         "window": list(options["study_window"]),
         "first": first.isoformat(),
         "planned": subscription.plan is not None,
+        "stays": stays(subscription, moment),  # D412: kept where it is, until made again
         "error": subscription.error,
         # Where the sun is at each hour of today (D157), for the ribbon beside the hours.
         "sun": sun_hours(options["tz"], moment.date()),
@@ -29213,7 +29476,7 @@ def agenda(subscription: Subscription, week: int, now: datetime | None = None) -
         extra: dict[str, Any] = {}
         if kind in ("calendar", "skipped", *TEST_KINDS):
             # A class can be skipped from here too, without the calendar's script (D60).
-            change = _lecture_change(changes, BusyEvent(begin, begin, e.summary), zone) or {}
+            change = _lecture_change(changes, BusyEvent(begin, begin, e.summary), zone, shown=True) or {}
             extra = {
                 "at": e.start,
                 "ref": lecture_ref(e.summary),
@@ -29298,6 +29561,7 @@ def make_schedule(
     model: str = "fsrs-6",
     pauses: Sequence[Mapping] = (),
     quiz_ready: Sequence[str] = (),
+    stay: _Staying | None = None,
 ) -> PlanReport:
     """The student's week, scheduled by the assistant's rules (`cps.assistant`):
     deadlines first when they get close, exam practice before each exam, self-testing
@@ -29461,7 +29725,8 @@ def make_schedule(
     kept = [x for x in done if x.title in known or on_its_weeks(x)]
     history = tuple(replace(x, index=i) for i, x in enumerate(sorted(kept, key=lambda x: x.start_day)))
     after = _days_after(report.start, now.astimezone(zone)) if now is not None else -1.0
-    return _assist(settings, specs, views, report.blocks + report.quick, report.events, history, after, pins)
+    blocks = report.blocks + report.quick
+    return _assist(settings, specs, views, blocks, report.events, history, after, pins, stay)
 
 
 def _assist(
@@ -29473,11 +29738,13 @@ def _assist(
     history: tuple[SessionView, ...],
     after_day: float,
     pins: Sequence[Mapping] = (),
+    stay: _Staying | None = None,
 ) -> PlanReport:
     """Run the assistant on the blocks after `after_day`, from the state `history`
     leaves, and report it in the shape every front end already reads. `pins` are the
     sessions the student moved (`move_session`); the free blocks they overlap are
-    left out, and a pin whose task, topic or exam is gone is dropped."""
+    left out, and a pin whose task, topic or exam is gone is dropped. `stay` is what
+    stays where it was (D412)."""
     prefs = settings.preferences
     minutes = settings.block_minutes
     zone = _zone(settings.tz)
@@ -29510,6 +29777,16 @@ def _assist(
         if h.outcome != "skipped"
         and h.start_day <= after_day < _days_after(settings.start, _local(h.end, zone))
     ]
+    stirred: set[str] = set()
+    if stay is not None:
+        kept, stirred = _still_fits(stay, settings, specs, tasks, events, taken, pins)
+        for x in kept:
+            slot = -1 - len(pins) - len(pinned_views)
+            view = BlockView(slot=slot, day=x.day, start_day=x.start_day, start=x.start, end=x.end)
+            pinned_views.append(view)
+            length, at = session_minutes(x) / minutes, x.start_day
+            forced.append(Pin(view.as_block(), x.kind, x.title, x.subject, at, at, length, stays=True))
+            taken.append((datetime.fromisoformat(x.start), datetime.fromisoformat(x.end)))
 
     def overlaps(b: BlockView) -> bool:
         lo, hi = datetime.fromisoformat(b.start), datetime.fromisoformat(b.end)
@@ -29655,6 +29932,8 @@ def _assist(
         quick=[Quick(b.as_block(), b.minutes, b.quick) for b in ahead if b.quick],
         quizzes=[q for q in quizzes if q.day > after_day],
         since_catch_up=since,
+        stay_until=_days_after(settings.start, stay.until) if stay is not None else 0.0,
+        stirred=stirred,
     )
     # A lecture missed is known from the day the plan has it learned, or not before its exam (D343).
     specs = [
@@ -29791,6 +30070,64 @@ def _assist(
         warnings=tuple(warnings),
         tasks=tuple(task_views),
     )
+
+
+def _still_fits(
+    stay: _Staying,
+    settings: PlanSettings,
+    specs: Sequence[Mapping],
+    tasks: Sequence[TaskView],
+    events: Sequence[EventView],
+    taken: Sequence[tuple[datetime, datetime]],
+    pins: Sequence[Mapping],
+) -> tuple[list[SessionView], set[str]]:
+    """The sessions that stay where they were (D412), and the topics that are planned again: those of a
+    session whose time is taken or whose day is free now, those something happened to, and those the
+    plan had not."""
+    zone = _zone(settings.tz)
+    prefs = settings.preferences
+    busy = [*taken]
+    busy += [
+        (datetime.fromisoformat(e.start), datetime.fromisoformat(e.end))
+        for e in events
+        if not e.free and e.source != "skipped"
+    ]
+    free = _progress.pause_days(pauses_of(prefs)) or set()
+    by_name = {str(s["name"]): s for s in specs}
+    ends = {t.name: t.due_day for t in tasks if not t.done}
+    ends |= {name: s["exam_day"] for name, s in by_name.items()}
+    ends |= {f"Exam practice: {s.get('subject', s['name'])}": s["exam_day"] for s in specs}
+    ends |= {f"Exam practice: {p['key']}": p["exam_day"] for p in prefs.get("partials") or ()}
+    ends |= {_("Quiz prep: {course}", course=q["course"]): q["day"] for q in prefs.get("quizzes") or ()}
+    was = ("learn", "exam_day")
+    stirred = {
+        name
+        for name, s in by_name.items()
+        if (old := stay.specs.get(name)) is None or any(old.get(k) != s.get(k) for k in was)
+    }
+    stirred |= stay.stirred
+    placed = {(str(p["title"]), _local(p["start"], zone)) for p in pins}
+    kept = []
+    for s in stay.sessions:
+        start, end = datetime.fromisoformat(s.start), datetime.fromisoformat(s.end)
+        if s.pinned:
+            if (s.title, start) not in placed:  # given back to the plan
+                stirred.add(s.title)
+            continue
+        day = _local(s.start, zone)
+        fits = (
+            s.title not in stirred
+            and not any(lo < end and start < hi for lo, hi in busy)
+            and day.date() not in free
+            and WEEKDAY_NAMES[day.weekday()] not in (prefs.get("rest_days") or ())
+            and _days_after(settings.start, end) <= ends.get(s.title, -1.0)
+            and s.start_day >= by_name.get(s.title, {}).get("available_day", 0.0)
+        )
+        if fits:
+            kept.append(s)
+        else:
+            stirred.add(s.title)
+    return kept, stirred
 
 
 def _not_caught_up(course: str, members: Sequence[Mapping], left: Collection[str]) -> str:

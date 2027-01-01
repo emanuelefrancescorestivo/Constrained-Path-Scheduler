@@ -777,6 +777,11 @@ the same commit.
 - AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
   server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
   the model is off, over the cap or wrong.
+- The calendar by hand (D412, D413): tried with a mouse and with touches in Chromium, never on an iPhone or an iPad. What
+  stays is the plan of two weeks; what comes after is planned again. Only the last change is taken back, for fifteen minutes,
+  and a restart of the server forgets it. A class moved by the student is moved this time only, and if the timetable then
+  moves that class itself, it is where the timetable says. A class of a holiday the timetable takes out is gone wherever it
+  was put. How many sessions move with one, and what it costs, were measured on one semester made up, not on students.
 - An order by hand (D410): dragged with a mouse and with touches in Chromium, never on an iPhone or an iPad, where the page's
   bar and keyboard may move it under the finger. The order is the plan's, on all its devices. One card at a time, and nothing
   is dropped on a fold that is closed.

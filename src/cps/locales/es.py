@@ -7392,4 +7392,12 @@ MESSAGES: dict[str, str] = {
     "Headquarters in your own order": "El Cuartel general, en tu orden",
     "Drag an exam, a project or a piece to where you want it. Your to-do list holds what you write, and the pieces wait under their exam.": "Arrastra un examen, un proyecto o una pieza adonde quieras. Tu lista guarda lo que escribes, y las piezas esperan bajo su examen.",
     "Open Headquarters": "Abrir el Cuartel general",
+    "It stays where the plan had put it.": "Se queda donde la había puesto el plan.",
+    "Make the plan again": "Rehacer el plan",
+    "Your plan stays where you put it. This makes it again, around what is on your calendar.": "Tu plan se queda como lo has puesto. Esto lo rehace, en torno a lo que hay en tu calendario.",
+    "a class ends after it begins, by midnight": "una clase termina después de empezar, antes de medianoche",
+    "there is nothing to undo any more": "ya no hay nada que deshacer",
+    "this exam is in your timetable: its time changes there": "este examen está en tu horario: su hora se cambia allí",
+    "A calendar you move by hand": "Un calendario que mueves a mano",
+    "Drag a class, a session or an exam to when it really is: the rest of your plan stays put, and Undo takes it back.": "Arrastra una clase, una sesión o un examen a cuando es de verdad: el resto de tu plan se queda donde está, y «Deshacer» lo deja todo como estaba.",
 }

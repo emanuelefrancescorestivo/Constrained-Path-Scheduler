@@ -7534,4 +7534,12 @@ MESSAGES: dict[str, str] = {
     "Headquarters in your own order": "Ton Quartier général dans l'ordre que tu veux",
     "Drag an exam, a project or a piece to where you want it. Your to-do list holds what you write, and the pieces wait under their exam.": "Fais glisser un examen, un projet ou un morceau où tu veux. Ta liste garde ce que tu écris, et les morceaux attendent sous leur examen.",
     "Open Headquarters": "Ouvrir le Quartier général",
+    "It stays where the plan had put it.": "Elle reste là où le plan l'avait mise.",
+    "Make the plan again": "Refaire le plan",
+    "Your plan stays where you put it. This makes it again, around what is on your calendar.": "Ton plan reste comme tu l'as arrangé. Ceci le refait, autour de ce qu'il y a dans ton calendrier.",
+    "a class ends after it begins, by midnight": "un cours finit après avoir commencé, avant minuit",
+    "there is nothing to undo any more": "il n'y a plus rien à annuler",
+    "this exam is in your timetable: its time changes there": "cet examen est dans ton emploi du temps : son heure se change là-bas",
+    "A calendar you move by hand": "Un calendrier à déplacer à la main",
+    "Drag a class, a session or an exam to when it really is: the rest of your plan stays put, and Undo takes it back.": "Fais glisser un cours, une séance ou un examen à sa vraie place : le reste de ton plan ne bouge pas, et « Annuler » remet tout comme avant.",
 }
