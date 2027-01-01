@@ -329,7 +329,9 @@ def test_the_weekly_note_pages(tmp_path):
         listed = unescape(web.get(f"/p/{token}/weekly").text)
         assert first.title in listed and "New" in listed and locked.title not in listed
 
-        note = unescape(web.get(f"/p/{token}/weekly/{first.key}").text)
+        opened = web.get(f"/p/{token}/weekly/{first.key}")
+        assert opened.headers["X-Changed"] == "1"  # Today, as the phone kept it, still offers it (AUDIT 343)
+        note = unescape(opened.text)
         assert all(p in note for p in first.paragraphs) and first.for_you in note and first.limits in note
         assert 'class="mascot is-think"' in note
         for key in first.sources:

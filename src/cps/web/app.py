@@ -869,12 +869,14 @@ def create_app(config: Config | None = None) -> FastAPI:
                 context.setdefault("link_picture", shown)
         if token and any(
             key not in context
-            for key in ("courses", "theme", "motion", "glass", "palette", "size", "icon_colours")
+            for key in ("sheet_courses", "theme", "motion", "glass", "palette", "size", "icon_colours")
         ):
             # Every page of a plan carries the new-task sheet, which suggests courses,
             # and the plan's appearance (D21), motion (D30) and glass (D93).
             subscription = service.load_subscription(store, token)
-            context.setdefault("courses", service.course_names(subscription) if subscription else [])
+            names = service.course_names(subscription) if subscription else []
+            context["sheet_courses"] = names  # the sheet's own: a page's `courses` may be records (AUDIT 344)
+            context.setdefault("courses", names)
             context.setdefault("theme", service.theme_of(subscription))
             context.setdefault("motion", service.motion_of(subscription))
             context.setdefault("glass", service.glass_of(subscription))
@@ -2924,7 +2926,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         if note["unread"]:
             noted(subscription, lambda current: service.mark_note_read(current, key))
         service.log_event(store, token, "weekly", key)
-        return page(request, "weekly_note.html", token=token, note=note, tab="tips")
+        answer = page(request, "weekly_note.html", token=token, note=note, tab="tips")
+        if note["unread"]:
+            answer.headers["X-Changed"] = "1"  # as What's new does (AUDIT 343)
+        return answer
 
     async def focus_change(
         request: Request,
@@ -9281,7 +9286,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_visit(store, token, config.clock())
         now = config.clock()
         entries = service.news_view(subscription, now)  # marked new before they are told
-        if any(e["new"] for e in entries):
+        told = any(e["new"] for e in entries)
+        if told:
             noted(subscription, lambda current: service.mark_news_seen(current, now))
             service.log_event(store, token, "news", "opened")
         story = service.news_story(token, now)
@@ -9303,6 +9309,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
         )
         answer.headers.update(SOUND_HEADERS)
+        if told:
+            answer.headers["X-Changed"] = "1"  # the phone's copy of Today still says it (AUDIT 343)
         return answer
 
     @app.get("/guide", response_class=HTMLResponse)

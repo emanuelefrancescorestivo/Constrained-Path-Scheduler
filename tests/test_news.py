@@ -88,12 +88,27 @@ def test_the_newest_change_is_told_once_and_the_page_lists_them_all(tmp_path):
     assert "news-card" in today and NEWEST.title in today
     assert f'href="/p/{sub.token}/news"' in today and "/en/look-starnight.webp" in today
 
-    page = unescape(web.get(f"/p/{sub.token}/news").text)
+    opened = web.get(f"/p/{sub.token}/news")
+    assert opened.headers["X-Changed"] == "1"  # the phone's copy of Today is from before (AUDIT 343)
+    page = unescape(opened.text)
     assert page.count("New to you") == len(news.ENTRIES)  # marked as they were, then told
     assert all(e.title in page for e in news.ENTRIES)
     assert page.index(NEWEST.title) < page.index(min(news.ENTRIES, key=lambda e: e.number).title)
     assert "news-card" not in web.get(f"/p/{sub.token}").text
-    assert "New to you" not in web.get(f"/p/{sub.token}/news").text
+    again = web.get(f"/p/{sub.token}/news")
+    assert "New to you" not in again.text and "X-Changed" not in again.headers
+
+
+def test_a_greeting_stands_under_the_next_step_and_a_message_above_the_feed(tmp_path, monkeypatch):
+    """AUDIT 343: both stood under what others did, some four thousand pixels down a phone's Today."""
+    sub = _plan(tmp_path)
+    today = _web(tmp_path).get(f"/p/{sub.token}").text
+    places = [today.index(f'class="w {name}') for name in ("w-next", "w-todo", "w-friends")]
+    assert today.count("news-card") == 1 and places[0] < today.index("news-card") < places[1] < places[2]
+    monkeypatch.setattr(news, "ENTRIES", tuple(e for e in news.ENTRIES if e.day.year == 2026))
+    today = _web(tmp_path, DECEMBER).get(f"/p/{sub.token}").text
+    places = [today.index(f'class="w {name}') for name in ("w-todo", "w-friends")]
+    assert today.count("news-card") == 1 and places[0] < today.index("news-card") < places[1]
 
 
 def test_several_changes_are_counted_unless_the_newest_greets(tmp_path, monkeypatch):

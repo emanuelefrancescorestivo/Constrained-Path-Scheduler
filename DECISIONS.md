@@ -13403,7 +13403,7 @@ Chromium only.
 - **What can be tried is there to try**: a look, a semester week by week, a question back from Spark, a place to study. Each shows once by itself what it does.
 - **From New Year's Eve to 31 January**, in the one year it was written for; then the same page opens on its phones. December keeps its gift (D313), which now ends on the 30th.
 - **The notification** is the one What's new always sends (D286): once, to a phone with reminders on that did not turn it off, never at night. This entry greets, so it is said in its own words, and not before eleven on New Year's Day. On Today
-  it comes before what is asked of one student, until "Got it".
+  it comes before what is asked of one student, until "Got it", under the next step, where it is seen without looking for it (AUDIT 343).
 
 **Rejected.** An e-mail to everyone (D286 says why). A notification for each of the twelve changes. The proposals of the design audit (docs/VISUAL_REDESIGN_PLAN.md) among the "after" pictures: they are not in the app. A page apart from What's new: two
 stories to keep true. Blurring what is behind the panes: over a smooth ground nobody sees it, and a phone pays for it (AUDIT 330).

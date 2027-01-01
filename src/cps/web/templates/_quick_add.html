@@ -65,11 +65,11 @@
         </div>
         <div class="sheet-row">
           <label class="label" for="qa-course">{{ _("Course") }}</label>
-          {% if courses %}
+          {% if sheet_courses %}
           <div class="grow course-choice">
             <select id="qa-course" name="course">
               <option value="">{{ _("No course") }}</option>
-              {% for c in courses %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+              {% for c in sheet_courses %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
               <option value="{{ other_course }}">{{ _("Other…") }}</option>
             </select>
             <input id="qa-course-other" name="course_other" class="course-other" maxlength="80" autocomplete="off" placeholder="{{ _('Another course') }}" aria-label="{{ _('Another course') }}">
