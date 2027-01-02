@@ -829,15 +829,15 @@ def create_app(config: Config | None = None) -> FastAPI:
             context.setdefault("dashboard", dashboard_for(request, token))  # D317: the way in, the owner's
             context.setdefault("unsaved", unsaved_here(request, token))  # D357
             # D422: a course's file opens over the page; one with none to open does not carry what opens them.
-            opened: list[str] = []
+            files_here: list[str] = []
 
-            def opens(file: str) -> Markup:
+            def file_here(file: str) -> Markup:
                 if not file:
                     return Markup("")
-                opened.append(file)
+                files_here.append(file)
                 return Markup(' data-file="/p/{}/file/{}"').format(token, file)
 
-            context.update(opens=opens, opened=opened)
+            context.update(file_here=file_here, files_here=files_here)
         subscription = None
         if not token:
             # The front page and the account's pages (D193): Spanish among their languages,
