@@ -1,0 +1,41 @@
+/* "Ask each other" (DECISIONS.md D428): the questions those in a study room answer and then compare, in a running
+   session's page (_asks.html). The colours are the place's (D416), by the tokens its keys and sheets give. */
+:is(#asks-pause, #asks-call, #asks-room) { display: grid; justify-items: center; width: 100%; }
+:is(#asks-pause, #asks-call, #asks-room):not(:has(.asks-key)) { display: none; }
+#asks-pause { width: min(460px, 100vw - 48px); } /* the pause is as wide as its words */
+:is(#asks-pause, #asks-call, #asks-room) form { width: 100%; max-width: 460px; margin: 0; }
+.live .asks-key { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.asks-key > span { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.asks-key small { overflow: hidden; color: var(--place-soft); font-size: var(--type-2); text-overflow: ellipsis; }
+.asks-key svg { flex: none; width: 20px; height: 20px; }
+
+.asks-body p { margin: 0; }
+.asks-of { color: var(--muted); font-size: var(--type-3); }
+.asks-form { display: grid; gap: 20px; }
+.asks-one { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.asks-one[hidden] { display: none; }
+.asks-one legend { margin-bottom: 12px; padding: 0; font-size: var(--type-6); font-weight: 700; line-height: 1.35; }
+.asks-one legend small { display: block; margin-bottom: 4px; color: var(--muted); font-size: var(--type-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.asks-one label { position: relative; display: block; margin: 0; font-size: var(--type-4); font-weight: 500; cursor: pointer; }
+.asks-one input { position: absolute; inset: 0; opacity: 0; }
+.asks-one label > span { display: flex; align-items: center; min-height: 48px; padding: 10px 16px; border-radius: var(--radius); background: var(--fill-3); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; transition: background 0.15s; }
+.asks-one input:checked + span { background: var(--accent); color: var(--on-accent); }
+.asks-one input:focus-visible + span { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.asks-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.asks-two span { justify-content: center; font-weight: 600; }
+
+.asks-told { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.asks-told > li { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.asks-front { font-weight: 700; line-height: 1.35; }
+.asks-told ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.asks-told ul li { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); gap: 12px; font-size: var(--type-3); }
+.asks-told ul b { max-width: 120px; overflow: hidden; color: var(--muted); font-weight: 600; text-overflow: ellipsis; }
+.asks-told ul span { overflow-wrap: anywhere; }
+.asks-right { display: flex; align-items: center; gap: 8px; font-size: var(--type-3); }
+.asks-right svg { flex: none; width: 18px; height: 18px; }
+.asks-right.is-good { color: var(--ok); font-weight: 600; }
+.asks-why { color: var(--muted); font-size: var(--type-3); }
+.asks-open { margin: 0; padding: 0; }
+.asks-open summary { min-height: 32px; color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.asks-open > :not(summary) { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .asks-one label > span { transition: none; } }

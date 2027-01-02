@@ -2725,6 +2725,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D241: the room the session is studied in, with its link to send.
             room=service.study_room_view(store, subscription, config.clock()) if running else None,
             room_url=f"{base(request)}/r/{running.get('room')}" if running.get("room") else "",
+            asks=service.room_asks_view(store, subscription, config.clock()) if running else None,  # D428
             ritual=service.ritual_on(subscription),  # D377
             # D225: the study method to start with; D229 a student's, while it may be seen.
             method=service.method_of(method[:40], store, subscription),
@@ -3131,7 +3132,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         # D241: who is in the room now, and its minutes left.
         room = service.study_room_view(store, fresh, config.clock()) if fresh else None
         if room is not None:
-            answer["room"] = {"people": [p["handle"] for p in room["people"]], "left": room["left"]}
+            answer["room"] = {
+                "people": [p["handle"] for p in room["people"]],
+                "left": room["left"],
+                "asks": room["asks"],  # D428: another word once somebody has asked, or answered
+            }
         return JSONResponse(answer)
 
     @app.post("/p/{token}/focus/room")
@@ -3144,6 +3149,38 @@ def create_app(config: Config | None = None) -> FastAPI:
             "room opened",
         )
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus#room", 303)
+
+    @app.get("/p/{token}/focus/room/asks", response_class=HTMLResponse)
+    def room_asks(request: Request, token: str) -> Response:
+        """D428: the parts of the session's page that the room's questions are in, as they are (ask.js)."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        asks = service.room_asks_view(store, subscription, config.clock())
+        return page(request, "room_asks.html", token=token, asks=asks)
+
+    @app.post("/p/{token}/focus/room/ask")
+    @app.post("/p/{token}/focus/room/answer")
+    async def room_ask(request: Request, token: str) -> Response:
+        """D428: five questions for those in the room, or the student's answers to them."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=20)
+        said = {k: str(v)[:4] for k, v in form.items()}
+        try:
+            if request.url.path.endswith("/ask"):
+                service.ask_each_other(store, subscription, int(said.get("after") or 0), config.clock())
+            else:
+                picks = [int(said[k]) for k in (f"a{i}" for i in range(service.ROOM_ASKS)) if k in said]
+                service.answer_in_room(store, subscription, int(said.get("n") or 0), picks, config.clock())
+        except ValueError:
+            return RedirectResponse(f"/p/{token}/focus", 303)
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        return RedirectResponse(f"/p/{token}/focus#live-asks", 303)
 
     @app.post("/p/{token}/focus/room/leave")
     async def focus_room_leave(request: Request, token: str) -> Response:

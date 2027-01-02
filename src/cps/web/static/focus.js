@@ -469,6 +469,7 @@ if (section.dataset.calls !== undefined) document.getElementById("live-people")?
 // D241: who is in the study room now, and its minutes left, as the heartbeat says; who comes in is said (D418).
 let inRoom = Number(document.getElementById("room-count")?.textContent || 0);
 function sayRoom(room) {
+  document.dispatchEvent(new CustomEvent("cps:room", { detail: room })); // D428: what it has been asked (ask.js)
   const count = document.getElementById("room-count");
   const now = room?.people.length ?? 0;
   if (now > inRoom && inRoom) toast(t("You are {n} in the room now.", { n: now }));

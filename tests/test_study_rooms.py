@@ -159,7 +159,7 @@ def test_the_link_on_whatsapp_and_the_room_on_the_focus_page(web, tmp_path):
     joined = web.post(f"/p/{bob.token}/room/{code}/join", follow_redirects=False)
     assert joined.headers["location"].endswith("/focus#room")
     beat = web.post(f"/p/{bob.token}/focus/beat").json()
-    assert beat["room"] == {"people": ["ada_x", "bob"], "left": 60}
+    assert beat["room"] == {"people": ["ada_x", "bob"], "left": 60, "asks": "2.0.0"}
     assert web.get(f"/p/{bob.token}/room/{code}", follow_redirects=False).status_code == 303  # in it already
     web.post(f"/p/{bob.token}/focus/room/leave")
     assert social.room_people(Store(tmp_path), code) == [ada.token]

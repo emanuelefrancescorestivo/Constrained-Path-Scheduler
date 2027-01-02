@@ -52,6 +52,7 @@ PARTS: tuple[tuple[str, str], ...] = (
     ("progress", "Progress"),
     ("trends", "Trends"),
     ("day_card", "The card of the day"),  # D425
+    ("room_asks", "Asking each other in a study room"),  # D428
     ("cards", "Flashcards"),
     ("card_answer", "Answering a flashcard"),
     ("cards_make", "Cards from notes"),
@@ -99,6 +100,7 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ("GET", r"/trends", "trends"),
     ("GET", r"/(deck|card/play)", "day_card"),
     ("POST", r"/card/(turn|focus|play|blank)", "day_card"),
+    ("POST", r"/focus/room/(ask|answer)", "room_asks"),
     ("GET", r"/cards/make", "cards_make"),
     ("GET", r"/cards(/review|/[^/]+)?", "cards"),
     ("GET", r"/tips", "tips"),

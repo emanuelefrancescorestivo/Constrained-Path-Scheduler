@@ -14008,3 +14008,26 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 
 **How to go back.** Revert the one release. An icon that shows a number may then keep it until the app is removed and added again: to avoid it, have `icon_number` say 0 to everybody for a few days first.
 
+## D428. Ask each other, in a study room
+
+**Asked.** The owner, on 2027-01-02, of the ideas drawn from the literature on learning: six of them, this one among the first, "because they are about the research on learning, which is the very point of the app" (translated).
+
+**Found.** A study room (D241, D418) ends every clock in it together, and makes nothing of the fact that two who have the same lectures are in it. In a course of introductory psychology, practice tests taken with others did better than taken alone, on surprise tests that each sat alone one and two weeks later, 569 students in all [ref:imundo2025]. In a course of genetics, students answered a question alone, talked it over with who sat beside them, then answered a like one alone: talking had taught even the groups where nobody was right at first [ref:smith2009]. They had not been told the right answer before.
+
+**Chosen.**
+
+- **One key in the pause**, and one among who studies together: "Ask each other". A tap asks everybody in the room who has the same lecture: five questions, the same and in the same order, of those the class has already (D360), on the lecture of the week being studied or else on the latest. Nothing is asked twice in a room.
+- **Each answers apart**, on their own device, and sees what the others chose only then. It is said before the first question that the others will see it.
+- **What differs comes first, without the right answer**: talk it over, each says why, and a tap shows it. Where all chose the same it says at once whether it was right.
+- **Nobody is waited for who cannot answer**, and who does not want to wait opens the answers.
+- **Whoever has other lectures, or came by the link without a plan, is not asked**: a class's questions stay in the class (D392).
+- **No points, no places, and nothing stays**: the questions asked and what each chose are deleted once the room is over.
+
+**Rejected.** To write the questions for each other: minutes of typing in a pause of five. A race: there is the surprise round (D380). The right answer at once, as the games have it: it would end the talk before it began. Everybody in the room, of the class or not: it would take a class's questions out of it. A chat to talk it over in: who studies together is at the same table or on a call.
+
+**Cost.** None: no model is asked. In a pause, in a room of two or more, each page asks the server every four seconds whether something has changed.
+
+**Disclosed.** Tried with two browsers on one computer, at a phone's and a laptop's size, never with two phones. In the first study the groups answered together from the start, and in the second there was a teacher in the room. A pause with questions in it is no rest, and the pause itself says what a rest does: which of the two is theirs to choose.
+
+**How to go back.** Revert the one release. What the rooms of that day had asked stays in two tables that nothing reads any more, `room_asks` and `room_picks`: empty them by hand.
+

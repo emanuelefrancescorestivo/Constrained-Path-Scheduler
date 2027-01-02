@@ -4,6 +4,7 @@
 
 ### Added
 
+- Ask each other, in a study room: at the pause, five questions on the same lecture for everybody who has it. Each answers on their own phone, then you see where you differ, talk it over, and a tap shows the right answer. Nothing of it is kept (DECISIONS.md D428).
 - Five more colours for the app and its icon: lime, azure, indigo, fuchsia and ink (DECISIONS.md D426).
 - A number on the app's icon: today's study sessions still to do. It goes down as you finish them, on a computer with the app installed, and on an iPhone once reminders are on. Settings, Reminders, hides it (DECISIONS.md D427).
 - The card of the day, from the first Monday of your new semester: covered, on Today, and a tap turns it round. Three questions on a lecture you have not had yet, the topic you remember least, six questions all mixed up, a blank page with three minutes on the clock, twenty-five minutes with the phone face down... A few minutes of what the plan asks anyway. Twelve in a month bring the thirteenth, in gold, with the constellation of that month; who comes back after some days finds a card of their own, with a gift. Nothing is bought, and a day without one spoils nothing (DECISIONS.md D425).

@@ -287,6 +287,8 @@ TABLES = {
     "shields": "shield",  # D321: when the address a phone asks was made; never its code
     "study_rooms": "study_rooms",  # D241: the rooms joined, their course and when; never their code
     "room_members": "study_rooms",
+    "room_picks": "asked_in_rooms",  # D428: what one chose in a room, while it lasts
+    "room_asks": "asked_in_rooms",
     "mail_links": None,  # a link's random value, used once and gone within a week
     "challenges": None,  # a ceremony's random value, gone in minutes
     "push_sent": None,  # which sessions were reminded, for three days

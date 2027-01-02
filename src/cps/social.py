@@ -21,7 +21,7 @@ import re
 import secrets
 import sqlite3
 import struct
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -2872,6 +2872,7 @@ def stop_shared_cards(store: Store, token: str, code: str | None = None) -> int:
 
 ROOM_MOST = timedelta(hours=3)  # a room without a length chosen lasts this long at most
 ROOM_PEOPLE = 12  # who may be in a room at once, its host among them
+ROOM_ASKS_KEPT = timedelta(hours=1)  # after a room's end, what those in it asked each other (D428)
 ROOM_CODE = re.compile(r"[A-Za-z0-9_-]{12}")
 
 
@@ -2954,6 +2955,67 @@ def leave_room(store: Store, token: str, code: str, now: datetime | None = None)
             "UPDATE room_members SET left = ? WHERE code = ? AND token = ? AND left IS NULL",
             (_now(now), code, token),
         )
+
+
+def ask_room(
+    store: Store,
+    code: str,
+    n: int,
+    token: str,
+    lecture: str,
+    label: str,
+    asked: Sequence[Mapping],
+    now: datetime,
+) -> bool:
+    """D428: the `n`-th questions of a room, as they are asked. Of two who ask at once, one is kept."""
+    row = (code, n, token, lecture, label, json.dumps(asked, ensure_ascii=False), _now(now))
+    with store.connection() as db:
+        return db.execute("INSERT OR IGNORE INTO room_asks VALUES (?, ?, ?, ?, ?, ?, ?)", row).rowcount == 1
+
+
+def room_asked(store: Store, code: str) -> list[dict]:
+    """What those in a room have been asked there, first to last: by whom, on which lecture, the questions."""
+    with store.connection() as db:
+        rows = db.execute(
+            "SELECT token, lecture, label, asked FROM room_asks WHERE code = ? ORDER BY n", (code,)
+        ).fetchall()
+    return [{"by": t, "lecture": key, "label": label, "asked": json.loads(q)} for t, key, label, q in rows]
+
+
+def pick_in_room(store: Store, code: str, n: int, token: str, picks: Sequence[int], now: datetime) -> bool:
+    """What one chose, once: seen by the others, it is not changed."""
+    row = (code, n, token, json.dumps(list(picks)), _now(now))
+    with store.connection() as db:
+        return db.execute("INSERT OR IGNORE INTO room_picks VALUES (?, ?, ?, ?, ?)", row).rowcount == 1
+
+
+def room_picks(store: Store, code: str, n: int) -> dict[str, list[int]]:
+    """What each chose of a room's `n`-th questions, by when they had answered them all."""
+    with store.connection() as db:
+        rows = db.execute(
+            "SELECT token, picks FROM room_picks WHERE code = ? AND n = ? ORDER BY at, rowid", (code, n)
+        ).fetchall()
+    return {token: json.loads(picks) for token, picks in rows}
+
+
+def room_asks_mark(store: Store, code: str) -> str:
+    """How far the questions of a room are, for a page to tell that something has changed: which ones, and how
+    many have answered them."""
+    with store.connection() as db:
+        (n,) = db.execute("SELECT COALESCE(MAX(n), 0) FROM room_asks WHERE code = ?", (code,)).fetchone()
+        (said,) = db.execute("SELECT COUNT(*) FROM room_picks WHERE code = ? AND n = ?", (code, n)).fetchone()
+    return f"{n}.{said}"
+
+
+def tidy_rooms(store: Store, now: datetime | None = None) -> None:
+    """What those in a room asked each other goes once the room is over."""
+    until = _now((now or datetime.now(UTC)) - ROOM_ASKS_KEPT)
+    with store.connection() as db:
+        for table in ("room_asks", "room_picks"):
+            db.execute(
+                f"DELETE FROM {table} WHERE code NOT IN (SELECT code FROM study_rooms WHERE until > ?)",
+                (until,),
+            )
 
 
 def blocked_between_any(store: Store, token: str, others: Iterable[str]) -> bool:
