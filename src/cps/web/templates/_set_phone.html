@@ -51,3 +51,10 @@
 <p><button type="button" class="btn btn-primary btn-sm" data-install hidden>{{ _("Install") }}</button></p>
 <p class="hint" data-install-ios hidden>{{ _h("In Safari: tap <b>Share</b>, then <b>Add to Home Screen</b>.") }}</p>
 <p class="hint">{{ _("Elsewhere, in your browser's menu: Install app, or Add to Home Screen. The pages you open are kept on this device to work offline; deleting your plan removes them.") }}</p>
+{# D427: all a phone lets a web app change of its icon without asking. #}
+<form method="post" action="/p/{{ token }}/icon-number" class="pills lead-choice" id="icon-number" aria-label="{{ _('A number on the icon') }}">
+  <span class="pills-label">{{ _("A number on the icon") }}</span>
+  <button type="submit" name="on" value="1" class="btn btn-sm"{% if reminders.number %} aria-pressed="true"{% endif %}>{{ _("Show it") }}</button>
+  <button type="submit" name="on" value="0" class="btn btn-sm"{% if not reminders.number %} aria-pressed="true"{% endif %}>{{ _("Never") }}</button>
+</form>
+<p class="hint">{{ _("Today's study sessions still to do: it goes down as you finish them. On a computer, and on an iPhone once reminders are on; Android puts a dot of its own there when a notification comes.") }}</p>

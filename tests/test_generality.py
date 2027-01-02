@@ -2032,3 +2032,67 @@ def test_a_class_is_known_by_its_lectures_in_any_system(shape, tmp_path):
         assert list(found) == [service.course_key("Álgebra")]
     else:
         assert list(found) == ([service.course_key(course)] if one else [])
+
+
+# D425: the card of the day begins with a student's new semester, whenever their country has it: the zone,
+# when the plan began, the exams behind, the first class of the new semester, the exam ahead, and the Monday
+# the card begins on.
+_SEMESTERS = {
+    "France: a second semester after the exams of January": (
+        "Europe/Paris", date(2026, 9, 21), [date(2027, 1, 14), date(2027, 1, 22)],
+        date(2027, 2, 2), date(2027, 5, 25), date(2027, 2, 1),
+    ),
+    "Italy: an exam still to sit in the first weeks of classes": (
+        "Europe/Rome", date(2026, 10, 5), [date(2027, 1, 25), date(2027, 2, 24)],
+        date(2027, 2, 15), date(2027, 6, 21), date(2027, 3, 1),
+    ),
+    "Argentina: a first semester in March, by who starts with it": (
+        "America/Argentina/Buenos_Aires", date(2027, 3, 10), [],
+        date(2027, 3, 15), date(2027, 7, 5), date(2027, 3, 15),
+    ),
+    "Japan: a year that begins in April": (
+        "Asia/Tokyo", date(2026, 10, 1), [date(2027, 1, 28)],
+        date(2027, 4, 8), date(2027, 7, 26), date(2027, 4, 5),
+    ),
+    "Israel: a week that begins on Sunday": (
+        "Asia/Jerusalem", date(2026, 10, 25), [date(2027, 2, 8)],
+        date(2027, 3, 7), date(2027, 6, 28), date(2027, 3, 8),
+    ),
+    "United States: a spring quarter after the winter's finals": (
+        "America/Los_Angeles", date(2027, 1, 4), [date(2027, 3, 18)],
+        date(2027, 3, 30), date(2027, 6, 7), date(2027, 3, 29),
+    ),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("country", _SEMESTERS)
+def test_the_card_of_the_day_waits_for_the_new_semester_in_any_country(country):
+    tz, began, behind, first, ahead, begins = _SEMESTERS[country]
+    zone = ZoneInfo(tz)
+    cal = Calendar()
+    cal.add("prodid", "-//test//semester//EN")
+    cal.add("version", "2.0")
+    for week in range(10):
+        event = Event()
+        at = datetime.combine(first, time(10), tzinfo=zone) + timedelta(weeks=week)
+        event.add("summary", "Linear Algebra")
+        event.add("dtstart", at)
+        event.add("dtend", at + timedelta(hours=2))
+        event.add("uid", f"class-{week}@test")
+        cal.add_component(event)
+    exams = [(f"Winter {i}", day) for i, day in enumerate(behind)] + [("Linear Algebra", ahead)]
+    sub = service.new_subscription(
+        subjects=[service.SubjectSpec(n, datetime.combine(d, time(9), tzinfo=zone), 3) for n, d in exams],
+        start=began,
+        tz=tz,
+        ics=cal.to_ical(),
+        tasks=[],
+        preferences=service.DEFAULT_PREFERENCES,
+        now=datetime.combine(began, time(7), tzinfo=zone).astimezone(UTC),
+    )
+
+    def asked(day: date) -> date | None:
+        return service.card_from(sub, datetime.combine(day, time(8), tzinfo=zone).astimezone(UTC))
+
+    assert asked(begins - timedelta(days=1)) is None  # the Sunday before
+    assert asked(begins) == asked(begins + timedelta(days=40)) == begins

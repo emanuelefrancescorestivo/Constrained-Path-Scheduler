@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# D425: the deck. Today's card; the month's twelve round the thirteenth, which is covered until they are all there,
+   then a constellation of that month's sky in gold; the months before, folded, where one left begun is filled by the
+   cards taken once the month's own is complete. #}
+{% from "_day_art.html" import card_art, card_gold, card_to_come with context %}
+{% block title %}{{ _("The deck") }} · {{ APP }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('deck.css') }}"><script type="module" src="{{ asset('deck.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("The deck") }}</h1>
+  <p>{{ _("Twelve cards fill a month, and bring the thirteenth, in gold. There are thirty days to do it in: a day without one spoils nothing.") }}</p>
+</div>
+{% if card %}{% with here = true %}{% include "_day_card.html" %}{% endwith %}{% endif %}
+{% set latest = view.months | selectattr("gold") | map(attribute="key") | first | default("") %}
+{% macro grid(m) %}
+<ol class="dk-grid">
+  {% for c in m.cards %}<li class="dk-slot{% if taken and m.now and loop.last %} is-new{% endif %}"><span class="dk-side">{{ card_art(c.kind) }}</span><span class="visually-hidden">{{ c.name }}, {{ c.day }}</span></li>{% endfor %}
+  {% for _i in range(view.of - m.count) %}<li class="dk-slot is-empty" aria-hidden="true"></li>{% endfor %}
+  <li class="dk-slot dk-thirteenth{% if m.gold %} is-out{% endif %}">
+    {% if m.gold %}<span class="dk-side" data-tilt>{{ card_gold(m.number) }}<i class="dk-sheen" aria-hidden="true"></i></span><b class="visually-hidden">{{ m.sky }}</b>
+    {% else %}<span class="dk-side">{{ card_to_come(m.number, m.count / view.of) }}</span><span class="visually-hidden">{{ _n("The thirteenth: {n} card to go", "The thirteenth: {n} cards to go", view.of - m.count) }}</span>{% endif %}
+  </li>
+</ol>
+{% if m.gold %}<p class="dk-name"><b>{{ m.sky }}</b> <span class="muted">{{ _("in the evening sky of {month}", month=m.said) }}</span></p>
+{% if m.key == latest %}<p class="dk-name"><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/show#deck">{{ lucide("share") }}{{ _("Put it in your story") }}</a></p>{% endif %}{% endif %}
+{% endmacro %}
+{% for m in view.months if m.now %}
+<section class="card dk-month{% if m.gold %} is-gold{% endif %}" aria-labelledby="dk-now">
+  <div class="w-head"><h2 id="dk-now">{{ m.name }}</h2><span class="dk-count">{{ _("{n} of {of}", n=m.count, of=view.of) }}</span></div>
+  {{ grid(m) }}
+</section>
+{% endfor %}
+{% for m in view.months if not m.now %}
+<details class="card dk-month dk-past{% if m.gold %} is-gold{% endif %}">
+  <summary><span class="dk-tiny">{% if m.gold %}{{ card_gold(m.number) }}{% elif m.cards %}{{ card_art(m.cards[-1].kind) }}{% endif %}</span><b>{{ m.name }}</b><span class="dk-count">{{ _("{n} of {of}", n=m.count, of=view.of) }}</span></summary>
+  {{ grid(m) }}
+  {% if not m.gold %}<p class="muted">{{ _("The cards you take once this month's are all there go here.") }}</p>{% endif %}
+</details>
+{% endfor %}
+<p class="hint">{{ _("Nothing is bought here and nothing is lost: each card is a piece of what the plan asks already.") }}</p>
+{% endblock %}

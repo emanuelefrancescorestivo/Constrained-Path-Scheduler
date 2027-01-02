@@ -95,6 +95,21 @@ def test_the_owner_s_account_opens_its_pages_from_you(tmp_path, mails):
     assert "/admin/" not in earlier and f"/p/{token}/dashboard/ai?month=2026-09" in earlier
 
 
+def test_the_owner_tries_the_card_of_the_day_before_the_others(tmp_path, mails):
+    """D425: it begins with each student's new semester; who made it can have it on their own plan before."""
+    app = _app(tmp_path, mails)
+    web, token = _join(app, OWNER, mails, confirm=True)
+    ana, other = _join(app, STUDENT, mails, confirm=True)
+    ask = f"/p/{token}/dashboard/card"
+    assert f'action="{ask}"' in web.get(f"/p/{token}/dashboard").text
+    assert web.get(f"/p/{token}/deck").url.path == f"/p/{token}"  # not yet: Today
+    assert ana.post(f"/p/{other}/dashboard/card").status_code == 404
+    assert ana.get(f"/p/{other}/deck").url.path == f"/p/{other}"
+    assert web.post(ask).url.path == f"/p/{token}/deck"
+    assert f'action="{ask}"' not in web.get(f"/p/{token}/dashboard").text
+    assert service.load_subscription(tmp_path, other).options.get("deck") is None
+
+
 def test_nobody_else_sees_that_there_is_one(tmp_path, mails):
     app = _app(tmp_path, mails)
     _web, owner = _join(app, OWNER, mails, confirm=True)

@@ -1,12 +1,14 @@
 {# A question with four answers, or a sentence to judge, as Quiz, Mix (D264, D360) and the rounds with the class
    (D379, D380) ask it. Every choice knows whether it is right (play.js). `flag`: whether it can be said to be
    no use as a question. `sure` (D423): each choice in two parts, the answer itself when one knows it and a "?"
-   when one guesses; `told`: how, in a line, until the "?" has been used once. #}
+   when one guesses; `told`: how, in a line, until the "?" has been used once. `course`: whether it says which
+   course it is from (D425, a round on several). #}
 {% macro choice(words, right, kind, sure, fit=false) %}
 {% if sure %}<div class="quiz-pick">{% endif %}<button type="button" class="{{ kind }}"{% if fit %} data-fit-math{% endif %} data-pick data-right="{{ 1 if right else 0 }}">{{ words }}</button>{% if sure %}<button type="button" class="quiz-maybe" data-maybe aria-label="{{ _('That one, as a guess') }}" title="{{ _('That one, as a guess') }}">?</button></div>{% endif %}
 {% endmacro %}
-{% macro quiz_card(r, hidden, flag=true, sure=false, told=true) %}
+{% macro quiz_card(r, hidden, flag=true, sure=false, told=true, course=false) %}
 <div class="truth-card quiz-card" data-round data-key="{{ r.key }}"{% if hidden %} hidden{% endif %}>
+  {% if course %}<p class="quiz-label muted">{{ r.course }}</p>{% endif %}
   {% if r.again %}<p class="quiz-again">{{ lucide('repeat') }} {{ _("Back after a week: you gave it as sure.") }}</p>{% endif %}
   {% if r.kind == "truth" and r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>{% endif %}
   <p class="flash-front{% if r.front | length > 90 %} is-long{% endif %}" data-fit-math>{{ r.front | maths }}</p>

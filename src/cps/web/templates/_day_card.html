@@ -1,0 +1,43 @@
+{# The card of the day (D425). On Today it is a row among the others that can be played, until it is turned, in a
+   tap; on the deck's page (`here`) it lies covered. Then its trial, where it is done and, once a day, another in its
+   place. Sent in the background, only this part of the page is put back (ui.js), and the sheet turns it round
+   (deck.css). Done, it leaves Today. #}
+{% from "_day_art.html" import card_art, card_back with context %}
+{% if not card.turned and not here %}
+<form method="post" action="/p/{{ token }}/card/turn" id="day-card" class="day-row" data-async data-quiet data-region="#day-card"><button type="submit" class="cards-due"><span class="dk-tiny">{{ card_back() }}</span><b class="grow">{% if card.back %}{{ _("Good to see you") }}{% else %}{{ _("Card of the day") }}{% endif %}<small>{% if card.back %}{{ _("A card was waiting for you, and a gift.") }}{% else %}{{ card.month }}: {{ _("{n} of {of}", n=card.count, of=card.of) }}{% endif %}</small></b><span>{{ _("Turn") }} ›</span></button></form>
+{% else %}
+<section class="card day-card{% if card.turned %} is-turned{% endif %}" id="day-card" aria-labelledby="day-card-name">
+  <form method="post" action="/p/{{ token }}/card/turn" class="dk-tap" data-async data-quiet data-region="#day-card">
+    <button type="submit" class="dk-flip" data-tilt{% if card.turned %} tabindex="-1" disabled{% endif %} aria-label="{{ _('Turn the card') }}">
+      <span class="dk-side dk-back">{{ card_back() }}</span>
+      {% if card.turned %}<span class="dk-side dk-face">{{ card_art(card.kind) }}</span>{% endif %}
+    </button>
+  </form>
+  <div class="dk-words">
+    <p class="tip-reason">{% if card.back and not card.turned %}{{ _("Good to see you") }}{% else %}{{ _("Card of the day") }}{% endif %} {% if here %}<span class="dk-count">{{ _("{n} of {of}", n=card.count, of=card.of) }}</span>{% else %}<a class="dk-count" href="/p/{{ token }}/deck" aria-label="{{ _('The deck') }}: {{ _('{n} of {of}', n=card.count, of=card.of) }}">{{ _("{n} of {of}", n=card.count, of=card.of) }} ›</a>{% endif %}</p>
+    {% if not card.turned %}
+    <h2 id="day-card-name">{% if card.back %}{{ _("A card was waiting for you") }}{% else %}{{ _("Turn it over") }}{% endif %}</h2>
+    <p class="muted">{% if card.back %}{{ _("Three minutes, and the thread is yours again.") }}{% else %}{{ _("A few minutes of what the plan asks anyway, done another way.") }}{% endif %}</p>
+    {% else %}
+    <h2 id="day-card-name">{{ card.name }}</h2>
+    <p class="muted">{{ card.says }}</p>
+    {% if card.on %}<p class="dk-on">{{ card.on }}</p>{% endif %}
+    {% if card.gift %}<p class="dk-on">{{ lucide("gift") }} <a href="/p/{{ token }}/avatar">{{ _("And a gift from Spark for your avatar") }}</a></p>{% endif %}
+    {% endif %}
+    <div class="dk-acts">
+      {% if not card.turned %}
+      <form method="post" action="/p/{{ token }}/card/turn" data-async data-quiet data-region="#day-card"><button type="submit" class="btn btn-primary btn-sm">{{ _("Turn") }}</button></form>
+      {% elif card.done %}
+      <p class="dk-done">{{ lucide("check") }} {{ _("Taken") }}</p>
+      {% elif card.focus %}
+      <form method="post" action="/p/{{ token }}/card/focus"><button type="submit" class="btn btn-primary btn-sm">{{ lucide("play") }}{{ _("Start focus") }}</button></form>
+      {% else %}
+      <a class="btn btn-primary btn-sm" href="/p/{{ token }}/card/play">{{ _("Begin") }} · {{ _("{n} min", n=card.minutes) }}</a>
+      {% endif %}
+      {% if card.turned and card.swaps %}
+      <form method="post" action="/p/{{ token }}/card/turn" data-async data-quiet data-region="#day-card"><button type="submit" name="swap" value="1" class="btn btn-plain btn-sm">{{ _("Change card") }}</button></form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}

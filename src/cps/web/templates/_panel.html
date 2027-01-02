@@ -233,8 +233,11 @@
 {# D254 (the owner, 2026-12-16: "a student opens the app, sees what to do today, boom, flashcards:
    review, earn points, share with friends"): the cards waiting, one tap away, for every student, not a
    widget to switch on. D331: after the session and the to-do, the two the owner put before all. #}
-{% if cards_due or dare or (games and games.any) %}
+{% set dealt = card and not card.done %}
+{% if cards_due or dare or dealt or (games and games.any) %}
 <div class="w-cards">
+{# D425: the card of the day, a row until it is turned, and gone once it is taken. #}
+{% if dealt %}{% include "_day_card.html" %}{% endif %}
 {# D379, D380: the round with the class. #}
 {% from "_dare.html" import dare_row with context %}{{ dare_row(token, dare) }}
 {% if cards_due %}

@@ -16,6 +16,7 @@ function browser() {
   const heard = {};
   const asked = []; // every request that reached the network, as "GET /path [header]"
   const told = []; // what the worker said to the page open, unasked
+  const numbers = []; // what it put on the app's icon (D427)
   // Its day begins at noon: a minute later is the same day whatever the machine's clock says (a run on
   // the stroke of midnight had copies of "yesterday", AUDIT 294).
   let shift = new Date().setHours(12, 0, 0, 0) - Date.now();
@@ -66,6 +67,7 @@ function browser() {
     skipWaiting: async () => {},
     clients: { claim: async () => {}, matchAll: async () => [{ postMessage: (what) => told.push(what) }] }, // one page open
     registration: { showNotification: async () => {}, update: async () => void (world.updates += 1) },
+    navigator: { setAppBadge: async (n) => void numbers.push(n), clearAppBadge: async () => void numbers.push(0) },
   };
   self.location = new URL(self.location);
   // The browser stops a worker that has nothing to do, and starts it anew: only what is in the caches stays.
@@ -82,7 +84,7 @@ function browser() {
     return { settled: async () => { while (waits.length) await waits.shift(); } };
   };
   return {
-    asked, told, caches, world, start,
+    asked, told, numbers, caches, world, start,
     later: (ms) => (shift += ms),
     // A request as the page or the student makes it: what is shown, and what goes on behind it.
     async open(path, { method = "GET", mode = "navigate", headers = {}, cache: how = "default" } = {}) {
@@ -98,7 +100,7 @@ function browser() {
       await settled();
       return said;
     },
-    push: async () => (await happen("push", { data: { json: () => ({ title: "x" }) } })).settled(),
+    push: async (more = {}) => (await happen("push", { data: { json: () => ({ title: "x", ...more }) } })).settled(),
   };
 }
 
@@ -313,6 +315,13 @@ await scene("a plan that is gone takes its copies with it", async (b) => {
   expect("another, deleted elsewhere", (await opened(b, "/p/another")).text.includes("data-kept"), true);
   expect("told", await b.tell({ renewed: { address: `${ORIGIN}/p/another`, page: "/p/another" } }), "changed");
   expect("loaded again", (await b.open("/p/another", { cache: "no-cache" })).response.status, 404);
+});
+
+await scene("a notification brings the number for the icon, and one without it leaves the icon as it is", async (b) => {
+  await b.push({ left: 2 });
+  await b.push();
+  await b.push({ left: 0 });
+  expect("on the icon", b.numbers, [2, 0]);
 });
 
 console.log(wrong ? `${wrong} wrong` : "all as told");

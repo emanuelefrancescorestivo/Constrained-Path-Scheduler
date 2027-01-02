@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{# D425: the trial of today's card, where it is done in the app. A round of questions, as Quiz asks them, each saying
+   its course when there is more than one; or a blank page, with three minutes on a clock, and then what there was to
+   remember. What is written on the blank page is neither sent nor kept. Done, the card goes in the month's deck. #}
+{% from "_day_art.html" import card_art, card_gold with context %}
+{% from "_quiz_card.html" import quiz_card with context %}
+{% from "_size.html" import size_key %}
+{% block title %}{{ view.name }} · {{ APP }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('deck.css') }}">{% if view.rounds %}<script type="module" src="{{ asset('play.js') }}"></script>{% endif %}<script type="module" src="{{ asset('deck.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+{# Once done it is not a page to go back to: the deck's way back is Today (trail.js). #}
+<p class="back"><a href="/p/{{ token }}" data-way="over">{{ _("Today") }}</a></p>
+<div class="dk-head">
+  <span class="dk-small">{{ card_art(view.kind) }}</span>
+  <div class="page-title"><h1>{{ view.name }}</h1>{% if view.on %}<p>{{ view.on }}</p>{% endif %}</div>
+</div>
+{% macro taken() %}
+{# The card, on its way to its place among the month's. #}
+<div class="dk-won" data-card-won hidden>
+  <span class="dk-small"><span class="dk-side dk-back">{{ card_gold(view.number) }}</span><span class="dk-side dk-face">{{ card_art(view.kind) }}</span></span>
+  <p><b>{{ _("Card taken") }}</b><span data-card-count data-words="{{ _('{n} of {of} · {month}', n='{n}', of='{of}', month='{month}') }}"></span></p>
+  <p class="dk-pips" aria-hidden="true">{% for _i in range(view.of) %}<i></i>{% endfor %}<i class="is-gold"></i></p>
+  <p class="dk-full" data-card-gold hidden>{{ _("The deck is complete: the thirteenth is yours, in gold.") }}</p>
+</div>
+{% endmacro %}
+{% if view.rounds %}
+{% set sure = view.kind != "cold" %}
+<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/card/play" data-flag="/p/{{ token }}/play/figures/flag" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}" data-returns="{{ _('You gave it as sure: it comes back in a week.') }}"{% if view.guessed %} data-guessed{% endif %}>
+  <div class="truth-top">
+    <progress class="review-progress" value="0" max="{{ view.rounds | length }}" data-quiz-progress>0/{{ view.rounds | length }}</progress>
+    <span class="truth-count"><b data-quiz-right>0</b>/{{ view.rounds | length }}</span>
+    {{ size_key(token, size) }}
+  </div>
+  <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
+  {% for r in view.rounds %}
+  {{ quiz_card(r, not loop.first, sure=sure, told=view.guessed or not loop.first, course=view.courses | length > 1) }}
+  {% endfor %}
+  <div class="match-end" data-quiz-end hidden>
+    <p class="match-score"><b data-quiz-score></b>/{{ view.rounds | length }}</p>
+    {% if view.kind == "cold" %}<p class="muted">{{ _("You have not had this lecture yet: what you got wrong is what you will notice when it comes.") }}</p>{% endif %}
+    {{ taken() }}
+    <div data-card-failed hidden>
+      <p>{{ _("Your answers did not arrive. Check the connection and send them again.") }}</p>
+      <button type="button" class="btn btn-primary btn-block" data-card-again>{{ _("Send again") }}</button>
+    </div>
+    <div class="quiz-said" data-quiz-said hidden></div>
+    <div class="quiz-missed" data-quiz-missed hidden>
+      <h2>{{ _("What you missed") }}</h2>
+      <ol data-quiz-missed-list></ol>
+      {% if sure %}<p class="muted">{{ _("They come back first in your next round.") }}</p>{% endif %}
+    </div>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/deck">{{ _("See the deck") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}">{{ _("Today") }}</a></p>
+  </div>
+  <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
+</section>
+{% else %}
+<section class="card dk-blank" data-blank="{{ view.seconds }}">
+  <p class="dk-clock" role="timer" aria-live="off"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100" data-blank-ring/></svg><b data-blank-left>{{ view.seconds // 60 }}:{{ "%02d" | format(view.seconds % 60) }}</b></p>
+  <label for="dk-page">{{ _("Books closed: everything you remember, in any order.") }}</label>
+  <textarea id="dk-page" rows="9" data-blank-page autocomplete="off"></textarea>
+  <p class="hint">{{ _("It stays on this page: nobody reads it, and nothing is kept.") }}</p>
+</section>
+<details class="card dk-after" data-blank-after>
+  <summary class="btn btn-primary btn-block">{{ _("Done: show me what was there") }}</summary>
+  <h2>{{ _("What there was to remember") }}</h2>
+  {% if view.covers %}
+  <ul class="dk-covers">{% for t in view.covers %}<li><label class="check"><input type="checkbox"> <span>{{ t }}</span></label></li>{% endfor %}</ul>
+  <p class="muted">{{ _("Tick what you had. What is left is where to start from.") }}</p>
+  {% else %}<p class="muted">{{ _("Open your notes of that week beside your page, and mark what is missing.") }}</p>{% endif %}
+  {% if view.files %}<ul class="list dk-files">{% for m in view.files %}<li><a class="mat-link" href="{{ m.url }}" rel="noopener noreferrer" target="_blank"{{ file_here(m.file) }}>{{ lucide(material_icons[m.kind], "mat-icon") }}<span class="grow">{{ m.title }}</span></a></li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="/p/{{ token }}/card/blank"><button type="submit" class="btn btn-primary btn-block">{{ _("Take the card") }}</button></form>
+</details>
+{% if view.files %}{% include "_reader.html" %}{% endif %}
+{% endif %}
+{% endblock %}

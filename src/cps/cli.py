@@ -476,9 +476,9 @@ def command_metrics(args) -> int:
     """The pilot's numbers, week by week (D15). With 10 to 20 students they are
     counts to read and ask about, not rates to test."""
     m = service.engagement(args.db)
-    used = service.usage_report(args.db)
+    used, day = service.usage_report(args.db), service.card_measures(args.db)
     if args.json:
-        print(json.dumps({**m, "usage": used}, indent=2))
+        print(json.dumps({**m, "usage": used, "day_cards": day}, indent=2))
         return 0
     net, ai, st = m["network"], m["ai"], m["streaks"]
     lines = [
@@ -507,6 +507,11 @@ def command_metrics(args) -> int:
         f"  focus, last 7 days     {net['timed']} timed, {net['focus_checked']} with the focus checked",
         f"  cards, last 7 days     {net['card_reviews']} answers by {net['card_students']} students",
         f"  reports open           {net['reports_open']}",
+        f"card of the day          {day['have']} students have it; {_share(day['two'], day['active'])} of a "
+        f"week's turned two or more, in {service.CARD_WEEKS} weeks (it stays from {service.CARD_STAYS:.0%}); "
+        f"{day['taken']} taken",
+        f"  the plan's sessions    {day['before']} a week before it, {day['since']} since, by "
+        f"{day['compared']} students",
         *_calibration_lines(m["calibration"]),
         f"AI this month            {ai['calls']} calls, {ai['used']} answers used, "
         f"${ai['dollars']:.2f} of ${ai['cap']:.2f}"

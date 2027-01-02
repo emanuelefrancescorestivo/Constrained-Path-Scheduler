@@ -4925,10 +4925,13 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 /* D381: the diary of the days: a tap an answer; two weeks as columns; the parts in the time bar's colours. */
 .tb-focus { --tb: var(--accent); } .tb-sleep { --tb: var(--t-indigo); } .tb-sport { --tb: var(--t-orange); }
 .tb-people { --tb: var(--t-pink); } .tb-screens { --tb: color-mix(in srgb, var(--t-grey) 88%, var(--text)); } .days .tb-classes { --tb: var(--t-teal); }
-/* Focus is in the accent: what would wear the same colour beside it takes another (D405). */
-[data-accent="orange"] .tb-sport, [data-accent="amber"] .tb-sport { --tb: var(--t-green); }
-[data-accent="rose"] .tb-people { --tb: var(--t-amber); } [data-accent="violet"] .tb-sleep { --tb: var(--t-grey); }
-[data-accent="violet"] .tb-screens { --tb: var(--t-amber); } :is([data-accent="teal"], [data-accent="green"]) .days .tb-classes { --tb: var(--t-amber); }
+/* Focus is in the accent: what would wear the same colour beside it takes another (D405, D426). */
+:is([data-accent="orange"], [data-accent="amber"]) .tb-sport { --tb: var(--t-green); }
+:is([data-accent="rose"], [data-accent="fuchsia"]) .tb-people { --tb: var(--t-amber); }
+:is([data-accent="violet"], [data-accent="indigo"]) .tb-sleep { --tb: var(--t-grey); }
+:is([data-accent="violet"], [data-accent="indigo"], [data-accent="ink"]) .tb-screens, [data-accent="ink"] .tb-busy { --tb: var(--t-amber); }
+:is([data-accent="teal"], [data-accent="azure"], [data-accent="green"]) .days .tb-classes { --tb: var(--t-amber); }
+:is([data-accent="green"], [data-accent="lime"]) .tb-free { --tb: var(--t-amber); } [data-accent="indigo"] .time-bar .tb-classes { --tb: var(--t-teal); }
 .day-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .day-top h2 { margin: 0; }
 .day-top + .day-tube { margin-top: 12px; }
@@ -5327,6 +5330,26 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 :root[data-accent="violet"][data-theme="light"], :root[data-accent="violet"][data-theme="light"] body[data-sky] { --accent: #6422ed; --accent-hover: #5813e8; --accent-soft: rgb(100 34 237 / 12%); --accent-ink: #5d26ba; --on-accent: #ffffff; }
 @media (prefers-color-scheme: dark) { :root[data-accent="violet"]:not([data-theme="light"]), :root[data-accent="violet"]:not([data-theme="light"]) body[data-sky] { --accent: #af93fa; --accent-hover: #c1abfb; --accent-soft: rgb(175 147 250 / 22%); --accent-ink: #ccbdfd; --on-accent: #1b0f3d; } }
 :root[data-accent="violet"][data-theme="dark"], :root[data-accent="violet"][data-theme="dark"] body[data-sky] { --accent: #af93fa; --accent-hover: #c1abfb; --accent-soft: rgb(175 147 250 / 22%); --accent-ink: #ccbdfd; --on-accent: #1b0f3d; }
+@media (prefers-color-scheme: light) { :root[data-accent="lime"]:not([data-theme="dark"]), :root[data-accent="lime"]:not([data-theme="dark"]) body[data-sky] { --accent: #485f07; --accent-hover: #3f5406; --accent-soft: rgb(72 95 7 / 12%); --accent-ink: #3e5206; --on-accent: #ffffff; } }
+:root[data-accent="lime"][data-theme="light"], :root[data-accent="lime"][data-theme="light"] body[data-sky] { --accent: #485f07; --accent-hover: #3f5406; --accent-soft: rgb(72 95 7 / 12%); --accent-ink: #3e5206; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-accent="lime"]:not([data-theme="light"]), :root[data-accent="lime"]:not([data-theme="light"]) body[data-sky] { --accent: #a0d01c; --accent-hover: #afe124; --accent-soft: rgb(160 208 28 / 22%); --accent-ink: #ade11f; --on-accent: #1a2205; } }
+:root[data-accent="lime"][data-theme="dark"], :root[data-accent="lime"][data-theme="dark"] body[data-sky] { --accent: #a0d01c; --accent-hover: #afe124; --accent-soft: rgb(160 208 28 / 22%); --accent-ink: #ade11f; --on-accent: #1a2205; }
+@media (prefers-color-scheme: light) { :root[data-accent="azure"]:not([data-theme="dark"]), :root[data-accent="azure"]:not([data-theme="dark"]) body[data-sky] { --accent: #055e7f; --accent-hover: #055370; --accent-soft: rgb(5 94 127 / 12%); --accent-ink: #05516d; --on-accent: #ffffff; } }
+:root[data-accent="azure"][data-theme="light"], :root[data-accent="azure"][data-theme="light"] body[data-sky] { --accent: #055e7f; --accent-hover: #055370; --accent-soft: rgb(5 94 127 / 12%); --accent-ink: #05516d; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-accent="azure"]:not([data-theme="light"]), :root[data-accent="azure"]:not([data-theme="light"]) body[data-sky] { --accent: #48c6f3; --accent-hover: #60cdf5; --accent-soft: rgb(72 198 243 / 22%); --accent-ink: #81d8f7; --on-accent: #041a22; } }
+:root[data-accent="azure"][data-theme="dark"], :root[data-accent="azure"][data-theme="dark"] body[data-sky] { --accent: #48c6f3; --accent-hover: #60cdf5; --accent-soft: rgb(72 198 243 / 22%); --accent-ink: #81d8f7; --on-accent: #041a22; }
+@media (prefers-color-scheme: light) { :root[data-accent="indigo"]:not([data-theme="dark"]), :root[data-accent="indigo"]:not([data-theme="dark"]) body[data-sky] { --accent: #413fd1; --accent-hover: #312fc0; --accent-soft: rgb(65 63 209 / 12%); --accent-ink: #3331c4; --on-accent: #ffffff; } }
+:root[data-accent="indigo"][data-theme="light"], :root[data-accent="indigo"][data-theme="light"] body[data-sky] { --accent: #413fd1; --accent-hover: #312fc0; --accent-soft: rgb(65 63 209 / 12%); --accent-ink: #3331c4; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-accent="indigo"]:not([data-theme="light"]), :root[data-accent="indigo"]:not([data-theme="light"]) body[data-sky] { --accent: #a2a7fd; --accent-hover: #bbbefd; --accent-soft: rgb(162 167 253 / 22%); --accent-ink: #c3c6fd; --on-accent: #040522; } }
+:root[data-accent="indigo"][data-theme="dark"], :root[data-accent="indigo"][data-theme="dark"] body[data-sky] { --accent: #a2a7fd; --accent-hover: #bbbefd; --accent-soft: rgb(162 167 253 / 22%); --accent-ink: #c3c6fd; --on-accent: #040522; }
+@media (prefers-color-scheme: light) { :root[data-accent="fuchsia"]:not([data-theme="dark"]), :root[data-accent="fuchsia"]:not([data-theme="dark"]) body[data-sky] { --accent: #96189f; --accent-hover: #84158c; --accent-soft: rgb(150 24 159 / 12%); --accent-ink: #82158a; --on-accent: #ffffff; } }
+:root[data-accent="fuchsia"][data-theme="light"], :root[data-accent="fuchsia"][data-theme="light"] body[data-sky] { --accent: #96189f; --accent-hover: #84158c; --accent-soft: rgb(150 24 159 / 12%); --accent-ink: #82158a; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-accent="fuchsia"]:not([data-theme="light"]), :root[data-accent="fuchsia"]:not([data-theme="light"]) body[data-sky] { --accent: #f28df9; --accent-hover: #f5a5fa; --accent-soft: rgb(242 141 249 / 22%); --accent-ink: #f6b4fb; --on-accent: #200422; } }
+:root[data-accent="fuchsia"][data-theme="dark"], :root[data-accent="fuchsia"][data-theme="dark"] body[data-sky] { --accent: #f28df9; --accent-hover: #f5a5fa; --accent-soft: rgb(242 141 249 / 22%); --accent-ink: #f6b4fb; --on-accent: #200422; }
+@media (prefers-color-scheme: light) { :root[data-accent="ink"]:not([data-theme="dark"]), :root[data-accent="ink"]:not([data-theme="dark"]) body[data-sky] { --accent: #2f2f36; --accent-hover: #232329; --accent-soft: rgb(47 47 54 / 12%); --accent-ink: #2f2f36; --on-accent: #ffffff; } }
+:root[data-accent="ink"][data-theme="light"], :root[data-accent="ink"][data-theme="light"] body[data-sky] { --accent: #2f2f36; --accent-hover: #232329; --accent-soft: rgb(47 47 54 / 12%); --accent-ink: #2f2f36; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-accent="ink"]:not([data-theme="light"]), :root[data-accent="ink"]:not([data-theme="light"]) body[data-sky] { --accent: #cacad4; --accent-hover: #dadae2; --accent-soft: rgb(202 202 212 / 22%); --accent-ink: #e8e8ee; --on-accent: #121215; } }
+:root[data-accent="ink"][data-theme="dark"], :root[data-accent="ink"][data-theme="dark"] body[data-sky] { --accent: #cacad4; --accent-hover: #dadae2; --accent-soft: rgb(202 202 212 / 22%); --accent-ink: #e8e8ee; --on-accent: #121215; }
 
 /* -- D222: "Il quaderno di Spark", the page itself. Spark (light) and Evening (dark) are full pages:
    the sky of the hour (D76) is no longer the whole background but the header of every page, under a
@@ -5413,6 +5436,11 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .accent-dot.sw-amber { --sw-bg: #a15c07; }
 .accent-dot.sw-rose { --sw-bg: #be185d; }
 .accent-dot.sw-violet { --sw-bg: #7c3aed; }
+.accent-dot.sw-lime { --sw-bg: #6d8f0b; } /* D426 */
+.accent-dot.sw-azure { --sw-bg: #0b86ae; }
+.accent-dot.sw-indigo { --sw-bg: #504ce0; }
+.accent-dot.sw-fuchsia { --sw-bg: #b322be; }
+.accent-dot.sw-ink { --sw-bg: linear-gradient(135deg, #2f2f36 50%, #cacad4 50%); }
 /* -- end of D156's themes and accents */
 
 /* D156: Appearance's swatches: each theme's page, a card and its accent; each accent a dot. */
@@ -5434,7 +5462,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .accent-btn small { font-size: var(--type-2); }
 .accent-btn[aria-pressed="true"] { border-color: var(--accent); }
 .accent-dot { display: block; width: 32px; height: 32px; border-radius: 50%; background: var(--sw-bg); box-shadow: inset 0 0 0 1px rgb(127 127 127 / 25%); }
-.accent-dot.sw-auto { background: conic-gradient(#006ae0, #0f766e, #15803d, #a15c07, #be185d, #7c3aed, #006ae0); }
+.accent-dot.sw-auto { background: conic-gradient(#006ae0, #0f766e, #15803d, #6d8f0b, #a15c07, #be185d, #b322be, #7c3aed, #006ae0); }
 
 /* -- D157: the calendar, cleaner (A) with the day's sky beside the hours (C) ------------
    The owner's pick of three (2026-11-19), after Notion Calendar: a quiet header (the

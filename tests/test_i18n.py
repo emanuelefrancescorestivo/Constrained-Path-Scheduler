@@ -17,6 +17,7 @@ import pytest
 from cps import (
     ai_costs,
     crests,
+    daycards,
     drawings,
     focusplaces,
     headquarters,
@@ -152,6 +153,9 @@ def indirect_sentences() -> set[str]:
         *(words for r in crests.RARES for words in (r.name, r.how)),
         *(words for _, name, line in crests.GROUPS for words in (name, line)),
         *crests.LEVEL_NAMES,
+        # The card of the day (D425): its trials, and the constellations of the gold ones.
+        *(words for t in daycards.TRIALS.values() for words in (t.name, t.says)),
+        *daycards.SKIES,
     }
 
 

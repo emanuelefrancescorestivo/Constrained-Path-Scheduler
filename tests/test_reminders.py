@@ -218,6 +218,40 @@ def test_each_session_is_reminded_once_to_every_device(tmp_path):
     assert payload["title"] == f"{first.subject} at {local:%H:%M}"
     assert payload["body"].startswith(service.translate(service.KIND_LABELS[first.kind]) + " · ")
     assert ttl == 8 * 60  # useless once the session has started
+    assert payload["left"] == service.sessions_left(sub, at) > 0  # for the icon (D427)
+
+
+def test_the_icon_counts_today_s_sessions_until_each_is_said_done(tmp_path):
+    """D427: what the number on the installed app's icon is."""
+    paris, sub = service._zone("Europe/Paris"), _plan(tmp_path)
+    days: dict = {}
+    for s in service.PlanReport.from_dict(sub.plan).sessions:
+        days.setdefault(datetime.fromisoformat(s.start).astimezone(paris).date(), []).append(s)
+    day, sessions = next((d, s) for d, s in sorted(days.items()) if len(s) > 1)
+    first = min(sessions, key=lambda s: s.start)
+    dawn = datetime.combine(day, datetime.min.time(), tzinfo=paris)  # the student's day, not Greenwich's
+    assert service.sessions_left(sub, dawn) == len(sessions)
+    assert service.sessions_left(sub, dawn - timedelta(seconds=1)) == len(
+        days.get(day - timedelta(days=1), [])
+    )
+    after = datetime.fromisoformat(first.end) + timedelta(minutes=1)
+    assert (
+        service.icon_number(sub, after) == f"{day} {len(sessions)}"
+    )  # its hour has passed: still to do, or to say
+    for said in ("done", "skipped"):
+        told = service.report_session(sub, service.session_id(first), said, now=after)
+        plan = service.PlanReport.from_dict(told.plan)
+        today = [
+            s for s in plan.history + plan.sessions
+            if datetime.fromisoformat(s.start).astimezone(paris).date() == day
+        ]  # fmt: skip
+        assert service.sessions_left(told, after) == len(today) - 1
+    assert service.icon_number(service.set_icon_number(sub, False), after) == f"{day} 0"
+    waiting = replace(sub, options={**sub.options, "waits": after.isoformat()})
+    assert service.sessions_left(waiting, after) == 0  # the week is not set yet (D414)
+    assert service.icon_number(None) == ""
+    bare = service.start_subscription(tz="Europe/Paris", draw=True, now=NOW)
+    assert service.sessions_left(bare, NOW) == 0
 
 
 def test_a_device_its_service_forgot_is_forgotten_and_off_means_off(tmp_path):
@@ -323,6 +357,7 @@ def web(tmp_path):
     from cps.web import Config, create_app
 
     pushed: list[dict] = []
+    moment = [NOW]
 
     def send(device, payload, key, *, subject, ttl):
         pushed.append({"device": device, "payload": payload, "subject": subject})
@@ -330,7 +365,7 @@ def web(tmp_path):
 
     config = Config(
         store=tmp_path,
-        clock=lambda: NOW,
+        clock=lambda: moment[0],
         background=False,
         sweep_every=None,
         remind_every=None,
@@ -340,6 +375,7 @@ def web(tmp_path):
     with TestClient(create_app(config), headers={"user-agent": MAC}) as client:
         client.store_path = tmp_path
         client.pushed = pushed
+        client.moment = moment
         yield client
 
 
@@ -380,6 +416,28 @@ def test_reminders_are_turned_on_tested_timed_and_off_in_settings(web, token):
     )
     none = web.post(f"/p/{token}/push/test", follow_redirects=False)
     assert none.headers["location"] == f"/p/{token}/settings/phone?saved=test_none"
+
+
+def test_the_number_on_the_icon_is_on_every_page_and_turned_off_in_one_tap(web, token):
+    plan = service.load_subscription(web.store_path, token)
+    at = web.moment[0] = datetime.fromisoformat(_first(plan).start)
+    day, left = at.date(), service.sessions_left(plan, at)
+    assert left > 0
+    for path in ("", "/week", "/you", "/settings/phone"):
+        assert f'data-on-icon="{day} {left}"' in web.get(f"/p/{token}{path}").text, path
+    assert "data-on-icon" not in web.get("/").text  # nobody's plan
+    web.post(f"/p/{token}/push", json=Phone().info())
+    for on, shown in (("0", 0), ("1", left)):
+        answer = web.post(f"/p/{token}/icon-number", data={"on": on}, follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}/settings/phone?saved=1#icon-number"
+        page = web.get(f"/p/{token}/settings/phone").text
+        assert f'data-on-icon="{day} {shown}"' in page
+        assert re.search(
+            rf'name="on" value="{on}" class="btn btn-sm" aria-pressed="true">(Show it|Never)<', page
+        )
+        web.post(f"/p/{token}/push/test")
+        assert web.pushed[-1]["payload"]["left"] == shown
+    assert web.post("/p/nobody/icon-number", data={"on": "1"}).status_code == 404
 
 
 def test_a_device_turns_itself_off_by_its_address(web, token):

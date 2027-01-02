@@ -82,6 +82,8 @@ def _rows(client, token):
         ("GET", "/manifest.webmanifest", None),
         ("GET", "/m/abcdefghijkl.png", None),
         ("GET", "/usage", None),
+        ("POST", "/card/turn", "day_card"),
+        ("GET", "/deck", "day_card"),
         ("POST", "/usage", None),
         ("GET", "/calendar.json", None),
         ("GET", "/dashboard", None),  # the owner's own (D317)
@@ -96,8 +98,8 @@ def test_each_address_is_one_named_part_or_nothing(method, rest, part):
 
 def test_every_part_has_words_and_every_rule_names_a_part():
     assert (
-        len(usage.LABELS) == len(usage.PARTS) == 42
-    )  # D96's 39, How it works (D116), the headquarters (D375)
+        len(usage.LABELS) == len(usage.PARTS) == 43
+    )  # D96's 39, How it works (D116), the headquarters (D375), a course's file (D422), the day's card (D425)
     assert {part for _, _, part in usage._RULES} <= set(usage.LABELS)
 
 

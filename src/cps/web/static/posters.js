@@ -1,7 +1,8 @@
 // The posters for a story (DECISIONS.md D420), each one fact of the student's as a picture of 1080 by 1920, drawn on
 // the device: a session's clock in the place it was spent in; the days in a row as a flame made of stars, one a day; how
 // long the memory holds as a star on an astronomer's plate; the day as a till's receipt; the week as seven moons, lit as
-// each day was; the league as its body rising; the hardest thing recalled, measured on squared paper. They take the place
+// each day was; the league as its body rising; the hardest thing recalled, measured on squared paper; a month's gold card
+// in front of its twelve (D425). They take the place
 // of the cards of D221 and D224, which the server drew as SVG: a picture of one of those has no letters of ours and no
 // light. The words are the server's, in the reader's language (`service.posters_view`); nothing drawn here is sent.
 import { scenery } from "./places.js";
@@ -503,11 +504,85 @@ function hardest(c, card) {
   write(c, `${card.by} · ${card.note}`, 84, foot + 74, 32, { face: PLAIN, weight: 400, colour: "#6b6457", align: "left", most: 900 });
 }
 
-export const POSTERS = { place, streak, rank, receipt, week, league, hardest };
+// -- the thirteenth card, in front of its twelve ------------------------------------------------------------------
+
+const TRIALS = { cold: "#bfe3ff", faint: "#3a3e96", mix: "#ffd45e", blank: "#e9e2ff", explain: "#ffb59a", sure: "#b2e6cb", clean: "#f59a7e", back: "#6a57cf" };
+function gold(c, card) {
+  fill(c, fade(c, 0, 0, 0, H, [[0, "#070919"], [0.5, "#15163d"], [1, "#2b1c4c"]]));
+  dust(c, card.seed, 380, W, H, () => true);
+  glow(c, W / 2, 830, 820, [[0, "rgb(255 196 84 / 0.5)"], [0.5, "rgb(255 168 60 / 0.15)"], [1, "rgb(255 168 60 / 0)"]]);
+  const sheet = (wide, high, round) => {
+    c.beginPath();
+    c.roundRect(-wide / 2, -high / 2, wide, high, round);
+  };
+  const shade = (colour, blur, down) => Object.assign(c, { shadowColor: colour, shadowBlur: blur, shadowOffsetY: down });
+  // The twelve, held like a hand of cards.
+  card.cards.forEach((kind, i) => {
+    c.save();
+    c.translate(W / 2, 1720);
+    c.rotate(((i - (card.cards.length - 1) / 2) * 5.1 * Math.PI) / 180);
+    c.translate(0, -1160);
+    shade("rgb(4 5 20 / 0.5)", 26, 8);
+    sheet(330, 462, 30);
+    c.fillStyle = TRIALS[kind];
+    c.fill();
+    shade("transparent", 0, 0);
+    c.strokeStyle = "rgb(255 255 255 / 0.5)";
+    c.lineWidth = 3;
+    c.stroke();
+    c.restore();
+  });
+  c.save();
+  c.translate(W / 2, 880);
+  c.rotate(-0.045);
+  shade("rgb(4 5 20 / 0.72)", 70, 34);
+  sheet(640, 896, 52);
+  c.fillStyle = "#12142f";
+  c.fill();
+  shade("transparent", 0, 0);
+  c.save();
+  c.clip();
+  glow(c, 0, -60, 420, [[0, "rgb(96 104 210 / 0.5)"], [1, "rgb(96 104 210 / 0)"]]);
+  c.fillStyle = "#1d2150";
+  c.beginPath();
+  c.ellipse(-120, 560, 620, 320, -0.06, 0, 7);
+  c.fill();
+  c.restore();
+  const foil = c.createLinearGradient(-320, -448, 320, 448);
+  for (const [at, colour] of [[0, "#fff0bf"], [0.3, "#e0ae45"], [0.52, "#fff3cf"], [0.72, "#c9922e"], [1, "#ffe7a3"]]) foil.addColorStop(at, colour);
+  c.strokeStyle = foil;
+  c.lineWidth = 13;
+  sheet(592, 848, 36);
+  c.stroke();
+  c.lineWidth = 3;
+  sheet(556, 812, 24);
+  c.stroke();
+  // Its stars, where they are in the sky (web/monthsky.py), in a square of 120.
+  c.scale(5.3, 5.3);
+  c.translate(-60, -64);
+  c.strokeStyle = "#e0ae45";
+  c.lineWidth = 1.1;
+  c.lineCap = "round";
+  c.stroke(new Path2D(card.figure.threads.join(" ")));
+  for (const s of card.figure.stars) {
+    const [x, y, r] = [Number(s.x), Number(s.y), Number(s.r)];
+    glow(c, x, y, Number(s.glow) * 1.5, [[0, "rgb(255 214 120 / 0.6)"], [1, "rgb(255 214 120 / 0)"]]);
+    c.fillStyle = "#fff6dc";
+    if (s.ray) c.fill(new Path2D(s.ray));
+    else dot(c, x, y, r, { fill: "#ffe9b0" });
+  }
+  c.restore();
+  write(c, card.title, W / 2, 1484, 138, { face: TITLE, weight: 400, colour: "#ffe7a3", most: 940 });
+  write(c, card.day, W / 2, 1550, 46, { weight: 650, alpha: 0.92, most: 900 });
+  write(c, card.says, W / 2, 1608, 40, { face: PLAIN, style: "italic", weight: 400, alpha: 0.84, most: 900 });
+  mark(c, W / 2, 1684, 34, "#fff", { name: card.by });
+}
+
+export const POSTERS = { place, streak, rank, receipt, week, league, hardest, gold };
 
 // What a poster is drawn with, asked for before it is: its letters, and a league's body, a file of the app's own.
 export async function ready(card) {
-  const faces = { place: [[SANS, 300], [SANS, 700], [HAND, 600]], streak: [[SANS, 700], [PLAIN, 400, "italic"]], rank: [[TITLE, 400], [PLAIN, 400], [PLAIN, 400, "italic"], [HAND, 700]], receipt: [], week: [[SANS, 700], [TITLE, 400], [PLAIN, 400, "italic"]], league: [[SANS, 800], [TITLE, 400], [PLAIN, 400, "italic"]], hardest: [[TITLE, 400], [PLAIN, 400], [PLAIN, 700], [PLAIN, 400, "italic"], [HAND, 700]] };
+  const faces = { place: [[SANS, 300], [SANS, 700], [HAND, 600]], streak: [[SANS, 700], [PLAIN, 400, "italic"]], rank: [[TITLE, 400], [PLAIN, 400], [PLAIN, 400, "italic"], [HAND, 700]], receipt: [], week: [[SANS, 700], [TITLE, 400], [PLAIN, 400, "italic"]], league: [[SANS, 800], [TITLE, 400], [PLAIN, 400, "italic"]], hardest: [[TITLE, 400], [PLAIN, 400], [PLAIN, 700], [PLAIN, 400, "italic"], [HAND, 700]], gold: [[SANS, 700], [TITLE, 400], [PLAIN, 400, "italic"]] };
   await Promise.all(faces[card.kind].map(([face, weight, style]) => document.fonts.load(font(40, { face, weight, style }), card.says || "a"))).catch(() => {});
   if (card.kind !== "league") return {};
   const body = new Image();

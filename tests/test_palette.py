@@ -106,15 +106,17 @@ def _pairs() -> list[tuple[float, str]]:
 
 def test_every_text_is_readable_in_every_theme_with_every_accent():
     pairs = _pairs()
-    # Twenty-two themes, eight pairs each; seven accents, on eleven light grounds and thirteen dark (D364).
-    assert len(pairs) == 22 * 8 + 7 * ((1 + 11 * 3) + (1 + 13 * 3))
+    # Twenty-two themes, eight pairs each; twelve accents (D426), on eleven light grounds and thirteen
+    # dark (D364).
+    assert len(pairs) == 22 * 8 + 12 * ((1 + 11 * 3) + (1 + 13 * 3))
     assert all(ratio >= 4.5 for ratio, _label in pairs), [p for p in pairs if p[0] < 4.5]
     # D156 quotes the lowest: Paper's secondary text on its page (Soft day's, 4.66, until AUDIT 273).
     lowest = min(pairs)
     assert round(lowest[0], 2) == 5.35 and lowest[1] == "paper muted on #f2f2f7"
     accents = [k for k, _n in service.ACCENTS if k != "auto"]
     # Red stays for exams and today.
-    assert accents == ["orange", "blue", "teal", "green", "amber", "rose", "violet"]
+    wheel = ["amber", "lime", "green", "teal", "azure", "blue", "indigo", "violet", "fuchsia", "rose"]
+    assert accents == ["orange", *wheel, "ink"]
 
 
 def _over(top: tuple[float, ...], share: float, under: tuple[float, ...]) -> tuple[float, ...]:
@@ -222,7 +224,7 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     assert service.palette_of(sub) == {"light": "spark", "dark": "evening", "accent": "orange"}
     page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
     # D364: twenty-four themes, and seven whole looks above them.
-    assert page.count('class="swatch-btn"') == 24 + 7 and page.count('class="accent-btn"') == 8
+    assert page.count('class="swatch-btn"') == 24 + 7 and page.count('class="accent-btn"') == 13
     assert re.search(r'value="spark" class="swatch-btn" aria-pressed="true"', page)
     today = web.get(f"/p/{sub.token}").text
     assert 'data-light="spark" data-dark="evening" data-accent="orange"' in today
@@ -423,7 +425,7 @@ def test_whole_looks_come_in_pairs_and_in_their_own_colour(web, tmp_path):
     assert service.palette_of(stored) == {"light": "riviera", "dark": "rivieranight", "accent": "auto"}
     page = web.get(f"/p/{sub.token}/settings/look").text
     assert re.search(r'value="riviera" class="swatch-btn" aria-pressed="true"', page)
-    assert service.icon_colours(stored) == ("teal", "orange")
+    assert service.icon_colours(stored) == ("azure", "orange")
     for (
         key,
         pair,
@@ -509,5 +511,5 @@ def test_automatic_light_and_dark_draw_what_the_chosen_light_and_dark_draw():
         assert auto, (kind, name, mode)
         assert auto.group(1).strip() == decls.strip(), (kind, name, mode)
         twins += 1
-    # Every theme of D156, D222, D300 and D349, and seven accents in two modes.
-    assert twins == len(service.LIGHT_THEMES) + len(service.DARK_THEMES) - 2 + 7 * 2
+    # Every theme of D156, D222, D300 and D349, and twelve accents in two modes.
+    assert twins == len(service.LIGHT_THEMES) + len(service.DARK_THEMES) - 2 + 12 * 2

@@ -68,6 +68,11 @@ COLOURS = {
     "amber": ("#e99e26", "#ad6205", "#f5b544", "#f7c873"),
     "rose": ("#f26ba2", "#be185d", "#f474b7", "#f9acd6"),
     "violet": ("#a486fa", "#6a2be0", "#af93fa", "#ccbdfd"),
+    "lime": ("#a0c428", "#567207", "#a0d01c", "#ade11f"),
+    "azure": ("#4fc3ec", "#0a7299", "#48c6f3", "#81d8f7"),
+    "indigo": ("#908efb", "#413fd1", "#a2a7fd", "#c3c6fd"),
+    "fuchsia": ("#dd70e6", "#96189f", "#f28df9", "#f6b4fb"),
+    "ink": ("#6c6c77", "#2a2a30", "#cacad4", "#e8e8ee"),
 }
 
 CENTRE, RADIUS, WIDTH = 256, 150, 50

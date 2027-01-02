@@ -413,9 +413,16 @@ if (quiz) {
     const end = quiz.querySelector("[data-quiz-end]");
     showMissed();
     end.querySelector("[data-quiz-score]").textContent = String(right);
-    end.querySelector("[data-quiz-time]").textContent = `${tenths(seconds)} s`;
+    const clock = end.querySelector("[data-quiz-time]"); // none where nobody is timed (D425)
+    if (clock) clock.textContent = `${tenths(seconds)} s`;
     end.hidden = false;
     combo.hidden = true;
+    await keep(end, seconds);
+  }
+
+  // The round, kept by the server; what it says of it is shown, and told to who else shows it (deck.js, D425).
+  async function keep(end, seconds) {
+    const told = (result) => quiz.dispatchEvent(new CustomEvent("cps:played", { bubbles: true, detail: { result, again: () => keep(end, seconds) } }));
     try {
       const answer = await fetch(quiz.dataset.post, {
         method: "POST",
@@ -429,13 +436,15 @@ if (quiz) {
           said: said.join(","),
         }),
       });
-      if (!answer.ok) return;
+      if (!answer.ok) return void told(null);
       const result = await answer.json();
+      told(result);
       const box = end.querySelector("[data-quiz-said]");
       if (box && result.said && result.said.length) {
         box.replaceChildren(...result.said.map((words) => Object.assign(document.createElement("p"), { textContent: words })));
         box.hidden = false;
       }
+      if (!result.best) return; // a round with no best of its own
       if (result.new_best) {
         end.querySelector("[data-quiz-new]").hidden = false;
       } else {
@@ -444,7 +453,7 @@ if (quiz) {
         end.querySelector("[data-quiz-before]").hidden = false;
       }
     } catch {
-      // The round still shows; only the best is not kept.
+      told(null); // the round still shows; only the best is not kept
     }
   }
 

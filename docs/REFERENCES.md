@@ -223,6 +223,33 @@ from memory.
 - status: unchecked
 - checked against: a search engine's index of support.strava.com and road.cc, 2026-10-08: a subscriber chart of fitness, fatigue and form from Training Load or Relative Effort (heart rate or perceived exertion), an impulse-response model; "the overall numbers aren't as important as general trends". The help article itself was not opened.
 
+### dai2014
+- authors: Hengchen Dai; Katherine L. Milkman; Jason Riis
+- title: The Fresh Start Effect: Temporal Landmarks Motivate Aspirational Behavior
+- year: 2014
+- venue: Management Science 60(10), pages 2563–2582
+- doi: 10.1287/mnsc.2014.1901
+- status: checked
+- checked against: Crossref's record of the DOI (authors, journal, volume, issue, pages) with the publisher's abstract, 2027-01-02: three archival field studies; searches for the word "diet", visits to a gym and commitments to goals all rise after temporal landmarks (the outset of a week, a month, a year or a semester; a birthday; a holiday). The full text was not read.
+
+### beshears2021
+- authors: John Beshears; Hae Nim Lee; Katherine L. Milkman; Robert Mislavsky; Jessica Wisdom
+- title: Creating Exercise Habits Using Incentives: The Trade-off Between Flexibility and Routinization
+- year: 2021
+- venue: Management Science 67(7), pages 4139–4171
+- doi: 10.1287/mnsc.2020.3706
+- status: checked
+- checked against: Crossref's record of the DOI (authors, journal, volume, issue, pages) with the publisher's abstract, 2027-01-02: a field experiment; people paid for each visit to the gym within a planned daily window of two hours went less than people paid for each day they went at any time, both during the intervention and after the payments ended. The full text was not read.
+
+### milkman2021
+- authors: Katherine L. Milkman; Dena Gromet; Hung Ho; forty further authors
+- title: Megastudies improve the impact of applied behavioural science
+- year: 2021
+- venue: Nature 600(7889), pages 478–483
+- doi: 10.1038/s41586-021-04128-4
+- status: checked
+- checked against: Crossref's record of the DOI (authors, journal, volume, issue, pages) and the abstract in Europe PMC's record of PubMed 34880497, 2027-01-02: 61,293 members of an American fitness chain, 54 digital programmes of four weeks; 45% of them raised weekly visits, by 9% to 27%; the best offered microrewards for returning to the gym after a missed workout; 8% changed behaviour measurably after the four weeks; impartial judges failed to predict which would work. The full text was not read.
+
 ### kobayashi2024
 - authors: K. Kobayashi
 - title: Interactive Learning Effects of Preparing to Teach and Teaching: a Meta-Analytic Approach

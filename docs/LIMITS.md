@@ -726,7 +726,7 @@ the same commit.
   size and 1280px, light and dark.
 - Themes and accents (D156): the themes' values are the owner's choice of a page of options, the
   accents' chosen and measured (`tests/test_palette.py`, every text at 4.5:1 or more); an installed
-  icon keeps the sky's colours. Checked in
+  icon keeps the colour it was added with (D339). Checked in
   Chromium only, at phone size and 1280px, light and dark.
 - Moodle within reach (D163): the four pages are Moodle 4.5's standard addresses, read in its source, not
   tried on a real university's Moodle; a course is linked by pasting its address once. On the focus screen
@@ -842,6 +842,11 @@ the same commit.
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
+- The card of the day (D425): it begins with the calendar, so who brings no new timetable after the exams waits for one, and a
+  plan whose exams are all ahead waits for the first of them to be behind. A cold start needs a lecture given ahead on Moodle with
+  its questions written. That a blank page was filled is the student's word, and a session "face down" is one the page was never
+  left in, whichever way up the phone lay. Twelve cards, four days and a fifth of the students are choices, not findings; what
+  Metrics says of it has nobody to set beside. Checked in Chromium, never on a real iPhone.
 - A session explained to Spark (D424): never tried with the real model from here; what it finds missing or wrong is the smallest
   model's reading of that week's files, which nobody checks, and the page says so. A session not of the plan is read beside the
   latest week taught; without files it goes by what the model knows. Said aloud, it is the device's keyboard that listens. That explaining
@@ -926,6 +931,9 @@ the same commit.
   installed, in the look's colour of that moment (D339): on an iPhone until the app is added again, and in
   Chrome until the student accepts another in the app's menu. Neither was tried on a phone. Safari's
   tab shows the white PNG.
+- The number on the installed icon (D427) changes when a page opens, when a session is ticked off and with a
+  notification, and at no other time: an app left alone for days keeps the number of its last day. An iPhone
+  shows it only with notifications allowed, Android never. It was not seen on a real icon.
 - The interface polish (D37) was checked in Chromium only; continuous corners and
   the scroll-linked top bar fall back to circular corners and a solid bar elsewhere.
 - Passkeys (D35) were checked with a simulated device and Chromium's virtual
