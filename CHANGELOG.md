@@ -4,6 +4,8 @@
 
 ### Added
 
+- Five more colours for the app and its icon: lime, azure, indigo, fuchsia and ink (DECISIONS.md D426).
+- A number on the app's icon: today's study sessions still to do. It goes down as you finish them, on a computer with the app installed, and on an iPhone once reminders are on. Settings, Reminders, hides it (DECISIONS.md D427).
 - The card of the day, from the first Monday of your new semester: covered, on Today, and a tap turns it round. Three questions on a lecture you have not had yet, the topic you remember least, six questions all mixed up, a blank page with three minutes on the clock, twenty-five minutes with the phone face down... A few minutes of what the plan asks anyway. Twelve in a month bring the thirteenth, in gold, with the constellation of that month; who comes back after some days finds a card of their own, with a gift. Nothing is bought, and a day without one spoils nothing (DECISIONS.md D425).
 - Explain it to Spark: before the timer, promise to; at the end tell it in a minute what you studied, written or with your keyboard's microphone. It says what it understood, asks one question, and a tap later shows what your lecture says and you left out. It is knowing it beforehand that helps, so without the promise nothing is asked; nothing of it is kept (DECISIONS.md D424).
 - Sure, or a guess? In Quiz and Mix, tap an answer when you know it and the "?" beside it when you are guessing: still one tap. What you were sure of and got wrong comes back in a week, when the correction may be forgotten, and the end of a round says how often you are right when you are sure. Only you see it (DECISIONS.md D423).

@@ -307,6 +307,9 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(written()); // something happened: the next screen opened is the server's
+  if (self.navigator?.setAppBadge && Number.isInteger(data.left)) { // today's sessions still to do (D427)
+    event.waitUntil((data.left ? self.navigator.setAppBadge(data.left) : self.navigator.clearAppBadge()).catch(() => {}));
+  }
   event.waitUntil(
     self.registration.showNotification(data.title || "Repetita", {
       body: data.body || "",

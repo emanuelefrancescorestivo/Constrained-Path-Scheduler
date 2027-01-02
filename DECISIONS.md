@@ -13970,3 +13970,41 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Disclosed.** The studies on habits are about gyms, not studying, and none of them had cards. Before and since are the same students at two moments, with nobody set beside them. Looked at in Chromium at a phone's and a laptop's size, by day and by night, never on a real iPhone.
 
 **How to go back.** Revert the one release: what a plan keeps of its decks is ignored by the version before, and the gifts given stay as many as they were opened.
+
+## D426. Five more colours
+
+**Asked.** The owner, on 2027-01-02, with the seven colours on the screen: "also, can we add some colours?"
+
+**Chosen.**
+
+- **Lime, azure, indigo, fuchsia and ink**, beside orange, amber, green, teal, blue, violet and rose, in the order of the rainbow, with ink last. A tap changes the app, the icon in the browser's tab and the one to add to a home screen, as before (D339).
+- **Each is worked out, not picked**: by day and by night, as words, under a button's words and on its own tint, at the contrast of the seven (D288). By night the light a finger leaves is of the colour itself: ink, the brightest, was brought down until the words under it read.
+- **Two looks have an icon of their own colour at last**: Riviera's is azure and Matcha's lime, which were teal and green. Star's stays blue; indigo was moved towards violet for it, as an installed icon should not ask to change because a colour was added.
+- On Today's bar and in Focus no colour is worn twice: where the new accent is a kind of time's own colour, that kind takes another.
+
+**Rejected.** Red: it is for exams and for today. Any colour at all, from a wheel: most of them cannot be read, and the app would have to change them behind the student's back. Yellow and white: no word in them can be read on a white page.
+
+**Cost.** Forty more pictures, 1.9 MB on the server: a phone asks for the one or two it installs.
+
+**Disclosed.** Looked at in Chromium at a phone's size, by day and by night, on the theme of who started before D342. The others are covered by the tests on contrast, not by eye.
+
+**How to go back.** Revert the one release: who has one of the five is back on the look's own colour or on orange until they pick another.
+
+## D427. A number on the app's icon
+
+**Asked.** The owner, on 2027-01-02: "can the icon automatically change without the user having to update the web app each time? and can also the icon on the phone or desktop be dynamic like we originally thought?"
+
+**Found.** Not the drawing. An iPhone keeps the icon an app was added with, and Chrome offers a new one in the installed app's menu and waits for a tap (D339). What follows the hour is the icon in the browser's tab (D74). The one thing of an installed icon a web app may change by itself is a number on it: on an iPhone or an iPad since iOS 16.4, for an app on the home screen whose notifications are allowed (https://webkit.org/blog/14112/badging-for-home-screen-web-apps/), and in Chrome and Edge on Windows and macOS. Android takes no number, and puts a dot of its own there while a notification is unread (https://developer.chrome.com/docs/capabilities/web-apis/badging-api).
+
+**Chosen.**
+
+- **The number is how many of today's study sessions are still to do.** One whose hour has passed is among them until it is said done or skipped. With the last one the number goes.
+- **It changes as a page opens, as a session is ticked off, and with every notification**, which brings the number of that moment. A screen kept on the device (D325) never brings back an older one, and yesterday's is taken away.
+- **Shown from the start**, where the device takes it; Settings, Reminders, hides it in one tap. Nothing is asked: who has not allowed notifications on an iPhone sees no number, and no question about it.
+
+**Rejected.** The reactions and comments not seen yet, as the social apps do: the icon would call back for everything but studying. The flashcards due: there can be hundreds. A notification each morning only to bring the number: a browser shows every one it gets.
+
+**Disclosed.** Between two openings only a notification can change it: an app left alone for days keeps the number of its last day. Tried in Chromium with the calls it makes written down, and never seen on a real icon, an iPhone's, a Mac's or Windows's.
+
+**How to go back.** Revert the one release. An icon that shows a number may then keep it until the app is removed and added again: to avoid it, have `icon_number` say 0 to everybody for a few days first.
+

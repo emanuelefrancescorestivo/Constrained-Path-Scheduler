@@ -154,6 +154,7 @@ PASSING = tuple(
         r'<meta name="theme-color"[^>]*>',
         r" data-looks='[^']*'",
         r' data-(?:hour|sun|sky)="[^"]*"',
+        r' data-on-icon="[^"]*"',  # D427: for the icon, not for who reads the page
         r"/icon/week-\d+-[\w.]+-\w+\.svg",
         r'"now":\{[^}]*\}',
         r'id="lv\d+"',  # a constellation's glow (D403), and where its stars ask for it
@@ -872,6 +873,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # A theme for light, one for dark, and an accent (D156).
             context.setdefault("palette", service.palette_of(subscription))
             context.setdefault("icon_colours", service.icon_colours(subscription))  # and the icon's (D339)
+            context.setdefault("on_icon", service.icon_number(subscription, config.clock()))  # and its number
             # D198: until when a focus session runs, for the extension that blocks distractions.
             context.setdefault("focus_until", service.focus_until(subscription, config.clock()))
             # The ring around the bar's Focus while one runs (D331).
@@ -9937,6 +9939,16 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "news", "push on" if on else "push off")
         return RedirectResponse(f"/p/{token}/settings/phone?saved=1#news", 303)
 
+    @app.post("/p/{token}/icon-number")
+    async def icon_number_switch(request: Request, token: str) -> Response:
+        """D427: the number on the installed app's icon, shown or hidden, in one tap."""
+        if load(token) is None:
+            return missing(request)
+        on = (await request.form(max_files=0, max_fields=1)).get("on") == "1"
+        service.update_subscription(store, token, lambda current: service.set_icon_number(current, on))
+        service.log_event(store, token, "reminders", f"number {'on' if on else 'off'}")
+        return RedirectResponse(f"/p/{token}/settings/phone?saved=1#icon-number", 303)
+
     @app.post("/p/{token}/nudges")
     async def nudges_switch(request: Request, token: str) -> Response:
         """D295: one kind of Spark's notifications turned on or off, in one tap."""
@@ -9973,7 +9985,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not works.allow(token):
             return too_many(request)
-        reached = service.send_test_reminder(store, subscription, **push_options())
+        reached = service.send_test_reminder(store, subscription, now=config.clock(), **push_options())
         return RedirectResponse(
             f"/p/{token}/settings/phone?saved={'test_sent' if reached else 'test_none'}", 303
         )

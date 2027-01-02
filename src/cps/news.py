@@ -819,6 +819,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Open Today",
         quiet=True,
     ),
+    Entry(
+        50,
+        date(2027, 1, 2),
+        "Five more colours, and a number on the icon",
+        "Lime, azure, indigo, fuchsia and ink, for the app and its icon. And on the installed icon, how many "
+        "of today's sessions are left, where your device shows it.",
+        "/settings/look",
+        "Choose yours",
+        quiet=True,
+    ),
 )
 
 

@@ -726,7 +726,7 @@ the same commit.
   size and 1280px, light and dark.
 - Themes and accents (D156): the themes' values are the owner's choice of a page of options, the
   accents' chosen and measured (`tests/test_palette.py`, every text at 4.5:1 or more); an installed
-  icon keeps the sky's colours. Checked in
+  icon keeps the colour it was added with (D339). Checked in
   Chromium only, at phone size and 1280px, light and dark.
 - Moodle within reach (D163): the four pages are Moodle 4.5's standard addresses, read in its source, not
   tried on a real university's Moodle; a course is linked by pasting its address once. On the focus screen
@@ -931,6 +931,9 @@ the same commit.
   installed, in the look's colour of that moment (D339): on an iPhone until the app is added again, and in
   Chrome until the student accepts another in the app's menu. Neither was tried on a phone. Safari's
   tab shows the white PNG.
+- The number on the installed icon (D427) changes when a page opens, when a session is ticked off and with a
+  notification, and at no other time: an app left alone for days keeps the number of its last day. An iPhone
+  shows it only with notifications allowed, Android never. It was not seen on a real icon.
 - The interface polish (D37) was checked in Chromium only; continuous corners and
   the scroll-linked top bar fall back to circular corners and a solid bar elsewhere.
 - Passkeys (D35) were checked with a simulated device and Chromium's virtual

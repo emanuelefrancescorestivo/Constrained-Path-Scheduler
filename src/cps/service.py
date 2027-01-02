@@ -7425,6 +7425,7 @@ def reminders_view(store: str | os.PathLike, subscription: Subscription) -> dict
         "lead": reminder_lead(subscription),
         "news": news_push_on(subscription),  # D286
         "nudges": nudges_view(subscription),  # D295
+        "number": icon_number_on(subscription),  # D427
         "leads": list(_reminders.LEADS),
         "devices": [
             {
@@ -7435,6 +7436,52 @@ def reminders_view(store: str | os.PathLike, subscription: Subscription) -> dict
             for d in _reminders.devices(where, subscription.token)
         ],
     }
+
+
+# D427: the number on the installed app's icon, today's study sessions still to do. It is all a phone lets
+# a web app change of its icon without asking (D339).
+def icon_number_on(subscription: Subscription) -> bool:
+    return subscription.options.get("icon_number") is not False
+
+
+def set_icon_number(subscription: Subscription, on: bool) -> Subscription:
+    return replace(subscription, options={**subscription.options, "icon_number": bool(on)})
+
+
+def sessions_left(subscription: Subscription, now: datetime | None = None) -> int:
+    """Today's study sessions, in the student's day, not yet said done or skipped: one whose hour has passed
+    is among them until it is. None while the plan waits for their week (D414)."""
+    if not subscription.plan or waits(subscription):
+        return 0
+    plan, zone = PlanReport.from_dict(subscription.plan), _zone(subscription.options["tz"])
+    today = (now or datetime.now(UTC)).astimezone(zone).date()
+    return sum(
+        datetime.fromisoformat(s.start).astimezone(zone).date() == today
+        for s in plan.history + plan.sessions
+        if session_id(s) not in subscription.outcomes
+    )
+
+
+def icon_number(subscription: Subscription | None, now: datetime | None = None) -> str:
+    """What a page tells the device to put on the icon: the student's day and the number for it, as in
+    "2026-10-14 2", 0 where there is none to show. The day, because a screen kept on the device may be
+    yesterday's."""
+    if subscription is None:
+        return ""
+    now = now or datetime.now(UTC)
+    left = sessions_left(subscription, now) if icon_number_on(subscription) else 0
+    return f"{now.astimezone(_zone(subscription.options['tz'])).date()} {left}"
+
+
+def _with_number(send: _reminders.Sender, subscription: Subscription, now: datetime) -> _reminders.Sender:
+    """`send`, every notification also bringing the number of the moment: between two openings of the app
+    nothing else can change it."""
+    left = functools.cache(lambda: sessions_left(subscription, now) if icon_number_on(subscription) else 0)
+
+    def sending(device: dict, payload: dict, *given: Any, **named: Any) -> int:
+        return send(device, {**payload, "left": left()}, *given, **named)
+
+    return sending
 
 
 def add_push_device(
@@ -7599,11 +7646,12 @@ def send_due_reminders(
         if subscription is not None and waits(subscription, now, WAITS_MOST):
             subscription = settle_week(store, token, now)
         if subscription is not None:
-            reached += _send_focus(where, subscription, now, key, subject, send)
-            reached += _send_line_reminders(where, subscription, now, key, subject, send)
-            reached += _send_task_reminders(where, subscription, now, key, subject, send)
-            reached += _send_news(where, subscription, now, key, subject, send)
-            reached += _send_nudges(store, where, subscription, now, key, subject, send)
+            ring = _with_number(send, subscription, now)  # D427
+            reached += _send_focus(where, subscription, now, key, subject, ring)
+            reached += _send_line_reminders(where, subscription, now, key, subject, ring)
+            reached += _send_task_reminders(where, subscription, now, key, subject, ring)
+            reached += _send_news(where, subscription, now, key, subject, ring)
+            reached += _send_nudges(store, where, subscription, now, key, subject, ring)
         lead = reminder_lead(subscription) if subscription is not None else 0
         if subscription is None or subscription.plan is None or not lead or waits(subscription):
             continue
@@ -7620,7 +7668,7 @@ def send_due_reminders(
             gains = session_gains(plan) if gains is None else gains
             payload = _reminder_payload(subscription, session, store=store, plan=plan, gains=gains)
             for device in _reminders.devices(where, token):
-                status = send(device, payload, key, subject=subject, ttl=int((start - now).total_seconds()))
+                status = ring(device, payload, key, subject=subject, ttl=int((start - now).total_seconds()))
                 if status in (404, 410):
                     _reminders.remove_device(where, token, device["endpoint"])
                 reached += 200 <= status < 300
@@ -7798,6 +7846,7 @@ def send_test_reminder(
     contact: str | None = None,
     base_url: str | None = None,
     send: _reminders.Sender = _reminders.send,
+    now: datetime | None = None,
 ) -> int:
     """A reminder now, to every device of the plan, to see that they arrive; the
     number of devices reached."""
@@ -7811,6 +7860,7 @@ def send_test_reminder(
         }
     key = _reminders.vapid_key(where)
     subject = _push_subject(contact, base_url)
+    send = _with_number(send, subscription, now or datetime.now(UTC))
     reached = 0
     for device in _reminders.devices(where, subscription.token):
         status = send(device, payload, key, subject=subject, ttl=600)
@@ -16451,12 +16501,18 @@ DRAWN_THEMES = {
 ACCENTS: tuple[tuple[str, str], ...] = (
     ("orange", "Orange"),  # D222: one colour to act, as Strava's
     ("auto", "Automatic"),
-    ("blue", "Blue"),
-    ("teal", "Teal"),
-    ("green", "Green"),
+    # Round the wheel (D426). No red: that is an exam's, and today's.
     ("amber", "Amber"),
-    ("rose", "Rose"),
+    ("lime", "Lime"),
+    ("green", "Green"),
+    ("teal", "Teal"),
+    ("azure", "Azure"),
+    ("blue", "Blue"),
+    ("indigo", "Indigo"),
     ("violet", "Violet"),
+    ("fuchsia", "Fuchsia"),
+    ("rose", "Rose"),
+    ("ink", "Ink"),
 )
 # What the pages without a plan wear (D356; the owner, 2026-12-26: "the theme should be automatic sky for
 # system settings so light or dark"): the sky by day and by night, as the device is set. A plan with no look
@@ -16472,9 +16528,9 @@ OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "
 # The accent each theme's own is nearest to, for the app's icon (D339). The sky's and the night's: the hour's.
 THEME_COLOUR = {
     **OWN_ACCENT, "softday": "blue", "star": "blue", "dim": "amber", "contrast": "blue", "starnight": "blue",
-    "sakura": "rose", "riviera": "teal", "matcha": "green", "cafe": "amber", "snow": "blue",
+    "sakura": "rose", "riviera": "azure", "matcha": "lime", "cafe": "amber", "snow": "blue",
     "aurora": "teal", "neurons": "teal", "neuronsnight": "amber", "sakuranight": "rose",
-    "rivieranight": "orange", "matchanight": "green", "cafenight": "amber",
+    "rivieranight": "orange", "matchanight": "lime", "cafenight": "amber",
 }  # fmt: skip
 # The themes that draw the sky of the hour, whole or in the header (D222).
 SKY_THEMES = {"sky", "spark", "night", "evening"}

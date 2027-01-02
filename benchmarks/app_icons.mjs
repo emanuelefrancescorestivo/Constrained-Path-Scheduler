@@ -1,5 +1,5 @@
 // The app's installed icons (DECISIONS.md D74, D339), src/cps/web/static/icons/*.png: the drawings of cps.web.icon,
-// white, graphite and in the app's seven colours, by day and by night, made into PNGs by Chromium at the sizes an
+// white, graphite and in the app's twelve colours, by day and by night, made into PNGs by Chromium at the sizes an
 // iPhone, Android and a computer take. Draws the ones that are missing or whose drawing has changed, and says in
 // tests/app_icons.json which drawing each was made from: tests/test_icon.py fails when a drawing has moved on without
 // its picture.

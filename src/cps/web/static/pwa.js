@@ -9,7 +9,8 @@
 // - remembers, on this device only, the plan last opened, so that an invitation
 //   link can offer to join with it (D40); forgets it with the plan;
 // - asks for the icon to install: graphite when the device is in dark mode (D74), in the
-//   look's colour (D339), and the one this device has once it has the app.
+//   look's colour (D339), and the one this device has once it has the app;
+// - puts on that icon the number of today's sessions still to do (D427).
 import { t } from "./i18n.js";
 
 const root = document.documentElement;
@@ -168,3 +169,31 @@ if (standalone && !keptIcon()) keepIcon({ dark: darkMode.matches, colour: "" });
 else askForIcon();
 darkMode.addEventListener("change", askForIcon);
 new MutationObserver(askForIcon).observe(root, { attributes: true, attributeFilter: ["data-drawn"] });
+
+// -- the number on the icon (D427) ---------------------------------------------------
+// Today's study sessions still to do, as the page says them, "2026-10-14 2". Where the browser can: a computer's
+// with the app installed, an iPhone's from the home screen with its notifications on. The newest thing the server
+// said counts: a screen kept on this device (D325) may be older than the last session ticked off, or yesterday's.
+
+const COUNTED = "cps:counted"; // when the number now on the icon was the server's
+
+function countOnIcon(page, at) {
+  const [day, number] = (page.body.dataset.onIcon || "").split(" ");
+  if (!number || !navigator.setAppBadge) return;
+  try {
+    if (at < Number(localStorage.getItem(COUNTED))) return;
+    localStorage.setItem(COUNTED, String(at));
+  } catch {
+    /* storage blocked: what this page says, then */
+  }
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const left = day === today ? Number(number) : 0;
+  (left ? navigator.setAppBadge(left) : navigator.clearAppBadge()).catch(() => {
+    /* not installed here, or notifications are off: no number */
+  });
+}
+
+countOnIcon(document, Number(root.dataset.kept) || Date.now());
+document.addEventListener("cps:page", ({ detail }) => countOnIcon(detail.page, Date.now())); // an answer put in place (ui.js)
+if (document.body.dataset.forget) navigator.clearAppBadge?.().catch(() => {}); // the plan is gone
