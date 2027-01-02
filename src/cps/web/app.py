@@ -6141,6 +6141,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             games=games,
             cards_due=cards_due,
             dare=dare,
+            back=service.sure_back(store, subscription, config.clock()),
             linked=linked,
             tab="courses",
         )
@@ -6606,8 +6607,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse({"message": "no such plan"}, 404)
         if not changes.allow(token):
             return JSONResponse({"message": "too many"}, 429)
-        form = await request.form(max_files=0, max_fields=7)
+        form = await request.form(max_files=0, max_fields=8)
         missed = [k for k in str(form.get("missed") or "")[:2000].split(",") if k]  # D292
+        # D423: each answer as its question's key, then whether it was given as sure and whether it was right
+        said = [x.partition(".") for x in str(form.get("said") or "")[:2000].split(",") if x]
+        answers = [(key, how[:1] == "1", how[1:] == "1") for key, _dot, how in said]
         try:
             kind = str(form.get("kind") or "")[:10]
             course = str(form.get("course") or "")[:200]
@@ -6620,8 +6624,10 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         def done(current: service.Subscription) -> service.Subscription:
             changed, result = service.finish_quiz(current, kind, course, right, rounds, seconds)
-            found.update(result)
-            return service.games_missed(changed, missed)
+            changed = service.games_missed(changed, missed)
+            changed, told = service.games_said(changed, answers, course, config.clock())
+            found.update(result, said=told)
+            return changed
 
         try:
             saved = service.update_subscription(store, token, done)

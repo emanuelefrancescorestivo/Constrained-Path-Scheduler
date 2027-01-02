@@ -789,6 +789,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Open your courses",
         quiet=True,
     ),
+    Entry(
+        47,
+        date(2027, 1, 2),
+        "Sure, or a guess?",
+        "In the quizzes, tap the ? beside an answer when you are guessing. What you were sure of and got "
+        "wrong comes back in a week, when the correction may be forgotten.",
+        "/play",
+        "Open the games",
+        quiet=True,
+    ),
 )
 
 

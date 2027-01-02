@@ -1,22 +1,29 @@
 {# A question with four answers, or a sentence to judge, as Quiz, Mix (D264, D360) and the rounds with the class
    (D379, D380) ask it. Every choice knows whether it is right (play.js). `flag`: whether it can be said to be
-   no use as a question. #}
-{% macro quiz_card(r, hidden, flag=true) %}
+   no use as a question. `sure` (D423): each choice in two parts, the answer itself when one knows it and a "?"
+   when one guesses; `told`: how, in a line, until the "?" has been used once. #}
+{% macro choice(words, right, kind, sure, fit=false) %}
+{% if sure %}<div class="quiz-pick">{% endif %}<button type="button" class="{{ kind }}"{% if fit %} data-fit-math{% endif %} data-pick data-right="{{ 1 if right else 0 }}">{{ words }}</button>{% if sure %}<button type="button" class="quiz-maybe" data-maybe aria-label="{{ _('That one, as a guess') }}" title="{{ _('That one, as a guess') }}">?</button></div>{% endif %}
+{% endmacro %}
+{% macro quiz_card(r, hidden, flag=true, sure=false, told=true) %}
 <div class="truth-card quiz-card" data-round data-key="{{ r.key }}"{% if hidden %} hidden{% endif %}>
+  {% if r.again %}<p class="quiz-again">{{ lucide('repeat') }} {{ _("Back after a week: you gave it as sure.") }}</p>{% endif %}
   {% if r.kind == "truth" and r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>{% endif %}
   <p class="flash-front{% if r.front | length > 90 %} is-long{% endif %}" data-fit-math>{{ r.front | maths }}</p>
   {% if r.kind == "truth" %}
   {% if not r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>
   <p class="truth-shown" data-fit-math>{{ r.shown | maths }}</p>{% endif %}
   <p class="truth-answer" hidden><span class="muted">{% if r.ai %}{{ _("Why") }}{% else %}{{ _("The answer") }}{% endif %}:</span> {{ r.back | maths }}{% if r.ai %} <small class="muted">{{ _("From {title}", title=r["from"]) }}</small>{% endif %}</p>
+  {% if sure and not told %}<p class="quiz-how muted">{{ _("Tap the answer if you know it, its ? if you are guessing.") }}</p>{% endif %}
   <div class="truth-buttons">
-    <button type="button" class="truth-btn truth-no" data-pick data-right="{{ 0 if r.true else 1 }}">{{ _("False") }}</button>
-    <button type="button" class="truth-btn truth-yes" data-pick data-right="{{ 1 if r.true else 0 }}">{{ _("True") }}</button>
+    {{ choice(_("False"), not r.true, "truth-btn truth-no", sure) }}
+    {{ choice(_("True"), r.true, "truth-btn truth-yes", sure) }}
   </div>
   {% else %}
   {% if r.ai %}<p class="truth-answer" hidden>{% if r.back %}<span class="muted">{{ _("Why") }}:</span> {{ r.back | maths }} {% endif %}<small class="muted">{{ _("From {title}", title=r["from"]) }}</small></p>{% endif %}
+  {% if sure and not told %}<p class="quiz-how muted">{{ _("Tap the answer if you know it, its ? if you are guessing.") }}</p>{% endif %}
   <div class="quiz-options">
-    {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
+    {% for o in r.options %}{{ choice(o.text | maths, o.right, "quiz-option", sure, fit=true) }}{% endfor %}
   </div>
   {% endif %}
   {% if r.ai and flag %}<p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="ask:{{ r.key }}">{{ _("No use as a question") }}</button></p>{% endif %}

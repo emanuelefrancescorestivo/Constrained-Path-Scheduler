@@ -189,6 +189,15 @@ from memory.
 - status: unchecked
 - checked against: a search engine's index of Duke Fuqua's summary and the manuscript on marketing.wharton.upenn.edu, 2026-10-08: six experiments (walking, reading, colouring); measurement increased output and decreased enjoyment, continued engagement and subjective well-being. The published article was not read.
 
+### butler2011
+- authors: A. C. Butler; L. K. Fazio; E. J. Marsh
+- title: The hypercorrection effect persists over a week, but high-confidence errors return
+- year: 2011
+- venue: Psychonomic Bulletin & Review 18(6), pages 1238–1244
+- doi: 10.3758/s13423-011-0173-y
+- status: checked
+- checked against: the abstract in PubMed's record 21989771 (authors, journal, volume, issue, pages, DOI), 2027-01-02: general-knowledge questions about science, each answer rated for confidence and then corrected; half the participants answered again at once, half after a week; errors made with higher confidence were more often corrected, both at once and after a week, but fewer errors were corrected after the week, and high-confidence errors were then more likely than low-confidence ones to be made again. The full text was not read.
+
 ### deci1999
 - authors: E. L. Deci; R. Koestner; R. M. Ryan
 - title: A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation

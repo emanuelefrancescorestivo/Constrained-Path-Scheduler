@@ -4,6 +4,7 @@
 
 ### Added
 
+- Sure, or a guess? In Quiz and Mix, tap an answer when you know it and the "?" beside it when you are guessing: still one tap. What you were sure of and got wrong comes back in a week, when the correction may be forgotten, and the end of a round says how often you are right when you are sure. Only you see it (DECISIONS.md D423).
 - Your course's files open in the app, with no sign-in to Moodle: a tap in the Studio, on a course's page or among its materials, and the lecture is over the page, with your session's clock still going. Pinch to see it closer, share or save it, and it opens again where you left it. The server asks your Moodle for it with your key and keeps nothing (DECISIONS.md D422).
 - A tip for the days before an exam, when nerves are at their worst: take it at home first. It is on Today from four days before to two, with a mock exam of that course a tap away (DECISIONS.md D421).
 - Posters for your stories, each a thing of its own: your session's clock in the place you studied in, your days in a row as a flame of stars, your day as a receipt, your week as seven moons, your memory as a star on a plate, your hardest recall on squared paper, your league rising. One tap hands each to your phone's share sheet; choose the place, the colour or a photo of yours.
