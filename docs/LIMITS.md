@@ -842,6 +842,11 @@ the same commit.
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
+- The card of the day (D425): it begins with the calendar, so who brings no new timetable after the exams waits for one, and a
+  plan whose exams are all ahead waits for the first of them to be behind. A cold start needs a lecture given ahead on Moodle with
+  its questions written. That a blank page was filled is the student's word, and a session "face down" is one the page was never
+  left in, whichever way up the phone lay. Twelve cards, four days and a fifth of the students are choices, not findings; what
+  Metrics says of it has nobody to set beside. Checked in Chromium, never on a real iPhone.
 - A session explained to Spark (D424): never tried with the real model from here; what it finds missing or wrong is the smallest
   model's reading of that week's files, which nobody checks, and the page says so. A session not of the plan is read beside the
   latest week taught; without files it goes by what the model knows. Said aloud, it is the device's keyboard that listens. That explaining

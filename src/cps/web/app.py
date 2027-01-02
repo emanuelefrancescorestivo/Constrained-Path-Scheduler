@@ -85,6 +85,7 @@ from . import (
     icon,
     icons,
     mathml,
+    monthsky,
     pairs,
     sky,
     starchart,
@@ -558,6 +559,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["viewport"] = _viewport
     templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
     templates.env.globals["emblems"] = emblems  # a league's body, a level's stars, a memory's (D403)
+    templates.env.globals["monthsky"] = monthsky  # the gold card of a month (D425)
     templates.env.globals["league_ladder"] = service.league_ladder
     templates.env.globals["place_icon"] = icons.place
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
@@ -2073,7 +2075,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         if subscription.source_url and service.is_stale(subscription, config.clock()):
             feeds.refresh(token)
         moodle_look(subscription)  # D214: the courses planned from Moodle, once a day
-        service.log_visit(store, token, config.clock())
+        if service.log_visit(store, token, config.clock()):
+            subscription = load(token) or subscription  # a card of theirs for who comes back (D425)
         # D414: they left the week they were setting, and its plan is made; not for a page only asked for
         # ahead of a tap, which the calendar does while they are at it, and which is then not one to keep.
         left = tab == "today" and service.waits(subscription) and request.headers.get("x-ahead") != "1"
@@ -2176,6 +2179,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "promise": service.promise_ask(subscription, now),
             # What is new in the app, told once (D286).
             "news": service.news_today(subscription, now),
+            # A few minutes of what the plan asks, done another way (D425).
+            "card": service.card_today(subscription, now),
             # Today as the app's home (D140): the day at a glance, and classmates.
             "day": service.day_agenda(subscription, now),
             # The day as one strip across Today (D171).
@@ -2341,9 +2346,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             "show.html",
             token=token,
             share=service.share_view(store, subscription, now),
-            posters=service.posters_view(
-                store, subscription, now, chosen if chosen and chosen <= now.date() else None
-            ),
+            posters=[
+                # The gold card's stars, where they are in the sky (D425).
+                {**p, "figure": monthsky.month(p["number"])} if p["kind"] == "gold" else p
+                for p in service.posters_view(
+                    store, subscription, now, chosen if chosen and chosen <= now.date() else None
+                )
+            ],
             what=what[:20],
             by=byline,
             scenes=service.focus_scene(subscription)["places"],
@@ -3504,6 +3513,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             after_room=timed and bool(service.came_by_room(subscription)),  # D418
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
             done=service.session_done_view(store, subscription, config.clock()) if timed else None,
+            won=service.card_won(subscription, config.clock()) if timed else None,  # D425
             # D376: the session as the card it can be shared as, growing where its end is celebrated.
             trace=(service.share_view(store, subscription, config.clock(), whole=False)["cards"] or [None])[0]
             if timed and draft.get("post")
@@ -6656,6 +6666,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.log_event(store, token, f"game-{kind}", "played")
         return JSONResponse({"kept": kept})
 
+    async def answers_of(request: Request) -> tuple[list[str], list[tuple[str, bool, bool]], Any]:
+        """A round's answers as its page sends them: the questions missed (D292), and each question given with
+        whether its answer was sure, and right (D423); then the rest of what it says."""
+        form = await request.form(max_files=0, max_fields=8)
+        missed = [k for k in str(form.get("missed") or "")[:2000].split(",") if k]
+        said = [x.partition(".") for x in str(form.get("said") or "")[:2000].split(",") if x]
+        return missed, [(key, how[:1] == "1", how[1:] == "1") for key, _dot, how in said], form
+
     @app.post("/p/{token}/play/quiz")
     async def play_quiz_done(request: Request, token: str) -> Response:
         """A round of Quiz or Mix played, kept as the course's best when better; JSON, for the
@@ -6664,11 +6682,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse({"message": "no such plan"}, 404)
         if not changes.allow(token):
             return JSONResponse({"message": "too many"}, 429)
-        form = await request.form(max_files=0, max_fields=8)
-        missed = [k for k in str(form.get("missed") or "")[:2000].split(",") if k]  # D292
-        # D423: each answer as its question's key, then whether it was given as sure and whether it was right
-        said = [x.partition(".") for x in str(form.get("said") or "")[:2000].split(",") if x]
-        answers = [(key, how[:1] == "1", how[1:] == "1") for key, _dot, how in said]
+        missed, answers, form = await answers_of(request)
         try:
             kind = str(form.get("kind") or "")[:10]
             course = str(form.get("course") or "")[:200]
@@ -6693,6 +6707,96 @@ def create_app(config: Config | None = None) -> FastAPI:
         if saved is None:
             return JSONResponse({"message": "no such plan"}, 404)
         service.log_event(store, token, f"game-{kind}", "best" if found.get("new_best") else "played")
+        return JSONResponse(found)
+
+    # -- the card of the day (D425) -------------------------------------------------
+
+    @app.get("/p/{token}/deck", response_class=HTMLResponse)
+    def deck(request: Request, token: str, taken: int = 0) -> Response:
+        """Today's card, the month's deck and those before; Today, for who has none yet."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.deck_view(subscription, config.clock())
+        if view is None:
+            return RedirectResponse(f"/p/{token}", 303)
+        return page(request, "deck.html", token=token, view=view, card=view["card"], taken=taken, tab="today")
+
+    @app.post("/p/{token}/card/turn")
+    async def card_turn(request: Request, token: str) -> Response:
+        """Today's card turned over, or changed for another; its page follows, from which Today takes it."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.turn_card(
+                store, current, config.clock(), swap=form.get("swap") == "1"
+            ),
+            "card turned",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/deck", 303)
+
+    @app.post("/p/{token}/card/focus")
+    async def card_focus(request: Request, token: str) -> Response:
+        """The session of Focus that today's card asks for, in one tap."""
+        done = await focus_change(
+            request, token, lambda current, _form: service.card_focus(store, current, config.clock()), "focus"
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
+
+    @app.get("/p/{token}/card/play", response_class=HTMLResponse)
+    def card_play(request: Request, token: str) -> Response:
+        """The trial of today's card: a round of questions, or a blank page."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        now = config.clock()
+        view = service.card_play(store, subscription, now)
+        if view is None:
+            return RedirectResponse(f"/p/{token}/deck", 303)
+        given(token, view, now)
+        return page(request, "card_play.html", token=token, view=view, tab="today")
+
+    @app.post("/p/{token}/card/blank")
+    async def card_blank(request: Request, token: str) -> Response:
+        """A blank page filled and compared: what was written on it stays with its writer."""
+        won: dict = {}
+
+        def change(current: service.Subscription, _form: Any) -> service.Subscription:
+            changed, told = service.card_done(current, {"blank"}, config.clock())
+            won.update(told or {})
+            return changed
+
+        done = await focus_change(request, token, change, "card done")
+        said = "?taken=1" if won else ""
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/deck{said}", 303)
+
+    @app.post("/p/{token}/card/play")
+    async def card_played(request: Request, token: str) -> Response:
+        """The round of today's card played; JSON, for the page's script."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        missed, answers, form = await answers_of(request)
+        kind, course = str(form.get("kind") or "")[:10], str(form.get("course") or "")[:200]
+        found: dict = {}
+
+        def done(current: service.Subscription) -> service.Subscription:
+            told: list[str] = []
+            if kind != "cold":  # a lecture still to come: nothing of it was known, and nothing was missed
+                current = service.games_missed(current, missed)
+                current, told = service.games_said(current, answers, course, config.clock())
+            current, card = service.card_done(current, {kind} - {"blank", "clean", "explain"}, config.clock())
+            found.update(said=told, card=card)
+            return current
+
+        try:
+            saved = service.update_subscription(store, token, done)
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        if saved is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        service.log_event(store, token, "card done", kind)
         return JSONResponse(found)
 
     @app.get("/p/{token}/play/match", response_class=HTMLResponse)
@@ -7218,8 +7322,19 @@ def create_app(config: Config | None = None) -> FastAPI:
     def dashboard(request: Request, token: str) -> HTMLResponse:
         if dashboard_for(request, token) != "yes":
             return missing(request)
-        view = service.metrics_view(store, config.clock())
-        return dashboard_page(request, token, "admin_metrics.html", view=view)
+        now = config.clock()
+        current = load(token)
+        waits = current is not None and service.card_from(current, now) is None
+        view = service.metrics_view(store, now)
+        return dashboard_page(request, token, "admin_metrics.html", view=view, card_waits=waits)
+
+    @app.post("/p/{token}/dashboard/card")
+    def dashboard_card(request: Request, token: str) -> Response:
+        """The card of the day on the owner's own plan before its semester (D425): theirs alone."""
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        service.update_subscription(store, token, lambda current: service.card_now(current, config.clock()))
+        return RedirectResponse(f"/p/{token}/deck", 303)
 
     @app.get("/p/{token}/dashboard/students", response_class=HTMLResponse)
     def dashboard_students(request: Request, token: str) -> HTMLResponse:

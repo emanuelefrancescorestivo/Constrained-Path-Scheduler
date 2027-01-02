@@ -82,6 +82,7 @@ from . import coursepages as _coursepages
 from . import crests as _crests
 from . import dares as _dares
 from . import daybook as _daybook
+from . import daycards as _daycards
 from . import daylight as _daylight
 from . import drawings as _drawings
 from . import explaining as _explaining
@@ -5496,11 +5497,15 @@ def log_visit(store: str | os.PathLike, token: str, now: datetime | None = None)
 
 def mark_seen(store: str | os.PathLike, token: str, now: datetime | None = None) -> None:
     """The student is here: the plan's deletion moves to `RETENTION` from now. A
-    calendar app reading the feed does not count; a person opening a page does."""
-    stamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    calendar app reading the feed does not count; a person opening a page does. After some days
+    without, they find a card of theirs (`comes_back`)."""
+    now = now or datetime.now(UTC)
+    stamp = now.astimezone(UTC).isoformat(timespec="seconds")
 
     def seen(current: Subscription) -> Subscription:
-        return current if (current.seen or "") >= stamp else replace(current, seen=stamp)
+        if (current.seen or "") >= stamp:
+            return current
+        return replace(card_for_back(current, now) if comes_back(current, now) else current, seen=stamp)
 
     with contextlib.suppress(Conflict):  # changed three times meanwhile: the next visit tries again
         update_subscription(store, token, seen)
@@ -17053,7 +17058,10 @@ def gifts_view(subscription: Subscription, sessions: int) -> dict:
     """Spark's gifts (D350) after so many sessions timed with Focus: how many wait to be opened, what came
     out of the others, and how many sessions there are to the next one."""
     opened = gifts_opened(subscription)
-    earned = sum(1 for n in GIFT_AT if sessions >= n)
+    # With one more for each time the student came back to the card of the day (D425).
+    earned = min(
+        len(GIFTS), sum(sessions >= n for n in GIFT_AT) + int(subscription.options.get("gifts_more") or 0)
+    )
     ahead = next((n for n in GIFT_AT if n > sessions), None)
     before = max((n for n in GIFT_AT if n <= sessions), default=0)
     avatar = avatar_of(subscription)
@@ -18238,7 +18246,8 @@ def _ritual_view(subscription: Subscription, focus: Mapping) -> dict | None:
         "ideas": aim_ideas({"kind": kind}),
         "hows": [{"key": k, "words": _(FOCUS_HOWS[k])} for k in _HOWS_FOR.get(kind, _HOWS_USUAL)],
         "breath": RITUAL_BREATH,
-        "explain": bool((subscription.options.get("ritual") or {}).get("explain")),  # D424
+        # D424: as it was left the last time, or asked for by the day's card (D425).
+        "explain": bool(focus.get("explain") or (subscription.options.get("ritual") or {}).get("explain")),
     }
 
 
@@ -18359,14 +18368,16 @@ def explained(
     return {**out, **found, "files": [str(m["title"]) for m in materials]}
 
 
-def explaining_over(subscription: Subscription, kept: bool) -> Subscription:
-    """The promise kept, or let go, for the session just ended: the next one finds it as it was left."""
+def explaining_over(subscription: Subscription, kept: bool, now: datetime | None = None) -> Subscription:
+    """The promise kept, or let go, for the session just ended: the next one finds it as it was left. Kept, it
+    is the day's card, when that is the trial it asks for (D425)."""
     draft = subscription.options.get("focus_draft") or {}
     if draft.get("explain") != "asked":
         return subscription
     ritual = {**(subscription.options.get("ritual") or {}), "explain": kept}
     draft = {**draft, "explain": "done" if kept else "no"}
-    return replace(subscription, options={**subscription.options, "focus_draft": draft, "ritual": ritual})
+    over = replace(subscription, options={**subscription.options, "focus_draft": draft, "ritual": ritual})
+    return card_done(over, ("explain",), now, by=str(draft.get("started") or "-"))[0] if kept else over
 
 
 # D416 (the owner's "optional self-assessment"): how much of it the student says they understood, asked once
@@ -19484,6 +19495,7 @@ def keep_finished_session(
         with contextlib.suppress(InvalidInput):  # begun a day ahead: the diary keeps it anyway
             changed = report_session(changed, sid, "done", now=now)
             draft["reported"] = True
+    changed = _card_by_focus(changed, draft, now)  # D425
     return replace(changed, options={**changed.options, "focus_draft": draft})
 
 
@@ -19513,6 +19525,7 @@ def discard_finished_session(
     changed = forget_finished_session(subscription, post_id)
     if changed is subscription:
         return subscription
+    changed = _card_untaken(changed, str(draft.get("started") or ""))  # D425
     if draft.get("repaired"):
         changed = _repaired(changed, str(draft["repair"]), None)
     if draft.get("instead"):  # D370: not kept, it was done in nothing's place
@@ -19548,7 +19561,8 @@ def drop_session(
     if not draft or draft.get("post") or not ended or draft.get("ended") != ended:
         return subscription, None
     options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
-    return replace(subscription, options=options), None
+    left = replace(subscription, options=options)
+    return _card_untaken(left, str(draft.get("started") or "")), None  # D425
 
 
 def restore_session(store: str | os.PathLike, post: social.Post) -> None:
@@ -23743,11 +23757,526 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
     }
 
 
+# --------------------------------------------------------------------------- #
+# The card of the day (D425), and the one for who comes back. The owner, 2027-01-02: "vorrei pensassimo a più
+# sfide giornaliere o stagionali di studio con ricompense", and then yes to the first two of ten ideas. The
+# trials, the decks and the day it begins are `cps.daycards`; here is what a student can do today, what a card
+# is on, and how it is known that it was done: a round played, a blank page finished, a session of Focus.
+# --------------------------------------------------------------------------- #
+
+CARD_SINCE = date(2027, 1, 11)  # no card before: the exams of the semester it was made in
+CARD_AWAY = timedelta(days=4)  # without opening the plan, for the card of who comes back
+CARD_TOPICS = 6  # the topics least remembered that are looked at for one with questions
+CARD_WEEKS = 4  # what decides whether it stays is read over these (`card_measures`)
+CARD_STAYS = 0.2  # of the students here in a week, those who must turn two, or it goes
+
+
+def _deck(subscription: Subscription) -> dict:
+    kept = subscription.options.get("deck")
+    return kept if isinstance(kept, dict) else {}
+
+
+def _local_day(subscription: Subscription, now: datetime) -> date:
+    return now.astimezone(_zone(subscription.options["tz"])).date()
+
+
+def card_from(subscription: Subscription, now: datetime | None = None) -> date | None:
+    """The Monday this student has the card of the day from, once it has come (`daycards.first_monday`)."""
+    now = now or datetime.now(UTC)
+    if kept := _deck(subscription).get("from"):
+        return date.fromisoformat(kept)
+    if subscription.plan is None or first_run(subscription) is not None:
+        return None
+    today = _local_day(subscription, now)
+    if today < CARD_SINCE:
+        return None
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    begun = date.fromisoformat(str(subscription.options.get("start") or plan.settings.start)[:10])
+    exams = {datetime.fromisoformat(x.exam).astimezone(zone) for x in plan.subjects if x.exam}
+    when = {x.isoformat() for x in exams}
+    teaching = set()
+    for e in plan.events:
+        start, end = (datetime.fromisoformat(x).astimezone(zone) for x in (e.start, e.end))
+        class_ = e.source == "calendar" and not e.free and not _whole_days(start, end)
+        if class_ and start.isoformat() not in when:
+            # Its week's Monday; the next one for a Sunday, which begins the week where it has classes.
+            teaching.add(start.date() + timedelta(days=1 if start.weekday() == 6 else -start.weekday()))
+    return _daycards.first_monday(
+        max(CARD_SINCE, begun),
+        today,
+        teaching,
+        {x.date() for x in exams},
+        fresh=begun >= CARD_SINCE,
+        always=not teaching,
+    )
+
+
+def card_now(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """The card from this Monday on a plan that would have it later: for who made it, to try it first."""
+    now = now or datetime.now(UTC)
+    if card_from(subscription, now) is not None:
+        return subscription
+    today = _local_day(subscription, now)
+    begins = today - timedelta(days=today.weekday())
+    deck = {**_deck(subscription), "from": begins.isoformat()}
+    return replace(subscription, options={**subscription.options, "deck": deck})
+
+
+def _card_of(subscription: Subscription, today: date) -> dict:
+    """The card turned today; empty for none."""
+    card = _deck(subscription).get("today") or {}
+    return card if card.get("day") == today.isoformat() else {}
+
+
+def card_today(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The card Today shows: covered, turned with its trial and where that is done, or taken; with how far
+    the month's deck is. None before it begins, and on a day the plan leaves free, unless one was turned or
+    the student comes back."""
+    now = now or datetime.now(UTC)
+    begins = card_from(subscription, now)
+    today = _local_day(subscription, now)
+    if begins is None or today < begins or subscription.plan is None:
+        return None
+    deck, card = _deck(subscription), _card_of(subscription, today)
+    back = (deck.get("back") or "") == today.isoformat()
+    if not card and not back:
+        plan = PlanReport.from_dict(subscription.plan)
+        zone = _zone(plan.settings.tz)
+        if not any(_local(x.start, zone).date() == today for x in plan.history + plan.sessions):
+            return None
+    months = deck.get("months") or {}
+    to = card.get("deck") or _daycards.filling(months, today)
+    out: dict[str, Any] = {
+        "turned": bool(card),
+        "back": back,
+        "done": bool(card.get("done")),
+        "count": len(months.get(to, ())),
+        "of": _daycards.OF_A_DECK,
+        "month": _deck_name(to),
+        "number": int(to[5:]),
+        "gold": bool(card.get("gold")),
+    }
+    if card:
+        trial = _daycards.TRIALS[card["kind"]]
+        focus = trial.key in ("clean", "explain") or (trial.key == "back" and not card.get("asks"))
+        out |= {
+            "kind": trial.key,
+            "name": _(trial.name),
+            "says": _("A session of Focus to pick up the thread, short as you like, and a gift from Spark.")
+            if focus and trial.key == "back"
+            else _(trial.says),
+            "on": topic_words(str(card.get("topic") or "")) or str(card.get("on") or ""),
+            "minutes": trial.minutes,
+            "focus": focus,  # its trial is a session of Focus (`card_focus`), else a page of its own
+            "swaps": not card.get("swapped") and not card.get("done") and trial.key != "back",
+            "gift": bool(card.get("gift")),
+        }
+    return out
+
+
+def _deck_name(month: str) -> str:
+    """ "February 2027"."""
+    return _capital(format_date(date.fromisoformat(f"{month}-01"), "month"))
+
+
+def card_focus(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """Today's trial begun, where it is a session of Focus: on what the plan has next, as Focus proposes it,
+    for twenty-five minutes, and promised to be explained where that is the trial. One that runs goes on."""
+    now = now or datetime.now(UTC)
+    card = card_today(subscription, now)
+    if card is None or not card["turned"] or card["done"] or not card["focus"]:
+        raise InvalidInput(_("there is no card today"))
+    if not subscription.options.get("focus"):
+        subscription = keep_finished_session(store, subscription, now)
+        view = focus_view(subscription, now)
+        next_ = view["suggested"] or {"id": None, "course": next(iter(course_names(subscription)), "")}
+        sid = next_["id"]
+        subscription = start_focus(
+            subscription,
+            next_["course"],
+            sid=sid,
+            goal=_daycards.CLEAN_MINUTES,
+            opener=opening_card(store, subscription, sid, now),
+            rhythm=focus_rhythm_default(subscription),
+            ritual=ritual_on(subscription),
+            now=now,
+        )
+    return promise_to_explain(subscription, True) if card["kind"] == "explain" else subscription
+
+
+def card_won(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The card the session just ended took, to be told where it is celebrated; None for none."""
+    draft = subscription.options.get("focus_draft") or {}
+    card = card_today(subscription, now)
+    by = _card_of(subscription, _local_day(subscription, now or datetime.now(UTC))).get("by")
+    return card if card and card["done"] and by == str(draft.get("started") or "-") else None
+
+
+def _remembered(subscription: Subscription, now: datetime) -> list[tuple[float, str, str]]:
+    """Each topic taught so far with its chance of recall now by the memory model, its course and its name in
+    the plan, the least remembered first."""
+    if subscription.plan is None:
+        return []
+    plan = PlanReport.from_dict(subscription.plan)
+    model = model_of(plan.settings)
+    today = _days_after(plan.settings.start, now.astimezone(_zone(plan.settings.tz)))
+    _snapshots, _gains, state = _memory_timeline(plan, model, [today])
+    out = []
+    for spec in plan.specs:
+        if spec.get("available_day", 0.0) > today or spec["name"] not in state:
+            continue
+        memory, last = state[spec["name"]]
+        recall = model.retrievability(max(today - last, 0.0), memory.stability)
+        out.append((recall, str(spec.get("subject", spec["name"])), str(spec["name"])))
+    return sorted(out)
+
+
+def _card_rounds(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    now: datetime,
+    rng: random.Random,
+    *,
+    weeks: Sequence[str] = (),
+    ahead: bool = False,
+) -> dict[str, list[dict]]:
+    """What can be asked of a course: questions with four answers, and sentences to judge, of its lectures
+    given so far, or with `ahead` of those to come, or of those of some `weeks`, whose questions are written;
+    and of its own cards. In the order a round takes them (`_in_turn`), a round's worth of each."""
+    today = _local_day(subscription, now)
+    this_week = (today - timedelta(days=today.weekday())).isoformat()
+    seen = {**_games_seen(subscription), **dict.fromkeys(_sure_due(subscription, now), "")}
+    lectures = [
+        x
+        for x in _game_lectures(store, subscription, course_key(course))
+        if x["made"] and (x["week"] > this_week) is ahead and (not weeks or x["week"] in weeks)
+    ]
+
+    def of(sort: str) -> list[tuple[dict, dict]]:
+        written = [(x, item) for x in lectures for item in x["made"].get(sort, ())]
+        return _in_turn(written, seen, rng)[:TRUTH_ROUNDS]
+
+    asks = [_asks(x, q, rng) for x, q in of("quiz")]
+    says = [_states(x, s) for x, s in of("statements")]
+    deck = [] if ahead else _decks(store, subscription).get(course, [])
+    if len(deck) >= QUIZ_OPTIONS:
+
+        def turn(mark: str, left: int) -> list[flashcards.Card]:
+            own = [c for c in deck if not weeks or c.week in weeks]
+            last = {c.id: seen.get(f"c{c.id}{mark}") or "" for c in own}
+            return sorted(own, key=lambda c: (last[c.id], rng.random()))[:left]
+
+        asks += [_card_asks(c, deck, rng) for c in turn("q", TRUTH_ROUNDS - len(asks))]
+        says += [_card_states(c, deck, rng) for c in turn("t", TRUTH_ROUNDS - len(says))]
+    return {
+        "quiz": [{**r, "course": course} for r in asks],
+        "statements": [{**r, "course": course} for r in says],
+    }
+
+
+def _card_choices(store: str | os.PathLike, subscription: Subscription, now: datetime) -> dict[str, dict]:
+    """The trials this student can do today, each with what it is on, of the courses whose exam is not over: a
+    lecture to come, the topic least remembered of those with questions, the courses there are questions of; a
+    page to fill or a session of Focus need nothing but a course, and explaining it to Spark a yes to AI."""
+    rng = random.Random(0)
+    today = _local_day(subscription, now)
+    names = list(_courses_on(subscription, today).values())
+    need = _daycards.QUESTIONS
+    out: dict[str, dict] = {}
+    so_far = {n: _card_rounds(store, subscription, n, now, rng) for n in names}
+    full = [n for n in names if len(so_far[n]["quiz"]) >= 2]
+    for n in names:
+        coming = _card_rounds(store, subscription, n, now, rng, ahead=True)["quiz"]
+        if len(coming) >= need["cold"]:
+            out["cold"] = {"on": f"{n} · {coming[0]['from']}", "courses": [n], "lecture": coming[0]["from"]}
+            break
+    remembered = [x for x in _remembered(subscription, now) if x[1] in so_far]
+    for _recall, course, topic in remembered[:CARD_TOPICS]:
+        weeks = _topic_mondays(topic.removeprefix(f"{course} · "), today)
+        if not weeks:
+            continue
+        asked = _card_rounds(store, subscription, course, now, rng, weeks=weeks)
+        if len(asked["quiz"]) + len(asked["statements"]) >= need["faint"]:
+            out["faint"] = {"courses": [course], "topic": topic, "weeks": weeks}
+            break
+    if remembered:
+        _recall, course, topic = remembered[0]
+        out["blank"] = {"courses": [course], "topic": topic}
+    if len(full) >= 2:
+        out["mix"] = {"courses": full}
+    if sum(len(so_far[n]["statements"]) for n in names) >= need["sure"]:
+        out["sure"] = {"courses": [n for n in names if so_far[n]["statements"]]}
+    if sum(len(so_far[n]["quiz"]) for n in names) >= need["back"]:
+        out["back"] = {"courses": [n for n in names if so_far[n]["quiz"]], "asks": True}
+    if names:
+        out["clean"] = {}
+        if ai_on(subscription):
+            out["explain"] = {}
+    return out
+
+
+def turn_card(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, *, swap: bool = False
+) -> Subscription:
+    """Today's card turned, and its trial chosen; with `swap` another in its place, once a day. Who comes back
+    finds theirs, with a gift of Spark's for the avatar while there is one left."""
+    now = now or datetime.now(UTC)
+    today = _local_day(subscription, now)
+    shown = card_today(subscription, now)
+    if shown is None:
+        raise InvalidInput(_("there is no card today"))
+    if shown["turned"] and not (swap and shown["swaps"]):
+        return subscription  # a second tap
+    deck, old = _deck(subscription), _card_of(subscription, today)
+    can = _card_choices(store, subscription, now)
+    options = dict(subscription.options)
+    lately = [*deck.get("lately", ())]
+    card: dict[str, Any] = {"day": today.isoformat()}
+    if shown["back"] and not old:
+        gift = bool(still_wrapped(subscription))
+        card |= {"kind": "back", "gift": gift, **can.get("back", {})}
+        if gift:
+            options["gifts_more"] = int(options.get("gifts_more") or 0) + 1
+    else:
+        left = [k for k in can if k != old.get("kind")] or list(can)
+        kind = _daycards.dealt(left, lately, f"{subscription.token}|{today}|{bool(old)}")
+        if kind is None:
+            raise InvalidInput(_("there is no card today"))
+        card |= {"kind": kind, **can[kind]} | ({"swapped": True} if old else {})
+        lately = [*lately, kind][-len(_daycards.DEALT) :]
+    begins = card_from(subscription, now)
+    options["deck"] = {
+        **deck, "from": begins.isoformat() if begins else "", "today": card, "lately": lately,
+    }  # fmt: skip
+    return replace(subscription, options=options)
+
+
+def card_play(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """Today's trial, where it is done in the app: its round of questions, or its blank page with what there
+    was to remember. None for a card not turned, done already, or whose trial is a session of Focus."""
+    now = now or datetime.now(UTC)
+    today = _local_day(subscription, now)
+    card, shown = _card_of(subscription, today), card_today(subscription, now)
+    if not shown or not card or card.get("done") or shown["focus"]:
+        return None
+    kind, courses = card["kind"], [str(n) for n in card.get("courses") or ()]
+    view: dict[str, Any] = {
+        **shown,
+        "courses": courses,
+        "rounds": [],
+        "course": courses[0] if courses else "",
+    }
+    if kind == "blank":
+        topic, course = str(card.get("topic") or ""), str(view["course"])
+        weeks = _topic_mondays(topic.removeprefix(f"{course} · "), today)
+        return {
+            **view,
+            "seconds": _daycards.BLANK_MINUTES * 60,
+            "covers": _syllabus_of_name(topic, course, _syllabus_index(subscription)),
+            "files": week_materials(subscription, course, now, weeks) if weeks else [],
+        }
+    rng = random.Random(secrets.randbits(64))
+    weeks = [str(w) for w in card.get("weeks") or ()]
+    asked = {
+        n: _card_rounds(store, subscription, n, now, rng, weeks=weeks, ahead=kind == "cold") for n in courses
+    }
+    most = _daycards.QUESTIONS[kind]
+    if kind == "sure":
+        lines = [asked[n]["statements"] for n in rng.sample(courses, len(courses))]
+    elif kind == "faint":
+        lines = [asked[n][sort] for n in courses for sort in ("quiz", "statements")]
+    else:
+        some = rng.sample(courses, min(len(courses), _daycards.MIX_COURSES))
+        lines = [asked[n]["quiz"] for n in some]
+    if kind == "cold":
+        lines = [[r for r in lines[0] if r["from"] == card.get("lecture")] if lines else []]
+    rounds = list(itertools.islice((r for turn in itertools.zip_longest(*lines) for r in turn if r), most))
+    if not rounds:
+        return None  # its cards or its lectures are gone since it was turned
+    if kind in ("mix", "back"):
+        rng.shuffle(rounds)
+    due = _sure_due(subscription, now)
+    return {
+        **view,
+        "rounds": [{**r, "again": r["key"] in due} for r in rounds],
+        "keys": [r["key"] for r in rounds],
+        "given": {},
+        "guessed": "games_calibration" in subscription.options,
+        "sure": kind == "sure",
+    }
+
+
+def card_done(
+    subscription: Subscription, kinds: Collection[str], now: datetime | None = None, *, by: str = ""
+) -> tuple[Subscription, dict | None]:
+    """Today's card taken, when it is turned, not done yet and one of `kinds`: in the month's deck, and
+    whether it was the twelfth. The plan as it was, and None, for any other. `by`: when the session that did
+    it began, with which it goes if that is thrown away."""
+    now = now or datetime.now(UTC)
+    today = _local_day(subscription, now)
+    card = _card_of(subscription, today)
+    if not card or card.get("done") or card["kind"] not in kinds:
+        return subscription, None
+    deck = _deck(subscription)
+    months, to = _daycards.taken(deck.get("months") or {}, today, card["kind"])
+    count = len(months[to])
+    gold = count == _daycards.OF_A_DECK and len((deck.get("months") or {}).get(to, ())) < count
+    card = {**card, "done": _iso(now), "deck": to, "gold": gold, "by": by}
+    kept = replace(
+        subscription, options={**subscription.options, "deck": {**deck, "today": card, "months": months}}
+    )
+    return kept, {"count": count, "of": _daycards.OF_A_DECK, "month": _deck_name(to), "gold": gold}
+
+
+def _card_by_focus(subscription: Subscription, draft: Mapping, now: datetime) -> Subscription:
+    """A session of Focus just ended: the trial of who was to spend twenty-five minutes without leaving it, or
+    to pick up the thread with no questions to do it on."""
+    minutes = int(draft.get("minutes") or 0)
+    clean = (
+        minutes >= _daycards.CLEAN_MINUTES
+        and draft.get("checked")
+        and not int(draft.get("interruptions") or 0)
+    )
+    card = _card_of(subscription, _local_day(subscription, now))
+    kinds = ["clean"] if clean else []
+    if minutes >= FOCUS_KEPT_LEAST and not card.get("asks"):
+        kinds.append("back")
+    return card_done(subscription, kinds, now, by=str(draft.get("started") or "-"))[0]
+
+
+def _card_untaken(subscription: Subscription, started: str) -> Subscription:
+    """A session thrown away (D417) takes with it the card it was the trial of: to be done again."""
+    deck = _deck(subscription)
+    card = dict(deck.get("today") or {})
+    if not card.get("done") or card.get("by") != (started or "-"):
+        return subscription
+    months = {m: [list(c) for c in cards] for m, cards in (deck.get("months") or {}).items()}
+    to = months.get(card.pop("deck", ""), [])
+    if [card["day"], card["kind"]] in to:
+        to.remove([card["day"], card["kind"]])
+    card = {k: v for k, v in card.items() if k not in ("done", "gold", "by")}
+    return replace(
+        subscription, options={**subscription.options, "deck": {**deck, "today": card, "months": months}}
+    )
+
+
+def comes_back(subscription: Subscription, now: datetime) -> bool:
+    """Whether the student opens their plan after some days without (`CARD_AWAY`), for the card that greets
+    them: once a month, so that it pays nobody to be away."""
+    last = datetime.fromisoformat(subscription.seen) if subscription.seen else now
+    if now - last < CARD_AWAY or card_from(subscription, now) is None:
+        return False
+    before = str(_deck(subscription).get("back") or "")
+    return before[:7] != _daycards.month_of(_local_day(subscription, now))
+
+
+def card_for_back(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """Today's card is the one for who comes back."""
+    today = _local_day(subscription, now or datetime.now(UTC)).isoformat()
+    return replace(
+        subscription, options={**subscription.options, "deck": {**_deck(subscription), "back": today}}
+    )
+
+
+def deck_view(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The decks: this month's and those gone by, the latest first, each with its cards in the order they were
+    taken and whether its thirteenth is out. None before the first card."""
+    now = now or datetime.now(UTC)
+    begins = card_from(subscription, now)
+    if begins is None:
+        return None
+    today = _local_day(subscription, now)
+    months = dict(_deck(subscription).get("months") or {})
+    months.setdefault(_daycards.month_of(today), [])
+    return {
+        "card": card_today(subscription, now),
+        "of": _daycards.OF_A_DECK,
+        "months": [
+            {
+                "key": m,
+                "name": _deck_name(m),
+                "said": format_date(date.fromisoformat(f"{m}-01"), "month"),  # within a sentence
+                "number": int(m[5:]),
+                "sky": _(_daycards.SKIES[int(m[5:]) - 1]),
+                "count": len(cards),
+                "gold": len(cards) >= _daycards.OF_A_DECK,
+                "now": m == _daycards.month_of(today),
+                "cards": [
+                    {
+                        "kind": k,
+                        "name": _(_daycards.TRIALS[k].name),
+                        "day": format_date(date.fromisoformat(d), "day"),
+                    }
+                    for d, k in cards
+                    if k in _daycards.TRIALS
+                ],
+            }
+            for m, cards in sorted(months.items(), reverse=True)
+        ],
+    }
+
+
+def card_measures(store: str | os.PathLike, now: datetime | None = None) -> dict:
+    """What decides whether the card of the day stays (D425), as totals: of the students who have it and
+    opened the app in a week, over the last `CARD_WEEKS` whole ones, how many turned two cards or more; the
+    cards taken in them; and the sessions of the plan each did a week in the four before they had it, and
+    since, of those who have had it as long. Nobody is set beside them: what else changed is in it too."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    visits: dict[str, set[date]] = {}
+    turned: dict[str, set[date]] = {}
+    for t, at, kind, _detail in where.all_events((now - timedelta(days=120)).isoformat(timespec="seconds")):
+        if kind in ("visit", "card turned"):
+            seen = visits if kind == "visit" else turned
+            seen.setdefault(t, set()).add(datetime.fromisoformat(at).date())
+    monday = now.date() - timedelta(days=now.weekday())
+    weeks = [monday - timedelta(weeks=k) for k in range(CARD_WEEKS, 0, -1)]
+    out = {"have": 0, "active": 0, "two": 0, "taken": 0, "compared": 0, "before": 0.0, "since": 0.0}
+    done = [0, 0]
+    for token in where.tokens():
+        subscription = load_subscription(store, token)
+        begins = card_from(subscription, now) if subscription else None
+        if subscription is None or begins is None:
+            continue
+        out["have"] += 1
+        for week in weeks:
+            days = {week + timedelta(days=k) for k in range(7)}
+            if week >= begins and visits.get(token, set()) & days:
+                out["active"] += 1
+                out["two"] += len(turned.get(token, set()) & days) >= 2
+        decks = (_deck(subscription).get("months") or {}).values()
+        out["taken"] += sum(weeks[0] <= date.fromisoformat(d) < monday for deck in decks for d, _k in deck)
+        if now.date() - begins >= timedelta(weeks=CARD_WEEKS):
+            out["compared"] += 1
+            kept = [x.start.date() for x in progress_sessions(subscription) if x.confirmed]
+            for side, first in enumerate((begins - timedelta(weeks=CARD_WEEKS), begins)):
+                done[side] += sum(first <= d < first + timedelta(weeks=CARD_WEEKS) for d in kept)
+    if out["compared"]:
+        out["before"], out["since"] = (round(n / out["compared"] / CARD_WEEKS, 1) for n in done)
+    return out
+
+
 # -- the rounds a class plays on the same questions (D379, D380) --------------------
 
 ROUND_KINDS = ("day", "surprise")
 ROUND_ROWS = 10  # of the players of a surprise round, at most, the student among them
 ROUND_SAYS_FROM = 3  # who played the day's questions, before how they did is said: fewer would tell on one
+
+
+def _courses_on(subscription: Subscription, day: date) -> dict[str, str]:
+    """The student's courses whose exam is not over on `day`, by key."""
+    exams: dict[str, str] = {}
+    for spec in PlanReport.from_dict(subscription.plan).specs if subscription.plan is not None else ():
+        key = course_key(spec.get("subject", ""))
+        exams[key] = max(exams.get(key, ""), str(spec.get("exam") or "")[:10])
+    names = {course_key(n): n for n in topic_courses(subscription)}
+    return {k: n for k, n in names.items() if exams.get(k, "") == "" or exams[k] >= day.isoformat()}
 
 
 def _round_pool(
@@ -23756,13 +24285,7 @@ def _round_pool(
     """The lectures whose questions a round of `day` may have, those written from `since` to `until`: of the
     student's courses whose exam is not over, up to that week. Their counts alone, no question read: Today
     asks this too."""
-    names = {course_key(n): n for n in topic_courses(subscription)}
-    today = day.isoformat()
-    exams: dict[str, str] = {}
-    for spec in PlanReport.from_dict(subscription.plan).specs if subscription.plan is not None else ():
-        key = course_key(spec.get("subject", ""))
-        exams[key] = max(exams.get(key, ""), str(spec.get("exam") or "")[:10])
-    names = {k: n for k, n in names.items() if exams.get(k, "") == "" or exams[k] >= today}
+    names = _courses_on(subscription, day)
     if not names:
         return []
     stamps = [t.astimezone(UTC).isoformat(timespec="seconds") for t in (since or until, until)]
@@ -28602,19 +29125,8 @@ def _coach_plan(subscription: Subscription, now: datetime) -> dict | None:
         if when.date() >= local.date() and (course not in exams or when < exams[course]):
             exams[course] = when
     ahead = sorted(exams.items(), key=lambda kv: kv[1])[:COACH_PLAN_EXAMS]
-    model = model_of(plan.settings)
-    today = _days_after(plan.settings.start, local)
-    _snapshots, _gains, state = _memory_timeline(plan, model, [today])
     syllabus = _syllabus_index(subscription)
-    taught = []
-    for spec in plan.specs:
-        if spec.get("available_day", 0.0) > today or spec["name"] not in state:
-            continue
-        memory, last = state[spec["name"]]
-        course = spec.get("subject", spec["name"])
-        recall = model.retrievability(max(today - last, 0.0), memory.stability)
-        taught.append((recall, course, spec["name"]))
-    taught.sort()
+    taught = _remembered(subscription, now)
     sessions = [
         {
             "time": f"{i['start']}-{i['end']}",
@@ -29575,6 +30087,7 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
             "kept": len(past_exam & {t for t, _at, kind, _d in events if kind == "story card"}),
             "cards": {kind: kept_cards[kind] for kind in STORY_KINDS},
         },
+        "day_cards": {**card_measures(store, now), "stays": round(100 * CARD_STAYS)},  # D425
         "figures": {
             "files": files,
             "some": some,
@@ -32963,13 +33476,31 @@ def _league_poster(store: str | os.PathLike, subscription: Subscription, now: da
     }
 
 
+def _gold_poster(subscription: Subscription, seed: str) -> dict | None:
+    """The last deck completed (D425): its month's constellation, whose stars are the web's to place."""
+    months = _deck(subscription).get("months") or {}
+    full = max((m for m, cards in months.items() if len(cards) >= _daycards.OF_A_DECK), default="")
+    if not full:
+        return None
+    return {
+        "kind": "gold",
+        "seed": f"{seed}-{full}",
+        "number": int(full[5:]),
+        "cards": [kind for _day, kind in months[full]],
+        "title": _(_daycards.SKIES[int(full[5:]) - 1]),
+        "day": format_date(date.fromisoformat(f"{full}-01"), "month"),
+        "says": _("twelve cards in a month, and the thirteenth"),
+    }
+
+
 def posters_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
 ) -> list[dict]:
     """D420: the posters this student has something to put on, in the order offered: the last session, the
     days in a row, the day (`day`, else today, else the last one studied), the last week studied, the memory's
-    rank, the day's hardest recall, last week's league. Each with its name and its words in one line, for who
-    does not see it; the anchor is where an older card's address leads."""
+    rank, the day's hardest recall, last week's league, the last deck of the day's cards completed (D425).
+    Each with its name and its words in one line, for who does not see it; the anchor is where an older card's
+    address leads."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     today = now.astimezone(zone).date()
@@ -33009,6 +33540,7 @@ def posters_view(
         ("rank", _("Your memory rank"), _rank_poster(subscription, now, seed)),
         ("hardest", _("The hardest recall"), _hardest_poster(recap, seed)),
         ("league", _("Last week's league"), _league_poster(store, subscription, now)),
+        ("deck", _("Your gold card"), _gold_poster(subscription, seed)),
     ]
     return [
         {**p, "anchor": anchor, "name": name, "words": _poster_words(p)} for anchor, name, p in found if p

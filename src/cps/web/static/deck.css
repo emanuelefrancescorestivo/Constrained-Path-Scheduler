@@ -1,0 +1,130 @@
+/* The card of the day and its decks (DECISIONS.md D425): on Today, on the page of its trial, on the deck's. The
+   drawings keep their own colours in every look, as a printed card does (_day_art.html); what is round them is the
+   look's glass. */
+.dk-art { display: block; width: 100%; height: 100%; }
+.dk-side { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px var(--glass-cut); }
+.dk-count { color: var(--muted); font-size: var(--type-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Today's: the card on the left, as one holds it; its words beside it. */
+.day-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: center; }
+.dk-tap { display: contents; }
+.dk-flip {
+  position: relative; width: 100%; aspect-ratio: 5 / 7; margin: 0; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: pointer;
+  transform: perspective(700px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)); transform-style: preserve-3d; transition: transform 0.35s var(--ease-out);
+  box-shadow: 0 14px 22px -12px rgb(12 12 50 / 55%), 0 2px 5px rgb(12 12 50 / 18%); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.dk-flip:disabled { cursor: default; opacity: 1; }
+.is-held { transition-duration: 0.08s; }
+.is-turned .dk-back { transform: rotateY(180deg); }
+/* A light that goes where the finger is. */
+.dk-flip::after, .dk-sheen {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 38%) 48%, rgb(255 255 255 / 6%) 56%, transparent 70%) var(--light, 50%) 0 / 260% 100% no-repeat;
+}
+.dk-flip.is-held::after, .is-held > .dk-sheen { opacity: 1; }
+.dk-words { min-width: 0; display: grid; gap: 4px; }
+.dk-words > * { margin: 0; }
+.dk-words .tip-reason { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.dk-words a.dk-count { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; color: var(--accent-ink); }
+.dk-words h2 { font-size: var(--type-6); line-height: 1.2; }
+.dk-words .muted { font-size: var(--type-3); line-height: 1.4; }
+.dk-on { display: flex; align-items: center; gap: 6px; font-size: var(--type-3); font-weight: 600; }
+.dk-on svg, .dk-done svg { flex: none; width: 18px; height: 18px; }
+.dk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 6px; }
+.dk-acts .btn-plain { padding-inline: 0; }
+.dk-done { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--accent-ink); font-weight: 650; }
+
+/* Today's, before it is turned: a row among the others one can play. */
+.day-row { margin: 0 0 8px; }
+.day-row .cards-due { width: 100%; margin: 0; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.day-row .dk-tiny { margin: -4px 0; }
+.day-row b { flex: 1; }
+.day-row small { display: block; color: var(--muted); font-size: var(--type-3); font-weight: 400; }
+.w-cards > .day-card { margin: 0 0 8px; }
+
+/* Beside a title. */
+.dk-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.dk-head .page-title { min-width: 0; margin: 0; }
+.dk-small { position: relative; flex: none; width: 62px; aspect-ratio: 5 / 7; overflow: hidden; border-radius: var(--radius-sm); box-shadow: 0 8px 14px -8px rgb(12 12 50 / 50%); }
+
+/* The card just taken, and how far the month is. */
+.dk-won { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 14px; width: 100%; margin: 8px 0; padding: 12px; border-radius: var(--radius); background: var(--fill-4); text-align: left; }
+.dk-won .dk-small { grid-row: span 2; }
+.dk-won p { margin: 0; }
+.dk-won p > span { display: block; color: var(--muted); font-size: var(--type-3); }
+.dk-pips { display: flex; gap: 4px; }
+.dk-pips i { flex: 1; height: 8px; border-radius: var(--radius-full); background: var(--fill-2); }
+.dk-pips .is-on { background: var(--accent); }
+.dk-pips .is-gold { flex: 1.6; }
+.dk-pips .is-gold.is-on { background: #e6b94e; }
+.dk-won > .dk-full { grid-column: 1 / -1; font-weight: 600; }
+/* The twelfth turns over, and on its other side is the thirteenth. */
+.dk-won .dk-small { overflow: visible; transform-style: preserve-3d; }
+.dk-won .dk-back { transform: rotateY(180deg); }
+.dk-won.is-gold .dk-small { width: 96px; transform: perspective(700px) rotateY(180deg); box-shadow: 0 14px 24px -10px rgb(150 104 12 / 60%); }
+
+/* Where the session that did it is celebrated. */
+.dk-told { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: var(--radius); background: var(--fill-4); color: var(--text); text-align: left; text-decoration: none; }
+.dk-told small { display: block; color: var(--muted); font-size: var(--type-3); font-weight: 400; }
+.dk-told > span:last-child { color: var(--accent-ink); font-size: var(--type-3); font-weight: 600; }
+
+/* A month: its twelve go round the thirteenth. */
+.dk-month { margin-top: 12px; }
+.dk-month .w-head .dk-count { margin-left: auto; }
+.dk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; max-width: 25rem; margin: 4px auto 0; padding: 0; list-style: none; }
+.dk-slot { position: relative; aspect-ratio: 5 / 7; border-radius: var(--radius-sm); box-shadow: 0 8px 14px -9px rgb(12 12 50 / 50%); }
+.dk-slot.is-empty { background: var(--fill-4); box-shadow: inset 0 0 0 1.5px var(--fill-2); }
+.dk-thirteenth { grid-area: 2 / 2 / span 2 / span 2; display: grid; place-items: center; border-radius: var(--radius-lg); }
+.dk-thirteenth:not(.is-out) { background: var(--fill-4); box-shadow: inset 0 0 0 2px var(--fill-2); color: var(--muted); }
+.dk-thirteenth .dk-side { transform: perspective(900px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)); transition: transform 0.35s var(--ease-out); }
+.dk-thirteenth.is-out { box-shadow: 0 18px 34px -14px rgb(150 104 12 / 60%); }
+.dk-name { margin: 12px 0 0; text-align: center; }
+.dk-past > summary { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; }
+.dk-past > summary::-webkit-details-marker { display: none; }
+.dk-past > summary b { flex: 1; }
+.dk-past[open] > summary { margin-bottom: 12px; }
+.dk-tiny { position: relative; width: 34px; aspect-ratio: 5 / 7; overflow: hidden; border-radius: var(--radius-xs); background: var(--fill-4); }
+
+/* The blank page, its clock a ring that empties; what there was to remember comes after it. */
+.dk-blank { display: grid; gap: 10px; }
+.dk-clock { position: relative; display: grid; place-items: center; width: 104px; aspect-ratio: 1; margin: 0 auto; }
+.dk-clock svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--fill-2); stroke-width: 7; }
+.dk-clock [data-blank-ring] { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 0.25s linear; }
+.dk-clock b { font-size: var(--type-7); font-variant-numeric: tabular-nums; }
+.dk-blank textarea { min-height: 14rem; }
+.dk-blank label { margin: 0; text-align: center; }
+.dk-after { margin-top: 12px; }
+.dk-after:not([open]) { padding: 0; background: none; box-shadow: none; border: 0; }
+.dk-after > summary { list-style: none; }
+.dk-after > summary::before { content: none; }
+.dk-after > summary::-webkit-details-marker { display: none; }
+.dk-after[open] > summary { display: none; }
+.dk-covers { display: grid; gap: 2px; margin: 8px 0; padding: 0; list-style: none; }
+.dk-files { margin: 12px 0; }
+
+@media (min-width: 900px) {
+  .day-card { grid-template-columns: 124px minmax(0, 1fr); gap: 22px; }
+  .w-cards > .day-card { grid-template-columns: 82px minmax(0, 1fr); gap: 14px; } /* a narrow column, beside the to-do */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dk-flip:not(:disabled):active { transform: perspective(700px) scale(0.96) rotateY(-10deg); }
+  /* Asked of the server and not answered yet: lifted, on its way to turn. */
+  .day-card:not(.is-turned) .dk-flip:disabled { transform: perspective(700px) translateY(-6px) rotateY(-26deg); }
+  .day-card.just.is-turned .dk-flip { animation: dk-turn 0.75s cubic-bezier(0.2, 0.85, 0.25, 1); }
+  .day-card.just.is-turned .dk-words { animation: dk-words 0.45s 0.25s var(--ease-out) backwards; }
+  .dk-won:not([hidden]) { animation: dk-words 0.45s var(--ease-out); }
+  .dk-won.is-gold .dk-small { transition: transform 1s 0.9s cubic-bezier(0.2, 0.85, 0.25, 1); }
+  @starting-style { .dk-won.is-gold .dk-small { transform: perspective(700px) rotateY(0); } }
+  .dk-pips .is-new { animation: dk-lit 0.7s 0.3s var(--ease-out) backwards; }
+  .dk-slot.is-new { animation: dk-lay 0.7s 0.15s cubic-bezier(0.2, 0.85, 0.25, 1) backwards; }
+  .dk-thirteenth.is-out .dk-sheen { opacity: 1; animation: dk-sheen 6s ease-in-out infinite; }
+  .dk-blank.is-over + .dk-after > summary { animation: dk-lit 0.9s var(--ease-out) 2; }
+}
+@keyframes dk-turn {
+  from { transform: perspective(700px) translateY(-6px) rotateY(-206deg) scale(1.02); }
+  60% { transform: perspective(700px) translateY(-9px) rotateY(12deg) scale(1.05); }
+}
+@keyframes dk-words { from { opacity: 0; transform: translateY(8px); } }
+@keyframes dk-lit { from { transform: scale(0.94); opacity: 0.5; } }
+@keyframes dk-lay { from { transform: translateY(-60px) rotate(-9deg) scale(1.5); opacity: 0; } }
+@keyframes dk-sheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }

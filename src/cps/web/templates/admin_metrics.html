@@ -91,6 +91,19 @@
 
 {# AUDIT 250: whether the game on the lectures has something to play with, and whether files break the
    cutting; D327: of what kind. #}
+{# D425: it stays if a fifth of who opens the app turns two cards a week, and the plan is not done less. #}
+{% set d = m.day_cards %}
+<h2 class="section">{{ _("Card of the day") }}</h2>
+<dl class="recap-sums">
+  <div><dt>{{ _("Students who have it") }}</dt><dd>{{ d.have }}</dd></div>
+  <div><dt>{{ _("Two cards a week or more") }}</dt><dd>{{ share(d.two, d.active) }}</dd></div>
+  <div><dt>{{ _("Cards taken") }}</dt><dd>{{ d.taken }}</dd></div>
+  <div><dt>{{ _("The plan's sessions a week, before") }}</dt><dd>{{ d.before }}</dd></div>
+  <div><dt>{{ _("The plan's sessions a week, since") }}</dt><dd>{{ d.since }}</dd></div>
+</dl>
+<p class="hint">{{ _("The last 4 whole weeks. Under {n} % with two cards a week, or with fewer sessions of the plan than before, it is to be taken away. Before and since are the same students, {m} of them: what else changed meanwhile is in it too.", n=d.stays, m=d.compared) }}</p>
+{% if token and card_waits %}<form method="post" action="/p/{{ token }}/dashboard/card"><button type="submit" class="btn btn-tinted btn-sm">{{ _("Try it now, on your plan alone") }}</button></form>{% endif %}
+
 <h2 class="section">{{ _("Pieces of the lectures") }}</h2>
 <dl class="recap-sums">
   <div><dt>{{ _("PDFs looked through") }}</dt><dd>{{ m.figures.files }}</dd></div>

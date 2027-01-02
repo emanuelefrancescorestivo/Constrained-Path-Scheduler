@@ -13889,7 +13889,7 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 
 - **The student's key opens it.** A material is a page of Moodle's, which asks a browser to sign in; the key the student gave (D208) opens the same file without. The server asks Moodle for it as Moodle's own app would, and hands it to that student alone. Nothing of it is kept, and the key never leaves the server. Where a course's files are is remembered for fifteen minutes, in memory, so that the second one opens at once.
 - **Over the page, not in place of it.** A session's clock goes on and its sound too, and the reader shows the time. One bar: shut it, the file's name and the page one is at, share or save. Two fingers bring it closer; it opens again where it was left.
-- **A PDF is drawn by PDF.js 4.10.38**, Mozilla's, Apache 2.0, kept in `static/vendor/pdfjs`: 530 kB with gzip, asked for with the first file opened and never before. Its pages are drawn as they come near and let go when they are far, and their words can be chosen. A picture is shown as it is; a presentation or a document by its words, with the file itself a tap away; a folder gives its files to choose from; a link leads where it points, past Moodle's sign-in.
+- **A PDF is drawn by PDF.js 4.10.38**, Mozilla's, Apache 2.0, kept in `static/vendor/pdfjs`: 560 kB as the server sends it, asked for with the first file opened and never before. Its pages are drawn as they come near and let go when they are far, and their words can be chosen. A picture is shown as it is; a presentation or a document by its words, with the file itself a tap away; a folder gives its files to choose from; a link leads where it points, past Moodle's sign-in.
 - **What cannot be opened here** is said in words, with Moodle's own page a tap away: no key, a file over 30 MB, a course its teacher asked to keep out (D359), which Moodle is not asked for. Without the script the link leads where it did.
 
 **Rejected.** A link with the key in it: browsers keep addresses, and people send them. The PDF as a page of its own: in the app installed on an iPhone it takes the whole screen, with no way back. A frame: an iPhone shows its first page alone. Signing in to Moodle for the student: it would take their password. The pages drawn on our server by PDFium, which the app has (D308): work for the one small server at every page, and words nobody can choose. The newest PDF.js: its decoders come as WebAssembly in files of their own, which the app's security policy refuses; npm's advisories list nothing against 4.10.38 on 2027-01-02.
@@ -13944,3 +13944,29 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Disclosed.** Tried with a stand-in for the model, never with the real one. That an app counts as somebody to explain to is our reading of those studies, not their finding. Looked at in Chromium, at a phone's and a laptop's size.
 
 **How to go back.** Revert the one release: the promise a plan remembers is ignored by the version before.
+
+## D425. The card of the day, and the one for who comes back
+
+**Asked.** The owner, on 2027-01-02: "I would like us to think of more daily or seasonal study challenges with rewards" (translated). Of ten ideas put on a page with their sources, yes to the first two, built now and there from the new semester.
+
+**Found.** The app has a league, levels, badges and two rounds of questions a day, all of them about doing more. Nothing in it says "today, try it another way", which is what most of the research on learning says, and nothing greets who comes back after some days. Three findings shaped it. People take up their goals again at the start of a week, a month or a semester [ref:dai2014]. Paid for going to the gym at whatever hour, people went more often, and kept going more, than paid for going at their own hour [ref:beshears2021]. Of 54 programmes tried on 61,293 members of a chain of gyms, the best gave a very small reward for coming back after a missed time [ref:milkman2021]. Against them, rewards expected for doing a thing lower the wish to do it unpaid [ref:deci1999].
+
+**Chosen.**
+
+- **One covered card a day, on Today**, a row among what can be played. A tap turns it round: one of seven trials, a few minutes each, of what the plan asks anyway. *Cold start*: three questions on a lecture still to come [ref:richland2009]. *The faintest star*: five on the topic the memory model gives the least chance of recall. *All mixed up*: six from several courses [ref:brunmair2019]. *Blank page*: three minutes to write what one remembers with the books closed, then what there was to remember [ref:karpicke2008]. *Explain it to Spark* (D424). *Know it or think so?*: five true or false, each given as known or as a guess (D423). *Twenty-five, clean*: a session with the phone face down.
+- **Dealt by what one can do**: no trial of a lecture without questions, of AI without a yes, of a course whose exam is over, nor one of the last three. Changed once a day for another.
+- **Twelve in a month make a deck**, out of thirty days: a day without one spoils nothing, and there is no run of days to break. With the month's own complete, the cards go to a month left begun.
+- **The thirteenth is in gold**: the constellation of that month's evening sky, its stars where they are (the Yale Bright Star Catalogue). They light one after the other as the cards come, and the last card turns into it. It can go in a story (D420).
+- **The card for who comes back**: after four days away, once a month, four questions and a gift of Spark's for the avatar. Who has nothing to be asked starts a session, as short as they like.
+- **It begins by itself on the first Monday of each student's new semester**: one with classes in its week and no exam in its two weeks, once an exam is behind, or for a plan begun with the semester. The owner can have it before, on their own plan alone, from Metrics.
+- **A day with nothing to study has no card.** It waits until midnight, and is then only another card.
+
+**Rejected.** Points, coins or anything to buy: see [ref:deci1999]. A run of days of its own. A card for studying more than the plan. To tell friends who took which: it is not a league. To show it during the exams of January, when one more thing to do is one too many. A notification of its own.
+
+**What decides whether it stays.** After four weeks, on Metrics and in `cps metrics`: if fewer than one in five of the students here in a week turn two cards in it, or if they do fewer sessions of the plan than in the four weeks before, it is taken away.
+
+**Cost.** None of its own: its questions are those the class has already, and explaining to Spark is one of Spark's answers of the day.
+
+**Disclosed.** The studies on habits are about gyms, not studying, and none of them had cards. Before and since are the same students at two moments, with nobody set beside them. Looked at in Chromium at a phone's and a laptop's size, by day and by night, never on a real iPhone.
+
+**How to go back.** Revert the one release: what a plan keeps of its decks is ignored by the version before, and the gifts given stay as many as they were opened.

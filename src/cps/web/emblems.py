@@ -141,9 +141,13 @@ def _round(degrees: float) -> tuple[float, float]:
 
 @lru_cache(maxsize=16)
 def level(number: int) -> dict:
-    """A level's constellation in a square of `SIDE`: its stars, the brightest with rays, and its threads,
-    which stop short of them. Above the eighth level it stays Orion, and the number grows."""
-    found, pairs = LEVELS[min(max(number, 1), len(LEVELS)) - 1]
+    """A level's constellation. Above the eighth level it stays Orion, and the number grows."""
+    return figure(*LEVELS[min(max(number, 1), len(LEVELS)) - 1])
+
+
+def figure(found: Sequence[tuple[float, float, float]], pairs: Iterable[tuple[int, int]]) -> dict:
+    """A constellation in a square of `SIDE`: its stars, the brightest with rays, and its threads, which stop
+    short of them."""
     middle = SIDE / 2
     if len(found) == 1:
         return {

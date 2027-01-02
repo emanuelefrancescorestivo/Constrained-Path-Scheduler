@@ -182,7 +182,7 @@ def test_the_device_draws_every_kind_and_sends_none():
     kinds = re.search(r"export const POSTERS = \{ ([^}]*) \}", drawn).group(1).split(", ")
     source = Path(service.__file__).read_text(encoding="utf-8")
     offered = source[source.index("def _place_poster(") : source.index("def posters_view(")]
-    assert set(kinds) == set(re.findall(r'"kind": "(\w+)"', offered)) and len(kinds) == 7
+    assert set(kinds) == set(re.findall(r'"kind": "(\w+)"', offered)) and len(kinds) == 8
     tills = re.search(r"export const TILLS = \{(.*)\};", drawn).group(1)
     assert all(
         f"{key}:" in tills

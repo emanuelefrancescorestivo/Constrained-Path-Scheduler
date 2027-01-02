@@ -809,6 +809,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Open Focus",
         quiet=True,
     ),
+    Entry(
+        49,
+        date(2027, 1, 2),
+        "The card of the day",
+        "From the first Monday of your new semester, a covered card on Today: a few minutes of what the plan "
+        "asks, done another way. Twelve in a month bring the thirteenth, in gold.",
+        "",
+        "Open Today",
+        quiet=True,
+    ),
 )
 
 
