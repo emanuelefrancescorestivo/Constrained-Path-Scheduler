@@ -76,6 +76,7 @@ from . import anki as _anki
 from . import briefs as _briefs
 from . import cardmaker as _cardmaker
 from . import cards as flashcards
+from . import classmarks as _classmarks
 from . import coursefiles as _coursefiles
 from . import coursepages as _coursepages
 from . import crests as _crests
@@ -5712,6 +5713,8 @@ MESSAGES = (
     "first",
     # What was taught before the plan began, all of it taken for followed: was any of it skipped (D344)?
     "skipped",
+    # The class of the timetable's lectures, with what it has (D392): before the way to Moodle it spares.
+    "classes",
     "remind",
     # A week begins (D414): what it holds besides classes, before what the last one was.
     "week",
@@ -8250,10 +8253,44 @@ def _nudge_university(where: Store, sub: Subscription, now: datetime) -> list:
     return [(f"push-university-{fresh[0].token}", payload, [f"seen-joined-{p.token}" for p in fresh])]
 
 
+_CLASS_LOOKED: dict[str, str] = {}  # each plan's hour its classes were last looked for in, for `_nudge_class`
+
+
+def _nudge_class(store: str | os.PathLike, sub: Subscription, now: datetime) -> list:
+    """D392: the class of a course's lectures is here since a classmate linked it to Moodle: asked about once,
+    which the plan remembers, as what was sent is forgotten after some days. Looked for once an hour: it takes
+    the whole timetable, and the phones are seen to every minute."""
+    hour = now.astimezone(UTC).strftime("%Y%m%d%H")
+    if _CLASS_LOOKED.get(sub.token) == hour:
+        return []
+    _CLASS_LOOKED[sub.token] = hour
+    told = set(sub.options.get("class_told") or ())
+    found = [x for x in classes_found(store, sub) if course_key(x["course"]) not in told]
+    if not found:
+        return []
+    told |= {course_key(x["course"]) for x in found}
+    try:
+        update_subscription(
+            store, sub.token, lambda now_: replace(now_, options={**now_.options, "class_told": sorted(told)})
+        )
+    except Conflict:  # the student changing their plan meanwhile: at the next look
+        return []
+    course = found[0]["course"] if len(found) == 1 else _("{n} courses", n=len(found))
+    payload = {
+        "title": _("Your class is already here"),
+        "body": _("{course}: topics, flashcards and questions, with no Moodle to connect.", course=course),
+        "url": f"/p/{sub.token}/courses",
+        "tag": "material",
+    }
+    return [(f"push-material-class-{found[0]['class'][:12]}", payload, [])]
+
+
 def _nudge_material(store: str | os.PathLike, where: Store, sub: Subscription, now: datetime) -> list:
     """What a classmate had made of a course's files in the last day, the student's too now (D369): a week's
     summary and cards, or a lecture's questions, unless a surprise round tells of them (D380). Nothing they
-    made themselves."""
+    made themselves. Before it, that the class itself is here (D392)."""
+    if here := _nudge_class(store, sub, now):
+        return here
     names = {course_key(n): (i, n) for i, n in enumerate(topic_courses(sub))}
     since = now - timedelta(days=1)
     fresh = []
@@ -8269,12 +8306,12 @@ def _nudge_material(store: str | os.PathLike, where: Store, sub: Subscription, n
             seen = f"seen-material-{key}-{week}"
             if not _reminders.sent_since(where, sub.token, seen, now - timedelta(days=3)):
                 fresh.append((names[key], seen))
+    files, values = _class_files(store, sub)
     with where.connection() as db:
         written = db.execute(
-            "SELECT t.course, t.title, g.key FROM file_games g JOIN course_texts t ON t.whole = g.sign "
-            "WHERE t.token = ? AND g.token != ? AND g.created >= ? AND g.quiz + g.statements > 0 "
-            "ORDER BY g.created DESC",
-            (sub.token, sub.token, since.astimezone(UTC).isoformat(timespec="seconds")),
+            f"SELECT t.course, t.title, g.key FROM file_games g JOIN {files} ON t.whole = g.sign "
+            "WHERE g.token != ? AND g.created >= ? AND g.quiz + g.statements > 0 ORDER BY g.created DESC",
+            (*values, sub.token, since.astimezone(UTC).isoformat(timespec="seconds")),
         ).fetchall()
     today = now.astimezone(_zone(sub.options["tz"])).date()
     near = [surprise_of(store, sub, today + timedelta(days=k)) for k in (0, 1) if nudge_on(sub, "surprise")]
@@ -8727,6 +8764,9 @@ _SEMESTER_ONLY = (
     "focus_draft",
     "topics",
     "apart",  # with the semester's other sessions, in "past"
+    "class_known",  # D392: the classes of its courses, those the student said were not theirs, those told of
+    "class_off",
+    "class_told",
 )
 
 
@@ -21337,11 +21377,12 @@ def _lecture_counts(store: str | os.PathLike, subscription: Subscription) -> dic
     """The courses (their keys) with a lecture the games can be of, and how many questions of each sort are
     there already (D360), without reading them: Today asks this too. Where the server has no model, those
     with some."""
+    files, values = _class_files(store, subscription)
     with _store(store).connection() as db:
         rows = db.execute(
-            "SELECT t.course, t.title, g.quiz, g.statements, g.pairs, g.gaps FROM course_texts t "
-            "LEFT JOIN file_games g ON g.sign = t.whole WHERE t.token = ? AND t.whole != ''",
-            (subscription.token,),
+            f"SELECT t.course, t.title, g.quiz, g.statements, g.pairs, g.gaps FROM {files} "
+            "LEFT JOIN file_games g ON g.sign = t.whole WHERE t.whole != ''",
+            values,
         ).fetchall()
     out: dict[str, Counter[str]] = {}
     for course, title, *counts in rows:
@@ -21357,14 +21398,14 @@ def _game_lectures(store: str | os.PathLike, subscription: Subscription, course:
     what was written (`made`, None for not yet): its slides and notes, the versions of one as the longest of
     them, a long one in its parts; a book, or what stands beside the lectures, only where there are none. No
     sheet of exercises, no exam, no syllabus. Without what the student said is no use."""
-    kinds = {item: kind for item, _t, _w, kind in _files_read(store, subscription, course)}
+    kinds = _class_kinds(store, subscription, course)
+    files, values = _class_files(store, subscription, course)
     where = _store(store)
     with where.connection() as db:
         rows = db.execute(
-            "SELECT t.item, t.title, t.week, t.whole, length(coalesce(w.text, t.text)) FROM course_texts t "
-            "LEFT JOIN whole_texts w ON w.sign = t.whole "
-            "WHERE t.token = ? AND t.course = ? AND t.whole != '' ORDER BY t.rowid",
-            (subscription.token, course),
+            f"SELECT t.item, t.title, t.week, t.whole, length(coalesce(w.text, t.text)) FROM {files} "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole WHERE t.whole != '' ORDER BY t.lent, t.place",
+            values,
         ).fetchall()
     longest: dict[tuple[str, str], dict] = {}
     for item, title, week, sign, chars in rows:
@@ -21374,10 +21415,10 @@ def _game_lectures(store: str | os.PathLike, subscription: Subscription, course:
         there = longest.get((title, week))
         if there is None or chars > there["chars"]:
             longest[title, week] = {"title": title, "week": week, "sign": sign, "chars": chars, "kind": kind}
-    files = list(longest.values())
-    files = [f for f in files if f["kind"] not in ("book", "beside")] or files
+    lectures = list(longest.values())
+    lectures = [f for f in lectures if f["kind"] not in ("book", "beside")] or lectures
     out: dict[str, dict] = {}
-    for f in files:
+    for f in lectures:
         n = 1 if f["chars"] <= _questions.PART_MOST else len(_questions.parts(_whole_text(where, f["sign"])))
         for part in range(n):
             key = _questions.key(f["sign"], part)
@@ -21572,14 +21613,14 @@ def _open_sources(
     its files, then its lectures up to this week, each with what was written of it (`made`, None for not
     yet)."""
     today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
-    kinds = {item: kind for item, _t, _w, kind in _files_read(store, subscription, course)}
+    kinds = _class_kinds(store, subscription, course)
+    files, values = _class_files(store, subscription, course)
     where = _store(store)
     with where.connection() as db:
         rows = db.execute(
-            "SELECT t.item, t.title, t.whole, length(coalesce(w.text, t.text)) FROM course_texts t "
-            "LEFT JOIN whole_texts w ON w.sign = t.whole "
-            "WHERE t.token = ? AND t.course = ? AND t.whole != '' ORDER BY t.rowid",
-            (subscription.token, course),
+            f"SELECT t.item, t.title, t.whole, length(coalesce(w.text, t.text)) FROM {files} "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole WHERE t.whole != '' ORDER BY t.lent, t.place",
+            values,
         ).fetchall()
     papers = {
         sign: {"label": title, "week": "", "sign": sign, "part": 0, "paper": True}
@@ -21654,15 +21695,9 @@ def mock_view(
     and whether Claude may write what is missing. Where it may not, the courses with questions already, and
     whether there were others (`unwritten`): the page offered all of them, and refused after the tap."""
     now = now or datetime.now(UTC)
-    where = _store(store)
-    with where.connection() as db:
-        has = {
-            r[0]
-            for r in db.execute(
-                "SELECT DISTINCT course FROM course_texts WHERE token = ? AND whole != ''",
-                (subscription.token,),
-            )
-        }
+    files, values = _class_files(store, subscription)
+    with _store(store).connection() as db:
+        has = {r[0] for r in db.execute(f"SELECT DISTINCT t.course FROM {files} WHERE t.whole != ''", values)}
     courses = [n for n in topic_courses(subscription) if course_key(n) in has]
     able = (_ai.spare_from_env() or _ai.plan_from_env()) is not None
     unwritten = False
@@ -22962,18 +22997,31 @@ def _files_read(
     store: str | os.PathLike, subscription: Subscription, course: str
 ) -> list[tuple[str, str, str, str]]:
     """A course's files the app has read, cut or both: (item, title, week, kind)."""
+    return _read_files(store, subscription.token, course)
+
+
+def _read_files(store: str | os.PathLike, token: str, course: str) -> list[tuple[str, str, str, str]]:
     with _store(store).connection() as db:
         files = db.execute(
             "SELECT item, title, week, kind FROM course_files WHERE token = ? AND course = ? ORDER BY rowid",
-            (subscription.token, course),
+            (token, course),
         ).fetchall()
         texts = db.execute(
             "SELECT item, title, week FROM course_texts WHERE token = ? AND course = ? ORDER BY rowid",
-            (subscription.token, course),
+            (token, course),
         ).fetchall()
     there = {f[0] for f in files}
     rows = [*files, *((i, t, w, "") for i, t, w in texts if i not in there)]
     return [(i, title, week, kind or _coursefiles.kind_of(title)) for i, title, week, kind in rows]
+
+
+def _class_kinds(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, str]:
+    """What each of the files that a course's questions are made from is (`_class_files`): a lecture, a sheet
+    of exercises, an exam. The student's own, and those of a class known by its lectures (D392)."""
+    read = _files_read(store, subscription, course)
+    if course in (lent := _lent(store, subscription, course)):
+        read = [*_read_files(store, *lent[course]), *read]
+    return {item: kind for item, _title, _week, kind in read}
 
 
 def _pictures(
@@ -23461,12 +23509,13 @@ def _round_pool(
     if not names:
         return []
     stamps = [t.astimezone(UTC).isoformat(timespec="seconds") for t in (since or until, until)]
+    files, values = _class_files(store, subscription)
     with _store(store).connection() as db:
         rows = db.execute(
             "SELECT t.course, t.title, t.week, g.key, g.quiz, g.statements, g.created FROM file_games g "
-            "JOIN course_texts t ON t.whole = g.sign WHERE t.token = ? AND g.created < ? "
-            "AND (? OR g.created >= ?) AND g.quiz + g.statements > 0 ORDER BY g.key, t.rowid",
-            (subscription.token, stamps[1], since is None, stamps[0]),
+            f"JOIN {files} ON t.whole = g.sign WHERE g.created < ? AND (? OR g.created >= ?) "
+            "AND g.quiz + g.statements > 0 ORDER BY g.key, t.lent, t.place",
+            (*values, stamps[1], since is None, stamps[0]),
         ).fetchall()
     monday = (day - timedelta(days=day.weekday())).isoformat()
     out: dict[str, dict] = {}
@@ -24101,7 +24150,14 @@ CLASS_SHARE_MOST = 500  # cards one student shares with one class
 
 
 def _class_of(subscription: Subscription, course: str) -> str | None:
-    """The class of a course (D276): its page on Moodle, as a digest; None when not linked."""
+    """The class of a course: its page on Moodle, as a digest (D276), its own link's or that of the class its
+    lectures are of (D392); None when neither is known."""
+    known = (subscription.options.get("class_known") or {}).get(course_key(course)) or {}
+    return _on_moodle(subscription, course) or str(known.get("class") or "") or None
+
+
+def _on_moodle(subscription: Subscription, course: str) -> str | None:
+    """The course's own page on Moodle, as a digest; None when not linked."""
     entry = (subscription.options.get("moodle_courses") or {}).get(course_key(course))
     if not entry or entry.get("id") is None:
         return None
@@ -24433,6 +24489,334 @@ def _ai_check_chars() -> int:
     return MATERIALS_MOST
 
 
+# --------------------------------------------------------------------------- #
+# D392: the class of who has no Moodle here. The owner, on what is made for a class: "recognised by where
+# they study and program and year as well as the calendar matching exactly"; their yes to doing it by course,
+# as two classmates seldom have every course in common. A course not linked to Moodle whose lectures are a
+# class's (`cps.classmarks`) has what is made for that class once the student says it is theirs: its topics by
+# week, its questions, summaries and flashcards. The files' own text and pictures stay with who has them on
+# Moodle: neither the pages nor Spark show them to anybody else.
+# --------------------------------------------------------------------------- #
+
+ANYBODYS_CALENDARS = ("google", "iphone", "outlook")  # (`timetable_way`) an address that is no university's
+
+
+def _timetable_places(store: str | os.PathLike, subscription: Subscription) -> list[tuple[str, str]]:
+    """Where a plan's timetable is from, to tell its lectures by: the address it is read from, when it is a
+    university's, and the university of the student's profile."""
+    link = subscription.source_url or ""
+    out = []
+    if _host(link) and timetable_way(link) not in ANYBODYS_CALENDARS:
+        out.append((_classmarks.HOST, _host(link)))
+    if university := _university(store, subscription.token):
+        out.append((_classmarks.SAID, university))
+    return out
+
+
+@functools.lru_cache(maxsize=32)
+def _lectures_seen(ics_text: str, start: date, tz: str) -> dict[str, tuple[_classmarks.Lecture, ...]]:
+    out: dict[str, list[_classmarks.Lecture]] = {}
+    for course, e, _change in _classes_said(ics_text, start, tz):
+        out.setdefault(course_key(course), []).append(_classmarks.Lecture(e.start, e.title, e.room, e.uid))
+    return {key: tuple(of) for key, of in out.items()}
+
+
+def _class_marks(
+    store: str | os.PathLike, subscription: Subscription
+) -> dict[str, list[tuple[str, list[str]]]]:
+    """Every lecture of a plan's timetable by its course's key: its moment, and its digests."""
+    if subscription.plan is None or subscription.ics_text is None:
+        return {}
+    settings = PlanReport.from_dict(subscription.plan).settings
+    try:
+        lectures = _lectures_seen(subscription.ics_text, settings.start, settings.tz)
+    except ServiceError:  # a timetable that can no longer be read tells no class
+        return {}
+    places = _timetable_places(store, subscription)
+    return {
+        key: [(_classmarks.moment(x.start), _classmarks.marks(x, places)) for x in of]
+        for key, of in lectures.items()
+    }
+
+
+def mark_classes(store: str | os.PathLike, token: str) -> int:
+    """The lectures of a plan's courses linked to Moodle, kept as digests for their class to be known by, in
+    place of those kept before. How many courses have some."""
+    subscription = load_subscription(store, token)
+    if subscription is None:
+        return 0
+    linked = subscription.options.get("moodle_courses") or {}
+    out = courses_out(store)
+    every = _class_marks(store, subscription) if linked else {}
+    rows = set()
+    for course in topic_courses(subscription):
+        key = course_key(course)
+        klass = _class_of(subscription, course) if key in linked else None
+        if klass and klass not in out:
+            rows |= {(token, key, klass, mark, at) for at, marks in every.get(key, ()) for mark in marks}
+    with _store(store).connection() as db:
+        there = db.execute(
+            "SELECT token, course, class, mark, at FROM class_lectures WHERE token = ? AND mark != ''",
+            (token,),
+        ).fetchall()
+        if set(map(tuple, there)) != rows:
+            db.execute("DELETE FROM class_lectures WHERE token = ? AND mark != ''", (token,))
+            db.executemany(
+                "INSERT OR REPLACE INTO class_lectures (token, course, class, mark, at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                sorted(rows),
+            )
+    return len({key for _token, key, _class, _mark, _at in rows})
+
+
+def _classes_marked(store: str | os.PathLike, token: str) -> bool:
+    asked = "SELECT 1 FROM class_lectures WHERE token = ? AND mark != '' LIMIT 1"
+    with _store(store).connection() as db:
+        return db.execute(asked, (token,)).fetchone() is not None
+
+
+def _classes_by_lectures(store: str | os.PathLike, subscription: Subscription) -> dict[str, str]:
+    """The class of each course of a plan (its key) that has neither one nor a no to one, where its lectures
+    are those of one: of several, the one most classmates are in."""
+    options = subscription.options
+    passed = {
+        *(options.get("moodle_courses") or {}),
+        *(options.get("class_known") or {}),
+        *(options.get("class_off") or ()),
+    }
+    waiting = {key for c in topic_courses(subscription) if (key := course_key(c)) not in passed}
+    every = _class_marks(store, subscription) if waiting else {}
+    if not waiting & every.keys():
+        return {}
+    mine = {mark: (key, at) for key, of in every.items() for at, marks in of for mark in marks}
+    asked = list(mine)
+    out = courses_out(store)
+    classes: dict[str, Counter[str]] = {}
+    with _store(store).connection() as db:
+        rows = [
+            row
+            for i in range(0, len(asked), 500)
+            for row in db.execute(
+                "SELECT token, course, class, mark FROM class_lectures WHERE token != ? "
+                f"AND mark IN ({', '.join('?' * len(asked[i : i + 500]))})",
+                (subscription.token, *asked[i : i + 500]),
+            )
+        ]
+        met: dict[tuple[str, str, str, str], dict[str, set[str]]] = {}
+        whole: dict[str, dict[str, set[tuple[str, str]]]] = {}  # with each classmate, whatever the course
+        for token, theirs, klass, mark in rows:
+            key, at = mine[mark]
+            whole.setdefault(token, {}).setdefault(mark[0], set()).add((key, at))
+            if key in waiting and klass not in out:
+                met.setdefault((key, token, theirs, klass), {}).setdefault(mark[0], set()).add(at)
+        for (key, token, theirs, klass), sorts in met.items():
+            moments = db.execute(
+                "SELECT DISTINCT at FROM class_lectures WHERE token = ? AND course = ? AND mark != ''",
+                (token, theirs),
+            )
+            could = _classmarks.common([at for at, _marks in every[key]], [at for (at,) in moments])
+            alike = _classmarks.named_alike({s: len(of) for s, of in whole[token].items()})
+            if _classmarks.same({s: len(of) for s, of in sorts.items()}, could, alike):
+                classes.setdefault(key, Counter())[klass] += 1
+    return {key: max(of, key=lambda k: (of[k], k)) for key, of in classes.items()}
+
+
+def _class_shelves(store: str | os.PathLike, classes: Collection[str]) -> dict[str, tuple[str, str]]:
+    """Whose files what is made for each of these classes is made from, a plan's token and its key for the
+    course: of the classmates who have it on Moodle here, the one it gave most files. A class nobody has any
+    more is not among them."""
+    asked = [c for c in dict.fromkeys(classes) if c]
+    if not asked:
+        return {}
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT l.class, l.token, l.course, count(DISTINCT t.whole) AS files FROM "
+            "(SELECT DISTINCT class, token, course FROM class_lectures "
+            f"WHERE class IN ({', '.join('?' * len(asked))}) AND mark != '') l "
+            "JOIN course_texts t ON t.token = l.token AND t.course = l.course AND t.whole != '' "
+            "AND t.item NOT LIKE ? GROUP BY l.class, l.token, l.course ORDER BY files, l.token DESC",
+            (*asked, DOCUMENT_ITEM + "%"),
+        ).fetchall()
+    return {klass: (token, key) for klass, token, key, _files in rows}  # the last, with most, stays
+
+
+def _class_reader(store: str | os.PathLike, klass: str) -> tuple[Subscription, str] | None:
+    """The plan and the course whose files what is made for a class is made from (`_class_shelves`)."""
+    token, key = _class_shelves(store, [klass]).get(klass, ("", ""))
+    plan = load_subscription(store, token) if token else None
+    name = next((c for c in topic_courses(plan) if course_key(c) == key), "") if plan else ""
+    return (plan, name) if plan is not None and name else None
+
+
+def _lent(
+    store: str | os.PathLike, subscription: Subscription, course: str = ""
+) -> dict[str, tuple[str, str]]:
+    """The courses of a plan (their keys), or `course` alone, whose class is known by its lectures, each with
+    whose files what is made for it is made from (`_class_shelves`)."""
+    linked = subscription.options.get("moodle_courses") or {}
+    known = {
+        key: str(of.get("class") or "")
+        for key, of in (subscription.options.get("class_known") or {}).items()
+        if key not in linked and (not course or key == course)
+    }
+    shelves = _class_shelves(store, known.values()) if known else {}
+    return {key: shelves[klass] for key, klass in known.items() if klass in shelves}
+
+
+def _class_files(
+    store: str | os.PathLike, subscription: Subscription, course: str = ""
+) -> tuple[str, list[str]]:
+    """The files that what is made for a class is made from, to be read in place of `course_texts t`, and the
+    values to read them with: the student's own, then, of a course whose class is known by its lectures, those
+    a classmate's Moodle gave, under the student's key for it; never a document that classmate added. Only for
+    what is made of the files and for their names: what shows a file's words reads `course_texts` itself."""
+    row = "item, title, week, text, whole FROM course_texts WHERE token = ?"
+    own = f"SELECT 0 AS lent, rowid AS place, course, {row}" + (" AND course = ?" if course else "")
+    parts, values = [own], [subscription.token, *([course] if course else [])]
+    for key, (token, theirs) in _lent(store, subscription, course).items():
+        parts.append(f"SELECT 1, rowid, ?, {row} AND course = ? AND item NOT LIKE ?")
+        values += [key, token, theirs, DOCUMENT_ITEM + "%"]
+    return f"({' UNION ALL '.join(parts)}) t", values
+
+
+def _class_topics(plan: Subscription, course: str) -> list[dict]:
+    """The topics by week that a class's page on Moodle gave, as a classmate's plan has them; none of those
+    the classmate wrote, which are theirs to share (D81)."""
+    kept = (plan.options.get("topics") or {}).get(course_key(course)) or {}
+    return [dict(x) for x in kept.get("items") or ()] if kept.get("source") == "moodle" else []
+
+
+def classes_found(store: str | os.PathLike, subscription: Subscription) -> list[dict]:
+    """The courses whose class is here already, for a student to say it is theirs: each with its topics, its
+    lectures and those with questions, and its weeks with a summary or flashcards made."""
+    found = _classes_by_lectures(store, subscription)
+    out = []
+    for index, course in enumerate(topic_courses(subscription)):
+        reader = _class_reader(store, found[course_key(course)]) if course_key(course) in found else None
+        if reader is None:
+            continue
+        plan, theirs = reader
+        lectures = _game_lectures(store, plan, course_key(theirs))
+        topics = _class_topics(plan, theirs)
+        if topics or lectures:
+            out.append(
+                {
+                    "index": index,
+                    "course": course,
+                    "class": found[course_key(course)],
+                    "topics": len(topics),
+                    "first": [t["title"] for t in topics[:3]],
+                    "lectures": len(lectures),
+                    "ready": sum(any((x["made"] or {}).values()) for x in lectures),
+                }
+            )
+    return out
+
+
+def join_classes(
+    store: str | os.PathLike,
+    token: str,
+    picks: Collection[int] | None = None,
+    now: datetime | None = None,
+) -> int:
+    """The classes found (`classes_found`), all or those of `picks` (the courses' places), said to be the
+    student's: their topics by week where the plan has none, and what was made for them offered. How many."""
+    now = now or datetime.now(UTC)
+    subscription = load_subscription(store, token)
+    if subscription is None:
+        return 0
+    found = [x for x in classes_found(store, subscription) if picks is None or x["index"] in picks]
+    if not found:
+        return 0
+    at = now.astimezone(UTC).isoformat(timespec="seconds")
+    known = {course_key(x["course"]): {"class": x["class"], "at": at} for x in found}
+
+    def joined(current: Subscription) -> Subscription:
+        options = dict(current.options)
+        options["class_known"] = {**(options.get("class_known") or {}), **known}
+        return replace(current, options=options)
+
+    update_subscription(store, token, joined)
+    with _store(store).connection() as db:
+        db.executemany(
+            "INSERT OR REPLACE INTO class_lectures (token, course, class, mark, at) VALUES (?, ?, ?, '', ?)",
+            [(token, key, entry["class"], at) for key, entry in known.items()],
+        )
+    follow_classes(store, token, now)
+    log_event(store, token, "class known", str(len(known)))
+    return len(known)
+
+
+def follow_classes(store: str | os.PathLike, token: str, now: datetime | None = None) -> int:
+    """What a plan's classes known by their lectures have now: the topics by week, where the plan's are the
+    class's or it has none, and what was made since, offered with no call. How many weeks were offered."""
+    subscription = load_subscription(store, token)
+    known = (subscription.options.get("class_known") or {}) if subscription is not None else {}
+    if subscription is None or not known:
+        return 0
+    linked = subscription.options.get("moodle_courses") or {}
+    names = topic_courses(subscription)
+    kept = subscription.options.get("topics") or {}
+    fresh: dict[str, dict] = {}
+    for course in names:
+        key = course_key(course)
+        reader = _class_reader(store, known[key]["class"]) if key in known and key not in linked else None
+        mine = kept.get(key) or {}
+        if reader is None or (mine.get("items") and mine.get("source") != "class"):
+            continue
+        items = _class_topics(*reader)
+        if items and items != mine.get("items"):
+            fresh[key] = {"course": course, "items": items, "from": None, "facts": mine.get("facts") or {}}
+            fresh[key]["source"] = "class"
+    if fresh:
+
+        def taught(current: Subscription) -> Subscription:
+            topics = {**(current.options.get("topics") or {}), **fresh}
+            return replace(current, options={**current.options, "topics": topics})
+
+        with contextlib.suppress(Conflict):  # the student changing their plan meanwhile: at the next look
+            update_subscription(store, token, taught)
+    return sum(offers_of_class(store, token, i, now) for i, c in enumerate(names) if course_key(c) in known)
+
+
+def leave_class(store: str | os.PathLike, token: str, index: int) -> None:
+    """ "Not my class": what came from it goes, its topics and what was offered; the cards taken stay, as the
+    student's own. That course's class is not looked for again."""
+    subscription = load_subscription(store, token)
+    if subscription is None:
+        raise InvalidInput(_("Not found"))
+    key = course_key(_topic_course(subscription, index))
+    update_subscription(store, token, lambda current: _without_class(current, key, off=True))
+    with _store(store).connection() as db:
+        db.execute("DELETE FROM class_lectures WHERE token = ? AND course = ? AND mark = ''", (token, key))
+
+
+def _without_class(subscription: Subscription, key: str, *, off: bool = False) -> Subscription:
+    """A plan without what a class known by its lectures gave a course. `off`: the student said it is not
+    theirs."""
+    options = dict(subscription.options)
+    options["class_known"] = {k: v for k, v in (options.get("class_known") or {}).items() if k != key}
+    if key not in (options.get("moodle_courses") or {}):
+        options["auto_study"] = {k: v for k, v in (options.get("auto_study") or {}).items() if k != key}
+    topics = dict(options.get("topics") or {})
+    if (topics.get(key) or {}).get("source") == "class":
+        del topics[key]
+    options["topics"] = topics
+    if off:
+        options["class_off"] = sorted({*(options.get("class_off") or ()), key})
+    return replace(subscription, options=options)
+
+
+def class_known(store: str | os.PathLike, subscription: Subscription, course: str) -> dict | None:
+    """A course's class known by its lectures, for its page: whether a classmate has its files here still.
+    None for a course linked to Moodle, or whose class nobody named."""
+    key = course_key(course)
+    known = (subscription.options.get("class_known") or {}).get(key)
+    if not known or key in (subscription.options.get("moodle_courses") or {}):
+        return None
+    return {"there": bool(_class_shelves(store, [str(known.get("class") or "")]))}
+
+
 def _file_cards_key(system: str, materials: Mapping, only_topics: bool) -> str:
     """D248: what cards made from a course's files are kept under, for the classmates who make
     cards from the same files: the digest of the files' texts, of the instructions (which hold
@@ -24573,7 +24957,7 @@ def card_maker_view(
     chosen: Sequence[str] = (),
     feature: str = "cards",
     cap: float | None = None,
-    most: int = MATERIALS_MOST,
+    given: Mapping[str, Any] | None = None,
 ) -> dict:
     """The page that makes flashcards from notes (D84): the text (pasted, or a note's),
     and the cards read from it for the student to pick. By rules; by the model too
@@ -24583,12 +24967,12 @@ def card_maker_view(
     notes the student may read, one week's topics when `of_week` names it. The rules
     read the notes; the model reads all of it, and each of its cards comes with the
     week of the topic it belongs to. D247: `chosen` names the course's files and notes to
-    read, when the student picked some."""
+    read, when the student picked some; `given` is a week's materials already read (`_week_materials`)."""
     now = now or datetime.now(UTC)
     note = _note_source(store, subscription, note_id)
-    materials = (
-        course_materials(store, subscription, course, of_week or None, chosen, most) if from_course else None
-    )
+    materials: Mapping[str, Any] | None = given
+    if materials is None and from_course:
+        materials = course_materials(store, subscription, course, of_week or None, chosen)
     if materials is not None:
         text = materials["notes"]
     elif note is not None and text is None:
@@ -24621,7 +25005,7 @@ def card_maker_view(
             system, prompt = _ai.materials_prompt(
                 materials["text"],
                 CLASS_LANGUAGE,
-                course,
+                materials.get("named") or course,
                 [(t["id"], t["title"]) for t in topics],
                 only_topics=only,
             )
@@ -24951,13 +25335,9 @@ def _latest_taught_week(
 ) -> str:
     """The latest Monday, today's week's included, that a course's files read from Moodle are on."""
     today = now.astimezone(_zone(subscription.options["tz"])).date()
-    weeks = set()
-    for f in course_texts(store, subscription, course):
-        if not f["text"].strip() or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(f["week"] or "")):
-            continue  # a file of the whole course, or of exam practice, is no week's
-        if date.fromisoformat(f["week"]) <= today:
-            weeks.add(f["week"])
-    return max(weeks) if weeks else ""
+    # A file of the whole course, or of exam practice, is no week's.
+    weeks = (w for w in _week_marks(store, subscription, course) if date.fromisoformat(w) <= today)
+    return max(weeks, default="")
 
 
 def make_week(
@@ -25009,7 +25389,7 @@ def make_week(
     summary_key = str(before.get("summary") or "")
     writer = (summary_model or _ai.class_from_env()) if consents else None  # D270: the strongest
     summarised = False
-    system, prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, course, label)  # D293
+    system, prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, materials["named"], label)  # D293
     key = _summary_key(system, sign)
     if _kept_summary(where, key) is not None:
         if summary_key != key:
@@ -25046,11 +25426,10 @@ def make_week(
             from_course=True,
             of_week=week,
             use_ai=True,
-            chosen=materials["picked"],
             now=now,
             provider=cards_model or _ai.class_from_env(),  # D270: made once a class, by the strongest
             feature="auto-cards",
-            most=AUTO_TEXT_MOST,
+            given=materials,
         )
         written = [c for c in view["candidates"] if c["kind"] == "ai"]
         got = bool(view["ai_used"] or view["ai_shared"])
@@ -25084,7 +25463,7 @@ def make_week(
         "summary": summary_key,
         "cards": int(before.get("cards") or 0) + added,
         "at": now.astimezone(UTC).isoformat(timespec="seconds"),
-        "mark": _week_marks(where, token, course).get(week, ""),
+        "mark": _week_marks(store, subscription, course).get(week, ""),
     }
     _keep_week(store, token, course, week, entry)
     log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
@@ -25094,20 +25473,37 @@ def make_week(
 
 
 def _week_materials(store: str | os.PathLike, subscription: Subscription, course: str, week: str) -> dict:
-    """A week's files alone, as its summary and cards are made from them."""
-    every = course_materials(store, subscription, course, week)
-    files = [x["key"] for x in every["sources"] if x.get("moodle")]
-    return course_materials(store, subscription, course, week, files, AUTO_TEXT_MOST) if files else every
+    """A week's files alone, as its summary and cards are made from them, and the course as the plan they are
+    of calls it (`named`): the student's own, or, of a class known by its lectures (D392), those a classmate's
+    Moodle gave, with the topics it gave, so that what the class had made of them is found again."""
+    plan, named = subscription, course
+    key = course_key(course)
+    klass = str(((subscription.options.get("class_known") or {}).get(key) or {}).get("class") or "")
+    reader = _class_reader(store, klass) if key in _lent(store, subscription, key) else None
+    if reader is not None:
+        plan, named = reader
+        topics = {course_key(named): {"items": _class_topics(plan, named)}}
+        plan = replace(plan, options={**plan.options, "topics": topics})
+    every = course_materials(store, plan, named, week)
+    files = [x for x in every["sources"] if x.get("moodle")]
+    if reader is not None and not files:  # nor what that classmate noted of the course
+        return {**every, "sources": [], "text": "", "notes": "", "files_sign": "", "named": named}
+    if files:
+        every = course_materials(store, plan, named, week, [x["key"] for x in files], AUTO_TEXT_MOST)
+    if reader is not None:
+        every["sources"] = [x for x in every["sources"] if x.get("moodle")]
+    return {**every, "named": named}
 
 
-def _week_marks(where: Store, token: str, course: str) -> dict[str, str]:
+def _week_marks(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, str]:
     """The weeks of a course with files that were read, by their Monday, each with a mark that changes with
     the files, without reading them."""
-    with where.connection() as db:
+    files, values = _class_files(store, subscription, course_key(course))
+    with _store(store).connection() as db:
         rows = db.execute(
-            "SELECT week, whole, title, length(text) FROM course_texts WHERE token = ? AND course = ? "
-            "AND length(text) > 0 ORDER BY whole, title",
-            (token, course_key(course)),
+            f"SELECT t.week, t.whole, t.title, length(t.text) FROM {files} "
+            "WHERE length(t.text) > 0 ORDER BY t.whole, t.title",
+            values,
         ).fetchall()
     of: dict[str, list[str]] = {}
     for week, whole, title, long in rows:
@@ -25146,7 +25542,7 @@ def offer_week(
     if not sign or before.get("sign") == sign:
         return False
     label = f"week of {week}"
-    system, _prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, course, label)
+    system, _prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, materials["named"], label)
     key = _summary_key(system, sign)
     summary = key if _kept_summary(where, key) is not None else ""
     have = {" ".join(c.front.casefold().split()) for c in flashcards.of(where, token, course)}
@@ -25162,7 +25558,7 @@ def offer_week(
         "cards": int(before.get("cards") or 0),
         "offered": waiting,
         "at": now.astimezone(UTC).isoformat(timespec="seconds"),
-        "mark": _week_marks(where, token, course).get(week, ""),
+        "mark": _week_marks(store, subscription, course).get(week, ""),
     }
     if all(entry[k] == before.get(k) for k in ("sign", "summary", "cards", "offered", "mark")):
         return False
@@ -25173,13 +25569,18 @@ def offer_week(
 def offer_class(
     store: str | os.PathLike, token: str, course: str, week: str, now: datetime | None = None
 ) -> int:
-    """D369: a week just made, offered to every other student whose course has one of its files; how many."""
-    where = _store(store)
-    with where.connection() as db:
+    """D369: a week just made, offered to every other student whose course has one of its files, or is known
+    to be of the class by its lectures (D392); how many."""
+    maker = load_subscription(store, token)
+    if maker is None:
+        return 0
+    files, values = _class_files(store, maker, course_key(course))
+    with _store(store).connection() as db:
         others = db.execute(
-            "SELECT DISTINCT o.token, o.course FROM course_texts t JOIN course_texts o ON o.whole = t.whole "
-            "WHERE t.token = ? AND t.course = ? AND t.week = ? AND t.whole != '' AND o.token != t.token",
-            (token, course_key(course), week),
+            f"SELECT DISTINCT o.token, o.course FROM {files} JOIN course_texts o ON o.whole = t.whole "
+            "WHERE t.week = ? AND t.whole != '' AND o.token != ? "
+            "UNION SELECT token, course FROM class_lectures WHERE class = ? AND mark = '' AND token != ?",
+            (*values, week, token, _class_of(maker, course) or "-", token),
         ).fetchall()
     told = 0
     for other, key in others:
@@ -25193,10 +25594,10 @@ def offer_class(
 def offers_of_class(store: str | os.PathLike, token: str, index: int, now: datetime | None = None) -> int:
     """D369: once a student's files are read, every week of the course the class had made before them."""
     subscription = load_subscription(store, token)
-    names = topic_courses(subscription) if subscription else []
-    if not 0 <= index < len(names):
+    names = topic_courses(subscription) if subscription is not None else []
+    if subscription is None or not 0 <= index < len(names):
         return 0
-    weeks = _week_marks(_store(store), token, names[index])
+    weeks = _week_marks(store, subscription, names[index])
     return sum(offer_week(store, token, names[index], week, now) for week in sorted(weeks))
 
 
@@ -25207,7 +25608,7 @@ def weeks_to_make(store: str | os.PathLike, subscription: Subscription, course: 
     kept = (subscription.options.get("auto_study") or {}).get(course_key(course)) or {}
     able = _ai.class_from_env() is not None
     out: dict[str, dict] = {}
-    for week, mark in _week_marks(_store(store), subscription.token, course).items():
+    for week, mark in _week_marks(store, subscription, course).items():
         entry = kept.get(week) or {}
         changed = bool(entry.get("mark")) and entry["mark"] != mark
         if entry.get("offered") and not changed:
@@ -25231,8 +25632,9 @@ def _class_cards(
     counts them as given once more."""
     topics = materials["topics"]
     only = bool(week and topics)
+    listed = [(t["id"], t["title"]) for t in topics]
     system, _prompt = _ai.materials_prompt(
-        materials["text"], CLASS_LANGUAGE, course, [(t["id"], t["title"]) for t in topics], only_topics=only
+        materials["text"], CLASS_LANGUAGE, materials["named"], listed, only_topics=only
     )
     key = _file_cards_key(system, materials, only)
     made = flashcards.made_from_files(where, key) if key else None
@@ -35120,6 +35522,9 @@ def moodle_round(
         subscription = load_subscription(store, token)
         if subscription is not None:
             tidy_figures(store, subscription)  # D308
+            follow_classes(store, token, now)  # D392: who has no Moodle here, and a class that has
+            if not _classes_marked(store, token):
+                mark_classes(store, token)
         if subscription is None or not moodle_key_view(subscription)["linked"]:
             continue
         listed = (subscription.options.get("moodle_list") or {}).get("at")
@@ -35132,6 +35537,7 @@ def moodle_round(
                     )
                     or subscription
                 )
+            mark_classes(store, token)  # D392: its timetable, and its courses there, may have changed
         plans = subscription.options.get("study_plans") or {}
         linked = subscription.options.get("moodle_courses") or {}
         reading = _readings(store, token)
@@ -35710,7 +36116,7 @@ def read_moodle_course(
         },
     }
     before = (options.get("topics") or {}).get(key) or {}
-    if plan and (not before.get("items") or before.get("source") == "moodle"):
+    if plan and (not before.get("items") or before.get("source") in ("moodle", "class")):
         topics = [
             _syllabus.Topic(t["title"], week=w["number"])
             for w in plan
@@ -35824,6 +36230,7 @@ def plan_moodle_course(
     )
     key = course_key(_topic_course(subscription, index))
     _merge_moodle_read(store, token, read)
+    mark_classes(store, token)  # D392: who has the same lectures is of its class
     if summary.get("unchanged"):
         return summary
     at = now.astimezone(UTC).isoformat(timespec="seconds")
@@ -36087,7 +36494,19 @@ def keep_course_out(store: str | os.PathLike, address: str, now: datetime | None
                     raise
     _forget_moodle_rows(where, [(token, key) for token, key, _name in linked])
     with where.connection() as db:
-        for table in ("class_cards", "thread_votes"):
+        by_lectures = db.execute(
+            "SELECT token, course FROM class_lectures WHERE class = ? AND mark = ''", (klass,)
+        ).fetchall()
+    for token, key in by_lectures:  # D392: who had it with no Moodle here
+        for attempt in range(3):
+            try:
+                update_subscription(store, token, functools.partial(_without_class, key=key))
+                break
+            except Conflict:
+                if attempt == 2:
+                    raise
+    with where.connection() as db:
+        for table in ("class_lectures", "class_cards", "thread_votes"):
             db.execute(f"DELETE FROM {table} WHERE class = ?", (klass,))
         for table in _MADE_FOR_CLASS:
             db.execute(f"DELETE FROM {table} WHERE class = ?", (klass,))
@@ -36344,6 +36763,8 @@ def plan_hub(store: str | os.PathLike, subscription: Subscription, now: datetime
             "unit": course_week(subscription, c["index"], now, recalls) if kept else None,
             "error": (c["reading"] or {}).get("error"),
             "out": bool((c["reading"] or {}).get("out")),  # D359
+            # D392: not on Moodle here, but of a class that is, by its lectures
+            "known": not c["linked"] and _class_of(subscription, c["name"]) is not None,
         }
     moving = [c["reading"] for c in guide["courses"] if _moving(c["reading"])]
     return {
@@ -36351,7 +36772,8 @@ def plan_hub(store: str | os.PathLike, subscription: Subscription, now: datetime
         "site": guide["site"],
         "lists": guide["lists"],
         "to_plan": len(guide["to_plan"]),
-        "unlinked": sum(1 for c in guide["courses"] if not c["linked"]),
+        "known": sum(1 for c in courses.values() if c["known"]),
+        "unlinked": sum(1 for c in guide["courses"] if not c["linked"] and not courses[c["index"]]["known"]),
         "planned": len(guide["planned"]),
         "reading": bool(moving),
         "done": sum(r["done"] for r in moving),

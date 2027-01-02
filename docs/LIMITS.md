@@ -97,9 +97,13 @@ the same commit.
   free is still busy, because a university's export may mark its classes that way.
 - A week's summary and flashcards (D260, D369): made when a student asks, twelve weeks a day each at most; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
-  every classmate with the same files (D263); within the month's AI cap (D368). A classmate is one whose course has one of the same files: without Moodle or an uploaded file nothing
-  reaches them. Who asks a second time while the first is being made waits for it on that server alone: started again, it is asked again. From all of the week's files since D360, 60,000
+  every classmate with the same files (D263); within the month's AI cap (D368). A classmate is one whose course has one of the same files, or whose
+  timetable has the same lectures and who said yes (D392); without either nothing reaches them. Who asks a second time while the first is being made waits for it on that server alone: started again, it is asked again. From all of the week's files since D360, 60,000
   characters of them together. Tried with fake models only.
+- The class known by its lectures (D392): tried on made-up timetables only, as six systems write them, never on two real students'. It needs one classmate with Moodle here, three lectures or more, and a timetable
+  read from a link or a file. What a class is told by are shares chosen, not measured: one lecture in three by the event's name or the university's address, four in five when the place is only the
+  university two students typed. Two groups at one hour, with no room and no name of their own, look alike: the student is asked, and can say no later. A course linked before this release is known to its class
+  from the server's first look at Moodle after it. A new file on Moodle changes a classmate's topics within the hour.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
   uses stand-in models and the demo's Moodle, so its 10 calls and 1.868 $ (by Opus 5.5, D270, D360) are the pipeline's worst
@@ -113,7 +117,7 @@ the same commit.
   activities since D282, under the same choice: a badge once, when it is announced (one earned while the student
   does not open Today, You or a review waits for that page), at most three at once; the day's cards after ten
   answers or once none is left, so a short review left half done is not shown.
-- A class's deck (D276): only for a course linked to Moodle; a card's later changes reach the class when shared
+- A class's deck (D276): only for a course linked to Moodle, or of a class that is, by its lectures (D392); a card's later changes reach the class when shared
   again; the copies a classmate has stay theirs when it is taken out. Three flags hide a card, whoever they are.
 - Moodle's subsections (AUDIT 197): read from the web service's `component` and `itemid`, else by name; tried on
   made-up courses of Moodle 4.5's shape only.

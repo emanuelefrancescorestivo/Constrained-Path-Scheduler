@@ -171,6 +171,9 @@
   <div class="row-end"><button type="submit" name="go" value="0" class="btn btn-plain">{{ _("No, I followed them") }}</button><button type="submit" name="go" value="1" class="btn btn-primary">{{ skipped.button }}</button></div>
 </form>
 {% endif %}
+{# D392: the class of the timetable's lectures, with what it has, stands there too: it brings the topics, the cards
+   and the questions of whole courses, and three screens down nobody would have met it. #}
+{% if message == "classes" %}{% from "_class_found.html" import class_found with context %}{{ class_found(token, classes, "today") }}{% endif %}
 
 {# D400: a greeting from the app is for everyone and for a few days: under the next step too, as far down as
    the messages are nobody would see it in time (AUDIT 343). #}
@@ -297,6 +300,7 @@
   <div class="row-end"><button type="submit" name="yes" value="0" class="btn btn-plain">{{ _("No thanks") }}</button><button type="submit" name="yes" value="1" class="btn btn-primary">{{ _("Yes, count") }}</button></div>
 </form>
 {% elif message == "skipped" %}{# under the next step (D344) #}
+{% elif message == "classes" %}{# under the next step (D392) #}
 {% elif message == "yours" %}
 {# How the student studies, one a day, and what the answer changed (D382) #}
 {% from "_yours.html" import yours_card with context %}{{ yours_card(token, yours, "today") }}

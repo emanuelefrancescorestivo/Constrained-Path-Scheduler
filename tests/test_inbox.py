@@ -293,6 +293,7 @@ TABLES = {
     "server_keys": None,  # the server's own key
     "errors": None,  # names no plan
     "moodle_reading": None,  # D211: how far a course's files are read, gone once read
+    "class_lectures": None,  # D392: digests of lectures that the copy has as they are, in the timetable
     "premium_codes": None,  # the owner's codes, as digests; a plan's premium is in its document (D176)
 }
 

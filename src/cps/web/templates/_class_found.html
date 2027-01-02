@@ -1,0 +1,16 @@
+{# D392: the class of courses whose lectures are a class's, to say yes to in one tap: in the first run, on Today,
+   on Courses and on the course's page (`back`). A course unticked is said not to be theirs. #}
+{% macro class_found(token, found, back) %}
+<form method="post" action="/p/{{ token }}/classes" class="card class-found{% if back == "today" %} w-wide{% endif %}">
+  <input type="hidden" name="back" value="{{ back }}">
+  {% if back != "start" %}<b>{{ _("Your class is already here") }}</b>{% endif %}
+  <p class="muted">{{ _("Your timetable has the same lectures. Take what the class has, topics, flashcards and questions, with no Moodle to connect.") }}</p>
+  <ul class="class-found-list">
+    {% for c in found %}
+    <li><label><input type="checkbox" name="course" value="{{ c.index }}" checked><span class="grow"><b>{{ c.course }}</b><small>{% if c.topics %}{{ _n("{n} topic", "{n} topics", c.topics) }}{% endif %}{% if c.topics and c.lectures %} · {% endif %}{% if c.lectures %}{{ _n("{n} lecture to play on", "{n} lectures to play on", c.lectures) }}{% endif %}</small></span></label><input type="hidden" name="shown" value="{{ c.index }}"></li>
+    {% endfor %}
+  </ul>
+  <div class="row-end"><button type="submit" name="action" value="no" class="btn btn-plain">{{ _("Not my class") }}</button><button type="submit" name="action" value="yes" class="btn btn-primary">{{ _("Study with my class") }}</button></div>
+  <p class="hint">{{ _("Known by your timetable alone. Nobody is told, and the course's files stay on Moodle.") }}</p>
+</form>
+{% endmacro %}

@@ -153,6 +153,16 @@
   {% if r.elsewhere %}{% with e = r.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
 </section>
 
+{# D392: the class of the course's lectures: found, to say yes to; or known, with the way out. #}
+{% if found %}{% from "_class_found.html" import class_found with context %}{{ class_found(token, found, "course") }}{% endif %}
+{% if known %}
+<section class="card section class-known" id="class" aria-labelledby="class-title">
+  <h2 id="class-title">{{ lucide('users') }} {{ _("Your class, by your timetable") }}</h2>
+  <p class="hint">{% if known.there %}{{ _("Its topics, summaries, flashcards and questions are made from the course's files, which are on a classmate's Moodle. To open the files, or to ask Spark about them, connect your own below.") }}{% else %}{{ _("Nobody in your class has this course's files here any more. What you took stays yours.") }}{% endif %}</p>
+  <form method="post" action="/p/{{ token }}/classes"><input type="hidden" name="back" value="course"><input type="hidden" name="shown" value="{{ v.index }}"><button type="submit" name="action" value="no" class="btn btn-plain btn-sm">{{ _("Not my class") }}</button></form>
+</section>
+{% endif %}
+
 {# D163: the course on Moodle, one tap from here. Linked once by pasting its address;
    Moodle keeps its own sign-in, the app keeps the address only. #}
 {% set m = v.moodle %}{% set md = moodle_draft or {} %}

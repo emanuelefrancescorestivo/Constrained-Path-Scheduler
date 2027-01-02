@@ -57,6 +57,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from dataclasses import field as part
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from typing import Any, cast
 from zoneinfo import ZoneInfo
@@ -114,6 +115,11 @@ class BusyEvent:
     # An all-day event its calendar marks as free time (RFC 5545 TRANSP:TRANSPARENT: a
     # birthday, a public holiday): shown, not busy (AUDIT.md item 209).
     free: bool = False
+    # D392: its name in its calendar (UID), and its title and room as written there, to tell the class it is
+    # of. Not part of what makes two events the same: a lecture saved twice has two names.
+    uid: str = part(default="", compare=False, repr=False)
+    title: str = part(default="", compare=False, repr=False)
+    room: str = part(default="", compare=False, repr=False)
 
     @property
     def duration(self) -> timedelta:
@@ -250,6 +256,7 @@ def _expanded(
             summary = (cut and summary[cut.end() :].strip()) or summary
         # Only for whole days: a class a university export marks as free is still a class.
         free = was_date and str(component.get("TRANSP", "")).strip().upper() == "TRANSPARENT"
+        uid, title, room = (str(component.get(k, "")) for k in ("UID", "SUMMARY", "LOCATION"))
 
         excluded: set[datetime] = set()
         if "EXDATE" in component:
@@ -283,6 +290,9 @@ def _expanded(
                     end=min(finish, window_end),
                     summary=summary,
                     free=free,
+                    uid=uid,
+                    title=title,
+                    room=room,
                 )
             )
 

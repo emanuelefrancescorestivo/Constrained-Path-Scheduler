@@ -7002,6 +7002,18 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 .moodle-says.is-ok { color: var(--ok); }
 .moodle-says.is-todo { color: var(--accent-ink); }
 .run-moodle { margin: 0 0 12px; }
+/* D392: the class of a timetable's lectures, said yes to: a course a row, its switch at the end. */
+.class-found { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+.class-found > p { margin: 0; }
+.class-found-list { list-style: none; margin: 6px 0; padding: 0; }
+.class-found-list label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; margin: 0; padding: 6px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.class-found-list li:last-child label { border-bottom: 1px solid var(--line); }
+.class-found-list label input { order: 2; flex: none; }
+.class-found-list small { display: block; color: var(--muted); font-weight: 400; }
+.class-found .row-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.class-known h2 { display: flex; align-items: center; gap: 8px; }
+.class-known h2 svg { width: 22px; height: 22px; flex: none; stroke-width: var(--pen-lg); }
+.class-known .btn { margin-left: -12px; } /* its word under the text's */
 .run-moodle .moodle-key-form { margin: 0; }
 .run-moodle .moodle-key-steps li { margin: 0 0 6px; }
 
