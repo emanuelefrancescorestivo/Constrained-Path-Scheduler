@@ -8789,7 +8789,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.post("/p/{token}/promise/later")
     def promise_later(token: str, request: Request) -> Response:
         """D419: "Not now" to the first promise."""
-        if service.update_subscription(store, token, service.promise_put_off) is None:
+        now = config.clock()
+        if service.update_subscription(store, token, lambda s: service.promise_put_off(s, now)) is None:
             return missing(request)
         return RedirectResponse(f"/p/{token}", 303)
 

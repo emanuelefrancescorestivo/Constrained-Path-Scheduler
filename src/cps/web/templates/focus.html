@@ -35,6 +35,8 @@
 </section>
 {% if dropped %}<form method="post" action="/p/{{ token }}/log/undrop" class="notice notice-ok dropped" role="status"><p>{{ _("Session discarded.") }}</p><button type="submit" class="btn btn-sm">{{ _("Undo") }}</button></form>{% endif %}
 <form method="post" action="/p/{{ token }}/focus/start" class="card focus-start" id="focus-form" data-tour="focus-start">
+  {# What Enter in a field presses is a form's first button: this one, which starts it alone (D418). #}
+  <button class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
   {% if sg %}<input type="hidden" name="sid" value="{{ sg.id }}">
   <p class="kicker">{{ _("From your plan") }} · {{ sg.when }}</p>{% endif %}
   {% if place %}<input type="hidden" name="place" value="{{ place.id }}">{% endif %}

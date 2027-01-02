@@ -152,25 +152,32 @@ def test_what_setting_up_no_longer_asks_comes_one_question_a_day(web, clock):
     shown = web.post(f"/p/{token}/fit", data={"key": "moodle", "go": "1"}, follow_redirects=False)
     assert shown.headers["location"] == f"/p/{token}/guide/moodle"
     clock.now = MORNING + timedelta(days=2)
+    # D419: the third day's question is the first promise; put off, the next one waits for tomorrow.
+    today = unescape(web.get(f"/p/{token}").text)
+    assert today.count("promise-card") == 1 and "fit-ask" not in today
+    web.post(f"/p/{token}/promise/later")
+    today = unescape(web.get(f"/p/{token}").text)
+    assert "promise-card" not in today and "fit-ask" not in today
+    clock.now = MORNING + timedelta(days=3)
     today = unescape(web.get(f"/p/{token}").text)
     assert today.count("fit-ask") == 1 and "Make the plan fit your week" in today
     later = web.post(f"/p/{token}/fit", data={"key": "week", "go": "0"}, follow_redirects=False)
     assert later.headers["location"] == f"/p/{token}"
     assert "fit-ask" not in web.get(f"/p/{token}").text  # one a day
-    clock.now = MORNING + timedelta(days=3)
-    # D194: the tests the timetable does not show, asked once there are exams.
-    assert "Tests your timetable doesn't show" in unescape(web.get(f"/p/{token}").text)
+    clock.now = MORNING + timedelta(days=4)
+    # D194: the tests the timetable does not show, asked once there are exams. That day Today asks how a
+    # self-test went first (one message a day): the question waits.
+    assert service.fit_question(service.load_subscription(web.root, token), clock.now)["key"] == "tests"
     taken = web.post(f"/p/{token}/fit", data={"key": "tests", "go": "1"}, follow_redirects=False)
     assert taken.headers["location"] == f"/p/{token}/tests"
-    clock.now = MORNING + timedelta(days=4)
-    # That day Today asks how a self-test went first (one message a day): the question waits.
+    clock.now = MORNING + timedelta(days=5)
     assert service.fit_question(service.load_subscription(web.root, token), clock.now)["key"] == "deadlines"
     taken = web.post(f"/p/{token}/fit", data={"key": "deadlines", "go": "1"}, follow_redirects=False)
     assert taken.headers["location"] == f"/p/{token}/settings/exams#deadlines"
-    clock.now = MORNING + timedelta(days=5)
+    clock.now = MORNING + timedelta(days=6)
     assert service.fit_question(service.load_subscription(web.root, token), clock.now)["key"] == "calendar"
     web.post(f"/p/{token}/fit", data={"key": "calendar", "go": "1"})
-    clock.now = MORNING + timedelta(days=6)
+    clock.now = MORNING + timedelta(days=7)
     assert "fit-ask" not in web.get(f"/p/{token}").text  # all settled
     assert web.post(f"/p/{token}/fit", data={"key": "weather", "go": "1"}).status_code == 400
     kinds = [e["detail"] for e in service.events(web.root, token) if e["kind"] == "fit"]

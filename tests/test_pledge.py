@@ -218,7 +218,10 @@ def test_the_first_promise_waits_for_the_third_day_and_is_asked_once(tmp_path):
     assert asked[2]["sessions"] == service.pledge_view(sub, days[2])["sessions"] > 0 and asked[5]
     # Signed, or put off, it does not come again; a plan whose first run asked it, or with none, never has it.
     assert service.promise_ask(service.sign_pledge(sub, "now", days[2]), days[2]) is None
-    assert service.promise_ask(service.promise_put_off(sub), days[2]) is None
+    assert service.promise_ask(service.promise_put_off(sub, days[2]), days[5]) is None
+    # Nor on a day that has had its question already.
+    answered = service.answer_fit(sub, "week", False, days[2])
+    assert service.promise_ask(answered, days[2]) is None and service.promise_ask(answered, days[5])
     assert service.promise_ask(_plan(), days[2]) is None
     before = {**sub.options["first_run"]}
     before.pop("promise")

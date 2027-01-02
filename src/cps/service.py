@@ -6288,7 +6288,7 @@ PROMISE_AFTER_DAYS = 2  # D419: asked from the third day, the day the plan was m
 def promise_ask(subscription: Subscription, now: datetime | None = None) -> dict | None:
     """The first promise (D227), on Today from the third day (D419): before, it was the last step of setting
     up, asked of who had not tried the plan. Once, for who was not asked then and has signed none; None
-    while the plan has nothing to promise."""
+    while the plan has nothing to promise, and on a day that had its question (`fit_question`)."""
     state = subscription.options.get("first_run")
     waiting = isinstance(state, dict) and state.get("promise") == "later"
     if not waiting or subscription.options.get("pledge"):
@@ -6296,18 +6296,24 @@ def promise_ask(subscription: Subscription, now: datetime | None = None) -> dict
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     made = datetime.fromisoformat(subscription.created).astimezone(zone).date()
-    if (now.astimezone(zone).date() - made).days < PROMISE_AFTER_DAYS:
+    today = now.astimezone(zone).date()
+    if (today - made).days < PROMISE_AFTER_DAYS:
+        return None
+    if (subscription.options.get("fit") or {}).get("on") == today.isoformat():
         return None
     return pledge_view(subscription, now)
 
 
-def promise_put_off(subscription: Subscription) -> Subscription:
-    """ "Not now" to the first promise (D419): it is not asked again."""
+def promise_put_off(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """ "Not now" to the first promise (D419): it is not asked again, and it was that day's question: the next
+    one that makes the plan fit waits for tomorrow."""
     state = subscription.options.get("first_run")
     if not isinstance(state, dict) or "promise" not in state:
         return subscription
     state = {k: v for k, v in state.items() if k != "promise"}
-    return replace(subscription, options={**subscription.options, "first_run": state})
+    today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
+    fit = {**(subscription.options.get("fit") or {}), "on": today.isoformat()}
+    return replace(subscription, options={**subscription.options, "first_run": state, "fit": fit})
 
 
 def pledge_result(
