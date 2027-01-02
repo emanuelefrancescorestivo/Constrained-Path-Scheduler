@@ -46,7 +46,7 @@ UNITS = {
 
 def test_every_tip_has_a_cover_in_the_themes_classes():
     keys = {t.key for t in tips.TIPS}
-    assert set(covers.COVERS) == keys and len(keys) == 26
+    assert set(covers.COVERS) == keys and len(keys) == 27
     for key in keys:
         svg = str(covers.cover(key))
         root = ET.fromstring(svg)

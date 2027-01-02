@@ -26588,6 +26588,7 @@ TIP_DOORS: dict[str, tuple[str, str]] = {
     "self-test": ("Make your first cards", "/cards/make"),
     "spacing": ("See your sessions", "/week"),
     "class-quizzes": ("Mark a quiz in your calendar", "/week"),
+    "exam-first": ("Try a mock exam", "/play/exam"),
     "interleave": ("See how to mix them", "/methods/interleave"),
     "pretest": ("Turn on the warm-up", "/settings/week#your-week"),
     "attend": ("See your next classes", "/week"),
@@ -26642,6 +26643,10 @@ def _tip_doors(
         if nearest:
             at = f"/courses/{courses.index(nearest[1])}"
             doors["spacing"] = (_("See when {course} comes back", course=nearest[1]), at)
+            doors["exam-first"] = (
+                _("A mock exam of {course}", course=nearest[1]),
+                f"/play/exam?course={quote(nearest[1])}",
+            )
     if topic == "studying" and subscription.options.get("warm_up"):
         doors["pretest"] = (_("Try first, then study"), "/methods/try-first")
     if topic == "habits" and plan is not None:
@@ -26715,6 +26720,7 @@ TIP_MOODS = {
     "self-test": "think",
     "spacing": "think",
     "class-quizzes": "think",
+    "exam-first": "cheer",
     "interleave": "think",
     "pretest": "think",
     "attend": "wave",
@@ -26854,9 +26860,9 @@ def _tip_moments(subscription: Subscription, local: datetime) -> tuple[list, lis
     exams += [(at(e.start), test_label("partial", e.summary)) for e in plan.events if e.source == "partial"]
     soon = sorted(x for x in exams if local < x[0] < local + timedelta(days=4))
     if soon:
-        urgent.append(
-            ("sleep-regular", _("Exam soon: {name}, {when}.", name=soon[0][1], when=_when(soon[0][0], local)))
-        )
+        # While there is a day for it, the exam tried at home; the day before, the night's sleep.
+        key = "exam-first" if (soon[0][0].date() - today).days > 1 else "sleep-regular"
+        urgent.append((key, _("Exam soon: {name}, {when}.", name=soon[0][1], when=_when(soon[0][0], local))))
     tests = sorted(
         (at(e.start), test_label(e.source, e.summary))
         for e in plan.events

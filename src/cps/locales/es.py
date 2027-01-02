@@ -7513,4 +7513,12 @@ MESSAGES: dict[str, str] = {
     "Posters for your stories": "Carteles para tus historias",
     "Your session in the place you studied in, your days in a row as a flame of stars, your day as a receipt. One tap and your phone shares it.": "Tu sesión en el lugar donde estudiaste, tus días seguidos como una llama de estrellas, tu día como un recibo. Un toque y tu teléfono lo comparte.",
     "See yours": "Mira los tuyos",
+    "Take the exam before the exam.": "Haz el examen antes del examen.",
+    "Across 24 studies with 3,374 people, practice tests lowered test anxiety by a medium amount. And in a meta-analysis of 10 studies, what people had practised recalling held up better under stress than what they had only reread.": "En 24 estudios con 3.374 personas, ponerse a prueba redujo en una medida media la ansiedad ante los exámenes. Y en un metaanálisis de 10 estudios, lo que se había practicado recordar aguantaba el estrés mejor que lo que solo se había releído.",
+    "Easy practice tests calmed more than hard ones, and taking one can itself be more stressful than rereading. The studies on stress did not all agree.": "Las pruebas fáciles calmaban más que las difíciles, y hacer una puede poner más nervioso que releer. Los estudios sobre el estrés no coincidían todos.",
+    "A mock exam is made from your lectures, with the questions, the time and the corrections.": "Un simulacro de examen se hace con tus clases, con las preguntas, el tiempo y la corrección.",
+    "Rereading, and worrying": "Releer, y preocuparse",
+    "Trying the exam at home": "Probar el examen en casa",
+    "In 24 studies, practice tests made exams less frightening.": "En 24 estudios, ponerse a prueba hizo que los exámenes dieran menos miedo.",
+    "A mock exam of {course}": "Un simulacro de {course}",
 }

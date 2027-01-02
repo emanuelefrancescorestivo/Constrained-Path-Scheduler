@@ -476,6 +476,10 @@ PAIRS: dict[str, tuple[str, str]] = {
         + _at(0, -4, 1, _listed(2))
         + _pencil(78, 92, -58, 66),
     ),
+    "exam-first": (
+        _shadow(60, 94, 44) + _knot(34, 20) + _book_open(18, 38, 84),
+        _shadow(48, 93, 36) + _sheet(12, 10, 72, 80, 8) + _at(-7, -4, 1, _listed(3)) + _clock(92, 64, 20),
+    ),
     "interleave": (_shapes("ooosss"), _shapes("osttos")),
     "pretest": (
         _shadow(60, 94, 34, 3) + _screen(16, 16, 88, 56) + _lines(28, 32, [44, 56, 36], gap=12, width=3.6),

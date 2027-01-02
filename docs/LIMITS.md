@@ -449,8 +449,8 @@ the same commit.
 - The posters for a story (D420): the share sheet and Instagram itself were not tried (headless Chromium has none), and no
   iPhone has drawn them yet. The receipt takes the device's typewriter face, and lists four courses. A flame holds 150
   stars: past as many days a star stands for more than one, and says so. The hardest recall quotes its question only when
-  it is short and holds no formula. A session spent in no place is shown under the stars. Checked in Chromium only, in
-  four languages, at phone size and 1280 px.
+  it is short and holds no formula. A session spent in no place is shown under the stars. Checked in Chromium, in four
+  languages, at phone size and 1280 px, and in WebKitGTK 2.52 in Italian.
 - Leagues, levels and ranks drawn as the sky (D403): the constellations are the stars' real places, flattened where
   they stand, not a map projection, and only the stars that make the count; a friend with as many points as the last
   who moves up stands over the line too, and the handle decides between them, as before. More than six in a league
@@ -729,7 +729,7 @@ the same commit.
 - Settings as a dashboard (D161): each card a summary of its part; whether the app is installed is not
   known to the server. Checked in Chromium only, at two laptop sizes and phone size, light and dark.
 - The tips' covers (D164, after D160's pictures, drawn again under D168) are a matter of taste, drawn by hand and checked against
-  each tip's advice, not with students; D168's at three times their size, light and dark; fourteen of 26 tips have a number under theirs, each checked against
+  each tip's advice, not with students; D168's at three times their size, light and dark; fifteen of 27 tips have a number under theirs, each checked against
   the tip's text. The limits fold one tap away. Checked in Chromium only, at phone size and two laptop sizes,
   light and dark, with the default accent and amber.
 - The new-task sheet's month and times (D159) were checked in Chromium only; Firefox and Safari were

@@ -7655,4 +7655,12 @@ MESSAGES: dict[str, str] = {
     "Posters for your stories": "Des affiches pour tes stories",
     "Your session in the place you studied in, your days in a row as a flame of stars, your day as a receipt. One tap and your phone shares it.": "Ta séance dans le lieu où tu as travaillé, tes jours d'affilée en flamme d'étoiles, ta journée en ticket. Un appui et ton téléphone la partage.",
     "See yours": "Voir les tiennes",
+    "Take the exam before the exam.": "Passe l'examen avant l'examen.",
+    "Across 24 studies with 3,374 people, practice tests lowered test anxiety by a medium amount. And in a meta-analysis of 10 studies, what people had practised recalling held up better under stress than what they had only reread.": "Dans 24 études avec 3 374 personnes, s'entraîner avec des tests a réduit l'anxiété des examens, dans une mesure moyenne. Et dans une méta-analyse de 10 études, ce qu'on s'était entraîné à retrouver résistait mieux au stress que ce qu'on avait seulement relu.",
+    "Easy practice tests calmed more than hard ones, and taking one can itself be more stressful than rereading. The studies on stress did not all agree.": "Les tests faciles calmaient plus que les difficiles, et en passer un peut stresser plus que relire. Les études sur le stress n'étaient pas toutes d'accord.",
+    "A mock exam is made from your lectures, with the questions, the time and the corrections.": "Un examen blanc se fait à partir de tes cours, avec les questions, le temps et la correction.",
+    "Rereading, and worrying": "Relire, et s'inquiéter",
+    "Trying the exam at home": "Essayer l'examen chez soi",
+    "In 24 studies, practice tests made exams less frightening.": "Dans 24 études, s'entraîner a rendu les examens moins effrayants.",
+    "A mock exam of {course}": "Un examen blanc de {course}",
 }

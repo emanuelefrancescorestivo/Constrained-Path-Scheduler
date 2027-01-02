@@ -189,9 +189,11 @@ def test_what_cannot_wait_comes_first(semester):
     # A catch-up is planned: nothing to say about going to class.
     caught_up = service.change_lecture(semester, *STATS, "self", now=MORNING)
     assert service.tip_of_the_day(caught_up, MORNING)["key"] != "attend"
+    # An exam: two days before, there is time to try it at home; the day before, a night's sleep.
     before_exam = datetime(2027, 1, 23, 9, 0, tzinfo=UTC)  # two days before Computer Programming 3
-    tip = service.tip_of_the_day(semester, before_exam)
-    assert tip["key"] == "sleep-regular" and tip["reason"].startswith("Exam soon: Computer Programming 3,")
+    for days, key in ((0, "exam-first"), (1, "sleep-regular")):
+        tip = service.tip_of_the_day(semester, before_exam + timedelta(days=days))
+        assert tip["key"] == key and tip["reason"].startswith("Exam soon: Computer Programming 3,")
 
 
 def test_a_skipped_session_yesterday_and_an_evening_session(semester):

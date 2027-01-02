@@ -318,6 +318,26 @@ def _class_quizzes() -> str:
     )
 
 
+def _exam_first() -> str:
+    """Take the exam before the exam: its paper done, its clock, and a clear sky."""
+    done = "".join(
+        _check(100, 46 + i * 18, 7) + _lines(114, 46 + i * 18, [w], width=3)
+        for i, w in enumerate((44, 34, 40))
+    )
+    return (
+        _blobs((92, 52, 42), (222, 48, 42))
+        + _shadow(126, 102, 48)
+        + _sheet(82, 12, 88, 86, 8)
+        + '<rect x="92" y="23" width="52" height="6" rx="3" class="a3"/>'
+        + done
+        + _shadow(216, 102, 26)
+        + _clock(216, 70, 27, 60, 0)
+        + _sun(246, 24, 8)
+        + _sparkle(62, 34, 6)
+        + _sparkle(184, 26, 4, "a3")
+    )
+
+
 def _interleave() -> str:
     """Mix different kinds of problems: shapes sorted by kind above, mixed below."""
 
@@ -785,6 +805,7 @@ COVERS: dict[str, str] = {
     "self-test": _self_test(),
     "spacing": _spacing(),
     "class-quizzes": _class_quizzes(),
+    "exam-first": _exam_first(),
     "interleave": _interleave(),
     "pretest": _pretest(),
     "attend": _attend(),
