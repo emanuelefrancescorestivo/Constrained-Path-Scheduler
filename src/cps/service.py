@@ -17744,6 +17744,7 @@ def focus_scene(subscription: Subscription) -> dict:
             {
                 "key": s.key,
                 "name": _(s.name),
+                "where": _(s.where),
                 "sound": s.sound,
                 "heard": own[s.key],
                 "moments": [_(what) for what in s.moments],
@@ -32142,17 +32143,9 @@ def records_view(
     }
 
 
-# The share cards (D221; D224 added the last session and the league).
-SHOW_KINDS = ("session", "streak", "rank", "week", "league")
-SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
-# D224: the last session's card in scenes drawn after the owner's board, and "photo", the student's
-# own picture behind its words, put together on the device: the picture is never sent.
-SHOW_STYLES = ("desk", "library", "night", "receipt", "numbers", "photo")
-
-
 def _last_session_card(store: str | os.PathLike, subscription: Subscription) -> dict | None:
-    """The diary's newest session (D224), as its share card says it: the course, how long, the
-    day, and what that day's self-tests of the course showed when it was saved (D218)."""
+    """The diary's newest session (D224), as its poster says it: the course, how long, the day, the place
+    it was spent in (D320), and what that day's self-tests of the course showed when it was saved (D218)."""
     posts = social.posts_of(_store(store), subscription.token, "session", limit=1)
     if not posts:
         return None
@@ -32164,12 +32157,13 @@ def _last_session_card(store: str | os.PathLike, subscription: Subscription) -> 
         "course": str(data.get("course") or ""),
         "minutes": minutes,
         "duration": duration_words(minutes) if minutes else "",
-        "day": format_date(date.fromisoformat(post.day), "day_short"),
-        "timed": bool(data.get("timed")),
+        "goal": int(data.get("goal") or 0),
+        "scene": str(data.get("scene") or ""),
+        "moments": data.get("moments"),  # None: written by hand, or before the places
+        "day": format_date(date.fromisoformat(post.day), "day"),
         "answered": int(learned["answered"]) if learned else 0,
         "recalled": int(learned["recalled"]) if learned else 0,
         "added": int(learned["added"]) if learned else 0,
-        "rank": learned["rank"] if learned else None,
         "post": post.id,  # D233: the session a shared link shows
     }
 
@@ -32201,47 +32195,50 @@ def share_text(card: Mapping, streak: int) -> str:
 # sent, never the student's name; anyone with the link can open it until it expires
 # (`SHARE_LINK_DAYS`) or the student takes it down; search engines are asked not to list it.
 SHARE_LINK_DAYS = social.SHARED_CARD_DAYS
-SHARE_LINK_STYLES = tuple(st for st in SHOW_STYLES if st != "photo")  # the photo stays on the device
-_SHARED_WORDS = ("course", "minutes", "duration", "day", "timed", "answered", "recalled", "added", "rank")
+_SHARED_WORDS = (
+    *("course", "minutes", "duration", "goal", "scene", "moments"),
+    *("day", "answered", "recalled", "added"),
+)
 
 
 def share_session_link(
-    store: str | os.PathLike, subscription: Subscription, style: str = "desk", now: datetime | None = None
+    store: str | os.PathLike, subscription: Subscription, scene: str = "", now: datetime | None = None
 ) -> str | None:
-    """The code of the link that shows the diary's newest session (D233), made or brought up to
-    date; None while there is no session to show."""
+    """The code of the link that shows the diary's newest session (D233), in the place chosen for its poster
+    (D420), made or brought up to date; None while there is no session to show."""
     now = now or datetime.now(UTC)
     card = _last_session_card(store, subscription)
     if card is None or not card["minutes"]:
         return None
     day = focus_day(store, subscription, now)
     data = {key: card[key] for key in _SHARED_WORDS}
-    data["style"] = style if style in SHARE_LINK_STYLES else "desk"
+    data["shown"] = scene if scene in _focusplaces.BY_KEY else ""
     data["streak"] = int(day["streak"]) if day else 0
     data["lang"] = language_of(subscription)
     return social.share_card(_store(store), subscription.token, str(card["post"]), data, now)
 
 
 def shared_session_view(store: str | os.PathLike, code: str, now: datetime | None = None) -> dict | None:
-    """A shared session's page as anyone with its link sees it (D233): the card's words and its
-    style, the message's words, and the day the link stops working. None for a link that does not
-    work (any more)."""
+    """A shared session's page as anyone with its link sees it (D233): its poster, the message's words, and
+    the day the link stops working. None for a link that does not work (any more). A link made before the
+    posters says no place: it is shown under the stars."""
     found = social.shared_card(_store(store), code, now)
     if found is None:
         return None
     _token, data, expires = found
-    card = {key: data.get(key) for key in _SHARED_WORDS}
-    card["minutes"] = int(card["minutes"] or 0)
-    card["answered"] = int(card["answered"] or 0)
-    card["recalled"] = int(card["recalled"] or 0)
-    card["added"] = int(card["added"] or 0)
-    style = str(data.get("style") or "desk")
+    words = ("course", "duration", "scene", "day")
+    card: dict[str, Any] = {
+        key: str(data.get(key) or "") if key in words else int(data.get(key) or 0) for key in _SHARED_WORDS
+    }
+    card["moments"] = data.get("moments")
     streak = int(data.get("streak") or 0)
+    poster = _place_poster(card, streak)
+    shown = _focusplaces.BY_KEY.get(str(data.get("shown") or ""))
+    if shown:  # another place than its own, chosen for the picture: the words go with it
+        poster.update(scene=shown.key, where=_(shown.where))
     return {
         "code": code,
-        "card": card,
-        "style": style if style in SHARE_LINK_STYLES else "desk",
-        "streak": streak,
+        "poster": poster,
         "text": share_text(card, streak),
         "until": format_date(date.fromisoformat(expires[:10]), "day"),
     }
@@ -32276,54 +32273,6 @@ def share_links_view(
 def stop_share_links(store: str | os.PathLike, subscription: Subscription, code: str | None = None) -> int:
     """D233: one of the student's links taken down, or all of them; they stop working at once."""
     return social.stop_shared_cards(_store(store), subscription.token, code)
-
-
-def showoff_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
-    """What the share cards say (D221), each from what the app already counts: the streak
-    with this week's days, the memory rank (the student's, else their best course's), and
-    this week's sessions and memory days. A card with nothing to say yet is None."""
-    now = now or datetime.now(UTC)
-    day = focus_day(store, subscription, now)
-    ranks = memory_ranks(subscription, now)
-    best_course = None
-    if ranks:
-        ranked = [c for c in ranks["courses"] if c["rank"]]
-        if ranked:
-            best_course = max(ranked, key=lambda c: c["rank"]["step"])
-    me = social.get_profile(_store(store), subscription.token)
-    found = _last_session_card(store, subscription)
-    session = found if found and found["minutes"] else None
-    streak = day["streak"] if day else 0
-    week = None
-    if subscription.plan is not None:
-        learning = learning_view(store, subscription, now)
-        progress = progress_view(subscription, now)
-        week = {
-            "done": progress["week"]["done"] if progress.get("planned") else 0,
-            "planned": progress["week"]["planned"] if progress.get("planned") else 0,
-            "added": learning["added_week"] if learning else 0,
-        }
-    return {
-        "handle": me.handle if me else "",
-        "streak": {"count": day["streak"], "best": day["best"], "week": day["week"]}
-        if day and day["streak"]
-        else None,
-        "rank": (
-            {"rank": ranks["overall"], "of": _("your memory rank"), "ranked": ranks["ranked"]}
-            if ranks and ranks["overall"]
-            else {"rank": best_course["rank"], "of": best_course["course"], "ranked": best_course["ranked"]}
-            if best_course
-            else None
-        ),
-        "week": week if week and (week["done"] or week["added"]) else None,
-        "backgrounds": list(SHOW_BACKGROUNDS),
-        # D224: the diary's newest session, its message's words, and last week's league.
-        "session": session,
-        "text": share_text(session, streak) if session and session["minutes"] else "",
-        "league": league_week_view(store, subscription, now),
-        "streak_count": streak,
-        "styles": list(SHOW_STYLES),
-    }
 
 
 # -- D376: what was studied as a card to share, with the restraint of a run's map -------------------------
@@ -32530,22 +32479,6 @@ def _post_minutes(post: social.Post) -> int:
 # its hardest recall, the lowest chance the model gave of an answer that was recalled (its heaviest
 # set). Time timed with Focus is one figure among them, not the measure.
 
-RECAP_KINDS = ("receipt", "total", "hardest", "curve", "tiles", "split")
-RECAP_BACKGROUNDS = ("ink", "sky", "night", "ember", "clear")
-RECAP_FONTS = ("sans", "mono", "serif")
-RECAP_CURVE_LEAST = 3  # answers with a chance before the curve says something
-
-
-def _rounded_parts(values: Sequence[float]) -> list[int]:
-    """Whole numbers that add up to the rounded sum of `values`, each as close to its value as
-    that allows: largest remainders first (AUDIT 184)."""
-    total = round(sum(values))
-    parts = [math.floor(v) for v in values]
-    order = sorted(range(len(values)), key=lambda i: (-(values[i] - parts[i]), i))
-    for i in order[: max(0, total - sum(parts))]:
-        parts[i] += 1
-    return parts
-
 
 def _answers_between(
     store: str | os.PathLike, subscription: Subscription, first: datetime, last: datetime
@@ -32591,72 +32524,32 @@ def _answers_between(
 def day_recap(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
 ) -> dict:
-    """D252: a day's study as its recap cards say it: the flashcards answered and the plan's
-    self-tests, each with the chance the model gave of recalling it and the memory days it
-    added; the time timed with Focus; the hardest recall; the answers by course and the chance
-    at each answer in turn. The model's estimate, said on the cards; "recalled" is the student's
-    own answer."""
+    """D252: a day's study as its receipt says it (D420): the flashcards answered and the plan's self-tests,
+    by course, each in turn recalled or not; the memory days they added; the time timed with Focus, by course;
+    and the hardest recall, the lowest chance the model gave of an answer then recalled. The chance is the
+    model's estimate; "recalled" is the student's own answer."""
     now = now or datetime.now(UTC)
-    where = _store(store)
-    token = subscription.token
     zone = _zone(subscription.options["tz"])
     day = day or now.astimezone(zone).date()
     first = datetime.combine(day, time(0, 0), tzinfo=zone)
-    last = first + timedelta(days=1)
-    rows = _answers_between(store, subscription, first, last)
-    timed = [p for p in social.posts_of(where, token, "session", limit=50) if p.day == day.isoformat()]
-    minutes = sum(int(p.data.get("minutes") or 0) for p in timed)
+    rows = _answers_between(store, subscription, first, first + timedelta(days=1))
+    studied: Counter[str] = Counter()
+    for p in social.posts_of(_store(store), subscription.token, "session", limit=50):
+        if p.day == day.isoformat():
+            studied[str(p.data.get("course") or "") or _("Study")] += _post_minutes(p)
     draft = subscription.options.get("focus_draft") or {}
     started = str(draft.get("started") or "")
     if draft.get("timed") and not draft.get("post") and started[:10] == day.isoformat():  # not kept yet
-        minutes += int(draft.get("minutes") or 0)
-    by_course: dict[str, dict] = {}
-    for r in rows:
-        c = by_course.setdefault(r["course"] or _("Study"), {"answers": 0, "recalled": 0, "added": 0.0})
-        c["answers"] += 1
-        c["recalled"] += r["recalled"]
-        c["added"] += r["added"]
-    answers = len(rows)
-    recalled = sum(r["recalled"] for r in rows)
-    ordered = sorted(by_course.items(), key=lambda kv: (-kv[1]["answers"], kv[0].casefold()))
-    # AUDIT 184: each course's days and share rounded so that they add up to the day's (+3 and +3
-    # under a total of +5 was each rounded on its own).
-    days = _rounded_parts([c["added"] for _name, c in ordered])
-    shares = _rounded_parts([100 * c["answers"] / answers for _name, c in ordered]) if answers else []
-    courses = [
-        {
-            "course": name,
-            "answers": c["answers"],
-            "recalled": c["recalled"],
-            "added": days[i],
-            "share": shares[i] if answers else 0,
-        }
-        for i, (name, c) in enumerate(ordered)
-    ]
+        studied[str(draft.get("course") or "") or _("Study")] += int(draft.get("minutes") or 0)
+    minutes = studied.total()
+    answered = Counter(r["course"] or _("Study") for r in rows)
     hard = [r for r in rows if r["recalled"] and r["chance"] is not None]
     hardest = min(hard, key=lambda r: r["chance"]) if hard else None
-    titled = next(
-        (
-            str(p.data.get("aim") or p.data.get("title") or "")
-            for p in timed
-            if p.data.get("aim") or p.data.get("title")
-        ),
-        "",
-    )
-    title = (
-        titled
-        or (courses[0]["course"] if courses else "")
-        or (str(timed[0].data.get("course") or "") if timed else "")
-    )
-    me = social.get_profile(where, token)
-    focus = focus_day(store, subscription, now)
     return {
-        "title": title or _("Study day"),
         "day": format_date(day, "long"),
         "date": day.isoformat(),
-        "answers": answers,
-        "recalled": recalled,
-        "rate": round(100 * recalled / answers) if answers else 0,
+        "answers": len(rows),
+        "recalled": sum(r["recalled"] for r in rows),
         "added": round(sum(r["added"] for r in rows)),
         "minutes": minutes,
         "focus": duration_words(minutes) if minutes else "",
@@ -32667,27 +32560,288 @@ def day_recap(
         }
         if hardest and hardest["chance"] < 0.9
         else None,
-        "courses": courses,
-        "curve": [
-            {"chance": r["chance"], "recalled": r["recalled"]} for r in rows if r["chance"] is not None
-        ],
-        "marks": [r["recalled"] for r in rows],  # every answer in turn, the receipt's barcode
-        "streak": focus["streak"] if focus else 0,
-        "handle": me.handle if me else "",
-        "empty": not answers and not minutes,
+        "courses": sorted(answered.items(), key=lambda kv: (-kv[1], kv[0].casefold())),
+        "studied": [(name, n) for name, n in studied.most_common() if n],
+        "marks": [r["recalled"] for r in rows],  # every answer in turn, the receipt's code
+        "empty": not rows and not minutes,
     }
 
 
-def recap_ready(recap: Mapping, kind: str) -> bool:
-    """D252: whether a recap card has something to say."""
-    if recap["empty"]:
-        return False
+# -- D420: posters for a story --------------------------------------------------------------------------
+#
+# The owner (2 January 2027, with four of the older cards): "we must better these graphics to be share on
+# insta stories so make them look cool". Each poster is one fact drawn as a thing of its own: a session's
+# clock in the place it was spent in, the days in a row as a flame made of stars, the day as a till's
+# receipt, the week as seven moons, the memory's rank as a star on a plate, the hardest recall measured on
+# squared paper, the league as its body rising. The device draws them (`static/posters.js`); what they say
+# is here. One with nothing to say is not offered.
+
+POSTER_ROWS = 4  # the courses a receipt lists, the most answered first
+POSTER_STARS = 150  # the stars a flame holds before they touch: beyond, one for every few days
+POSTER_BACK = 28  # how many days back the receipt looks for a day studied, when today has nothing yet
+POSTER_HARD = 80  # percent: an answer likelier than this is no feat to show
+POSTER_QUESTION = 110  # the longest question a poster quotes, in characters; none with a formula in it
+POSTER_BAR = 5  # minutes to a bar of the receipt's code, on a day with no answers
+
+
+def _place_poster(card: Mapping, streak: int) -> dict:
+    """A session as a clock in the place it was spent in, the stars for one spent in none. Its ring is as
+    full as the length it set out to keep, and its points are the moments seen there (D320)."""
+    minutes, length = int(card["minutes"]), int(card["goal"]) or _focusplaces.OPEN
+    seen = card["moments"]
+    scene = _focusplaces.BY_KEY.get(str(card["scene"]))
+    facts = []
+    if card["answered"]:
+        facts.append(_("{k} of {n} recalled", k=card["recalled"], n=card["answered"]))
+    if streak > 1:
+        facts.append(_n("{n} day in a row", "{n} days in a row", streak))
+    if card["added"]:
+        facts.append(_n("+{n} memory day", "+{n} memory days", card["added"]))
     return {
-        "hardest": recap["hardest"] is not None,
-        "curve": len(recap["curve"]) >= RECAP_CURVE_LEAST,
-        "split": len(recap["courses"]) >= 2,
-        "total": recap["added"] > 0,
-    }.get(kind, True)
+        "kind": "place",
+        "scene": scene.key if scene else "stars",
+        "seen": _focusplaces.moments_seen(length, 60 * minutes) if seen is None else int(seen),
+        "share": min(1.0, minutes / length),
+        "big": str(minutes) if minutes < 60 else duration_words(minutes),
+        "unit": _n("minute", "minutes", minutes) if minutes < 60 else "",
+        "where": _(scene.where) if scene else _("of study"),
+        "title": card["course"] or _("Study"),
+        "day": card["day"],
+        "facts": facts[:2],
+    }
+
+
+def _streak_poster(
+    store: str | os.PathLike, subscription: Subscription, now: datetime, seed: str
+) -> dict | None:
+    """The days in a row as a flame of stars, one for each, from the day they began."""
+    if subscription.plan is None:
+        return None
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    sessions = _progress.merge_logged(progress_sessions(subscription), logged_sessions(store, subscription))
+    run = _streak_run(subscription, sessions, today)
+    if run.current < 2:
+        return None
+    since = format_date([d.day for d in run.days if d.state == "studied"][-run.current], "day")
+    each = math.ceil(run.current / POSTER_STARS)
+    return {
+        "kind": "streak",
+        "seed": f"{seed}-{run.current}",
+        "count": run.current,
+        "stars": math.ceil(run.current / each),
+        "says": _n("day in a row", "days in a row", run.current),
+        "legend": _("a star for each day studied, since {day}", day=since)
+        if each == 1
+        else _("a star for every {n} days studied, since {day}", n=each, day=since),
+    }
+
+
+def _receipt_poster(recap: Mapping) -> dict:
+    """The day as a till's receipt: its answers by course, its focus, what was recalled, and the memory days
+    they came to; on a day with no answers, its minutes. Its code is the day's own, a bar an answer."""
+    answered = _n("{n} answer", "{n} answers", recap["answers"]) if recap["answers"] else ""
+    rows = [[name, _n("{n} answer", "{n} answers", n)] for name, n in recap["courses"][:POSTER_ROWS]] or [
+        [name, duration_words(minutes)] for name, minutes in recap["studied"][:POSTER_ROWS]
+    ]
+    if answered and recap["focus"]:
+        rows.append([_("Focus"), recap["focus"]])
+    if answered:
+        rows.append([_("Recalled"), f"{recap['recalled']}/{recap['answers']}"])
+    built = recap["added"] > 0
+    return {
+        "kind": "receipt",
+        "title": _("study receipt"),
+        "day": recap["day"],
+        "rows": rows,
+        "total": [
+            _("TOTAL"),
+            _n("+{n} day", "+{n} days", recap["added"]) if built else recap["focus"] or answered,
+        ],
+        "of": _("of memory") if built else _("of study") if recap["focus"] else "",
+        "hard": [_("The hardest"), f"{recap['hardest']['chance']} %"] if recap["hardest"] else None,
+        "marks": [int(m) for m in recap["marks"]] or [1] * max(1, recap["minutes"] // POSTER_BAR),
+        "legend": _("a bar an answer, the wide ones recalled")
+        if answered
+        else _("a bar every {n} minutes", n=POSTER_BAR),
+        "thanks": _("THANK YOU, SEE YOU TOMORROW"),
+    }
+
+
+def _week_poster(posts: Sequence[social.Post], answers: Sequence[Mapping], monday: date) -> dict:
+    """The week as seven moons, each as full as its day was of the week's longest."""
+    minutes = [0] * 7
+    for p in posts:
+        minutes[(date.fromisoformat(p.day) - monday).days] += _post_minutes(p)
+    added = round(sum(r["added"] for r in answers))
+    first, last = monday, monday + timedelta(days=6)
+    return {
+        "kind": "week",
+        "seed": monday.isoformat(),
+        "big": duration_words(sum(minutes)),
+        "says": _("of study"),
+        "title": _("My week"),
+        "legend": _("the more light, the more study"),
+        "facts": [
+            f"{format_date(first, 'day_short')} – {format_date(last, 'day_short')}",
+            _n("{n} session", "{n} sessions", len(posts)),
+            *([_n("+{n} memory day", "+{n} memory days", added)] if added else []),
+        ],
+        "days": [
+            {
+                "name": _i18n.weekday_name(first + timedelta(days=k), short=True),
+                "share": round(m / max(minutes), 3),
+            }
+            for k, m in enumerate(minutes)
+        ],
+    }
+
+
+def _rank_poster(subscription: Subscription, now: datetime, seed: str) -> dict | None:
+    """The memory's rank as a star on an astronomer's plate: the student's own, else their best course's."""
+    ranks = memory_ranks(subscription, now)
+    courses = [c for c in ranks["courses"] if c["rank"]] if ranks else []
+    if not ranks or not (ranks["overall"] or courses):
+        return None
+    best = None if ranks["overall"] else max(courses, key=lambda c: c["rank"]["step"])
+    rank = best["rank"] if best else ranks["overall"]
+    return {
+        "kind": "rank",
+        "seed": seed,
+        "step": rank["step"],
+        "tier": _learning.RANK_TIERS.index(rank["tier"]),
+        "holds": _n("{n} day", "{n} days", rank["floor"]),
+        "title": rank["name"],
+        # The rank is the median topic's (`learning.ranks`): half of them hold so long, or longer.
+        "says": _(
+            "Half of my topics of {course} hold {n} days or more without a review.",
+            course=best["course"],
+            n=rank["floor"],
+        )
+        if best
+        else _("Half of my topics hold {n} days or more without a review.", n=rank["floor"]),
+        "day": format_date(now.astimezone(_zone(subscription.options["tz"])).date(), "date"),
+        "note": _("a model's estimate"),
+    }
+
+
+def _hardest_poster(recap: Mapping, seed: str) -> dict | None:
+    """The day's hardest recall, measured: the chance the model gave of an answer that was then recalled, and
+    the question itself when it is short and has no formula or picture in it."""
+    hard = recap["hardest"]
+    if hard is None or hard["chance"] > POSTER_HARD:
+        return None
+    estimate = _("a model's estimate")
+    asked = " ".join(str(hard["what"]).split())
+    said = len(asked) <= POSTER_QUESTION and not re.search(r"[$\\\[\]]", asked)
+    return {
+        "kind": "hardest",
+        "seed": f"{seed}-{recap['date']}",
+        "chance": hard["chance"],
+        "label": hard["course"],
+        "says": _("the chance I would still remember it, says the model."),
+        "then": _("and yet, I did!") if hard["chance"] < 50 else _("and I did!"),
+        "what": _("“{words}”", words=asked) if said else "",
+        "note": f"{recap['day']} · {estimate}",
+    }
+
+
+def _league_poster(store: str | os.PathLike, subscription: Subscription, now: datetime) -> dict | None:
+    """Last week's league: the place, and the body of the league it led to."""
+    week = league_week_view(store, subscription, now)
+    if week is None:
+        return None
+    name = week["league_name"]
+    return {
+        "kind": "league",
+        "seed": week["week"],
+        "league": week["league"],
+        "place": _i18n.ordinal(week["rank"]),
+        "of": _n(
+            "of {size}, with {n} point", "of {size}, with {n} points", week["points"], size=week["size"]
+        ),
+        "title": _("Moving up to the {league}", league=name)
+        if week["up"]
+        else _("Moving down to the {league}", league=name)
+        if week["down"]
+        else _("Another week in the {league}", league=name),
+        "when": _("The week of {first} to {last}", first=week["week"], last=week["week_end"]),
+    }
+
+
+def posters_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
+) -> list[dict]:
+    """D420: the posters this student has something to put on, in the order offered: the last session, the
+    days in a row, the day (`day`, else today, else the last one studied), the last week studied, the memory's
+    rank, the day's hardest recall, last week's league. Each with its name and its words in one line, for who
+    does not see it; the anchor is where an older card's address leads."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    today = now.astimezone(zone).date()
+    seed = hashlib.sha256(subscription.token.encode()).hexdigest()[:10]
+    posts = [p for p in social.posts_of(_store(store), subscription.token, "session") if _post_minutes(p) > 0]
+    monday = _progress.monday(date.fromisoformat(posts[0].day)) if posts else None
+    back = min(d for d in (today - timedelta(days=POSTER_BACK), monday) if d)
+    answers = _answers_between(
+        store, subscription, datetime.combine(back, time(0, 0), tzinfo=zone), now + timedelta(days=1)
+    )
+    for r in answers:
+        r["day"] = r["at"].astimezone(zone).date()
+    studied = {r["day"] for r in answers} | {date.fromisoformat(p.day) for p in posts[:1]}
+    shown = day or max((d for d in studied if back <= d <= today), default=today)
+    recap = day_recap(store, subscription, now, shown)
+    streak = (focus_day(store, subscription, now) or {}).get("streak", 0)
+    session = _last_session_card(store, subscription) if posts else None
+    found: list[tuple[str, str, dict | None]] = [
+        (
+            "session",
+            _("Your last session"),
+            _place_poster(session, streak) if session and session["minutes"] else None,
+        ),
+        ("streak", _("Your streak"), _streak_poster(store, subscription, now, seed)),
+        ("day", _("Your day"), None if recap["empty"] else _receipt_poster(recap)),
+        (
+            "week",
+            _("Your week"),
+            _week_poster(
+                [p for p in posts if monday <= date.fromisoformat(p.day) < monday + timedelta(days=7)],
+                [r for r in answers if monday <= r["day"] < monday + timedelta(days=7)],
+                monday,
+            )
+            if monday
+            else None,
+        ),
+        ("rank", _("Your memory rank"), _rank_poster(subscription, now, seed)),
+        ("hardest", _("The hardest recall"), _hardest_poster(recap, seed)),
+        ("league", _("Last week's league"), _league_poster(store, subscription, now)),
+    ]
+    return [
+        {**p, "anchor": anchor, "name": name, "words": _poster_words(p)} for anchor, name, p in found if p
+    ]
+
+
+def _poster_words(poster: Mapping) -> str:
+    """Everything a poster says, on one line."""
+    if poster["kind"] == "receipt":
+        rows = [*poster["rows"], [*poster["total"], poster["of"]]]
+        return " · ".join([poster["title"], poster["day"], *(" ".join(r).strip() for r in rows)])
+    said = {**poster, "chance": f"{poster['chance']} %" if "chance" in poster else ""}
+    keys = (
+        "place",
+        "of",
+        "count",
+        "label",
+        "chance",
+        "big",
+        "unit",
+        "where",
+        "title",
+        "says",
+        "then",
+        "what",
+    )
+    words = [str(said[key]) for key in (*keys, "legend", "day", "when") if said.get(key)]
+    return " · ".join([*words, *poster.get("facts", ())])
 
 
 def _answered_topics(plan: PlanReport) -> set[str]:

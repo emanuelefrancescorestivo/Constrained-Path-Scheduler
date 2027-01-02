@@ -76,7 +76,6 @@ def test_every_league_has_a_body_that_loads_nothing_and_an_outline():
         ids = set(re.findall(r'id="(\w+)"', text))
         assert set(re.findall(r"url\(#(\w+)\)", text)) <= ids, league
         ElementTree.fromstring(f"<svg>{emblems.outline(league)}</svg>")
-        assert str(emblems.body(league)) in text
 
 
 def test_a_star_is_as_wide_as_asked():

@@ -13848,3 +13848,25 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Disclosed.** For who arrives from this release on; who was half way through the longer start finds the step they left. A passkey alone is lost with the phone where nothing copies it to another (iCloud and Google do): the page says where it opens. Fewer may sign the promise or choose a handle: the pilot will say.
 
 **How to go back.** `FIRST_RUN_STEPS` with "pledge" again, and `log_save` to the question about reminders.
+
+## D420. One fact, one thing: the posters for a story
+
+**Asked.** The owner, on 2027-01-02, with four of the older cards (a streak, a memory rank, the last session, a day of study): "we must better these graphics to be share on insta stories so make them look cool".
+
+**Found.** The cards of D221, D224 and D252 were drawn by the server as SVG and kept as pictures, and a picture loads no letters: on a phone they wore whatever face it had. One layout carried every fact, with its number changed; a student chose among six scenes, nine grounds and three letterings, in a fold at the foot of the page.
+
+**Chosen.**
+
+- **Each fact is a thing of its own**: the last session, its clock in the place it was spent in; the days in a row, a flame made of stars, one for each day studied; the day, a till's receipt whose code is the day's own, a bar an answer, wide where it was recalled; the week, seven moons, each as full as its day was; the memory's rank, a star on an astronomer's plate, circled in pencil; the hardest recall, measured on squared paper, where the model gave it four chances in five or fewer; last week's league, its body rising.
+- **Ready as they are.** They open the Share page, a row under a finger on a phone and three across on a laptop, and one tap under each hands it to the phone's own share sheet. What can be changed is under the poster it changes: the seven places; four tables for the receipt, or a photo of one's own under it. One with nothing to say is not there.
+- **Drawn on the device** (`static/posters.js`, 1080 by 1920), with the app's own letters and the places' own scenes, in a few hundredths of a second each. Nothing drawn is sent, nor the photo.
+- **What they say is exact.** A rank is the median topic's: "Half of my topics hold 14 days or more without a review", and under it that it is a model's estimate. The days in a row count the days studied, and say so.
+- **Signed with the address**, where the app has one: who sees a story knows where it comes from.
+- **The neuron's card (D376) is after them**, and last the session as a link (D233), whose page wears the same poster in the place chosen for it. A link sent before works as it did.
+- Gone with the older cards: two modules, a template and a script, 64 sentences in three languages, 51 lines of the style sheet.
+
+**Rejected.** The same cards restyled: a number on a gradient is what every app shares. A story that moves: a phone would have to film it, each in its own format, and a still is what people post. The handle on it: a story is on its author's own profile. Pictures made by a model: money for each, and figures nobody could trust.
+
+**Disclosed.** Drawn and looked at in Chromium, in the four languages, at a phone's and a laptop's size; the share sheet and Instagram itself were not tried. The receipt's letters are the device's own typewriter face.
+
+**How to go back.** Revert the one release. All it keeps is the place of a shared link, which the version before ignores.

@@ -48,7 +48,7 @@ def test_pages_cards_and_the_calendar_say_the_name_in_every_language(tmp_path):
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
 
-    from cps.web import Config, create_app, sharecards
+    from cps.web import Config, create_app
 
     now = datetime(2026, 9, 29, 8, 0, tzinfo=UTC)
     sub = service.new_subscription(
@@ -72,7 +72,6 @@ def test_pages_cards_and_the_calendar_say_the_name_in_every_language(tmp_path):
         assert "Piano di studio" not in today.split("</head>")[0]
         installed = web.get(f"/p/{sub.token}/manifest.webmanifest").json()
         assert installed["name"] == installed["short_name"] == "Repetita"
-    assert sharecards._signature("ada_b") == "@ada_b · Repetita" and sharecards._signature("") == "Repetita"
     calendar = calendar_io.plan_to_ics([], date(2026, 9, 28))
     assert "X-WR-CALNAME:Repetita" in calendar
 

@@ -2954,3 +2954,6 @@ Status: fixed (`tests/test_pages_speak.py`, `tests/test_sidebar.py`). Left: half
 
 **358. A focus session could not be thrown away at its end.** Severity: medium, since D318. Finish keeps a session in the diary before anything is asked about it, and from its page there was no way to say "not this one"; one under five minutes, too short to be kept by itself, had Save as its only key, with two questions to answer first. A timer started by mistake became a line of the diary, or a page nobody knew how
 to leave. Found by the owner, with a picture of a session of one minute: "possiamo mettere l'opzione di scartare?". Status: fixed; "Discard" beside "In your diary" and beside Save, one tap, with the way back on the page after (DECISIONS.md D417; `tests/test_focus_saved.py`).
+
+**359. The older cards to share had words nobody could read, and lent their styles to two other pages.** Severity: low, since D224 and D252. On the Share page the scene chosen for a card was white on a pale pill, and "GIORNATA DI STUDIO" ran off the receipt; on Today the card of a finished semester lost its margin, and the page of its numbers the width of its columns, to rules written for the
+recap's cards under the same names. Found in the owner's pictures of them, and taking them away (D420). Status: fixed; the cards and their rules are gone.

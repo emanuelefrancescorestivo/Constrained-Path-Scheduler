@@ -7100,7 +7100,7 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .post-streak, :root:not([data-theme="light"]) .person-streak { color: #ff9a4d; } }
 :root[data-theme="dark"] .post-streak, :root[data-theme="dark"] .person-streak { color: #ff9a4d; }
 
-/* D221: records, and the share cards. */
+/* D221: records. */
 .records { list-style: none; margin: 0; padding: 4px 16px; }
 .records li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--separator, rgb(60 60 67 / 12%)); }
 .records li:last-child { border-bottom: 0; }
@@ -7108,19 +7108,6 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 .records b { white-space: nowrap; }
 .run-record { display: inline-flex; align-items: center; gap: 6px; color: #b07a00; font-weight: 700; margin: 0 0 6px; }
 .run-record svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: var(--pen); }
-.show-bgs { display: flex; gap: 10px; margin: 0 16px 14px; }
-.show-bg { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--surface, #fff); box-shadow: 0 0 0 1px var(--fill-2); }
-.show-bg[aria-current="true"] { box-shadow: 0 0 0 3px var(--accent); }
-.bg-sky { background: linear-gradient(160deg, #2f6fd0, #76b8ff 55%, #ffd3a1); }
-.bg-garden { background: linear-gradient(160deg, #14603c, #3f9e68 55%, #b9e3a8); }
-.bg-night { background: linear-gradient(160deg, #0d1230, #2c2670 55%, #6d4fc7); }
-.bg-ember { background: linear-gradient(160deg, #9a3412, #ea580c 55%, #fdba74); }
-.show-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.show-card { margin: 0; display: grid; gap: 10px; justify-items: center; }
-.show-card img { width: 100%; max-width: 270px; height: auto; border-radius: var(--radius-lg); }
-.show-card figcaption { display: grid; gap: 8px; justify-items: center; text-align: center; }
-.show-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.show-empty { display: grid; gap: 4px; text-align: center; padding: 30px 10px; }
 
 /* The week's own screen (D223): the scene of the move, then its words. */
 .league-week { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
@@ -7131,19 +7118,6 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 .result-words p { margin: 0 0 4px; }
 .result-actions { display: grid; gap: 10px; padding: 14px 20px 20px; }
 .league-result { max-width: 440px; margin-inline: auto; }
-/* D224: the last session's card first, its scenes as chips, the photo put together on the device. */
-.show-session { display: grid; gap: 12px; margin-bottom: 18px; }
-.show-session h2 { margin: 0; font-size: var(--type-6); }
-/* D272: the day's recap as Show off's first card, reached from a session's end at #day, under the top bar. */
-.show-day { scroll-margin-top: calc(var(--topbar) + 8px); }
-.show-day h2 small { font-size: var(--type-3); font-weight: 500; }
-.show-day :is(.recap-sums, .recap-pick, .recap-photo) { margin: 0; }
-.show-day > .hint { margin: 0; }
-.show-styles { display: flex; flex-wrap: wrap; gap: 8px; }
-.show-styles a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--type-4); font-weight: 600; text-decoration: none; }
-.show-styles a[aria-current="true"] { background: var(--accent); color: var(--on-accent); }
-.show-photo { display: grid; gap: 10px; justify-items: center; text-align: center; }
-.show-canvas { width: 100%; max-width: 270px; height: auto; border-radius: var(--radius-lg); }
 
 /* D225: the study methods, a session's shape each. A card lists its steps as chips and how strong
    the evidence is, as the tips say it (D62), with as many dots; the page numbers the steps. */
@@ -7266,14 +7240,13 @@ body.is-immersive main.site { padding-top: 0; }
 .pledge-words { font-size: var(--type-8); line-height: 1.15; }
 
 
-/* D233: a session sent as a link: its link under the card on Show off, and its own page, the card
-   in the middle with the way to a plan of one's own under it. */
+/* D233: a session sent as a link: its link on the Share page, and its own page, the poster in the middle with the
+   way to a plan of one's own under it. */
 .share-link-send { margin: 0; }
 .share-link { display: grid; gap: 8px; }
 .share-link .hint { margin: 0; }
 .shared-session { max-width: 30rem; margin: 0 auto; display: grid; gap: 14px; justify-items: center; text-align: center; }
 .shared-session h1 { margin: 0; }
-.shared-card { width: 100%; max-width: 270px; height: auto; border-radius: var(--radius-lg); }
 .shared-session .btn { white-space: normal; height: auto; }
 /* D234: the review page's checks, an address and its button on one line where they fit. */
 .launch-form { flex-wrap: wrap; gap: 8px; }
@@ -7438,30 +7411,11 @@ html:not(.can-point) [data-point-start] { display: none; }
 .side-nested .side-courses li a { min-height: 30px; font-size: var(--type-3); }
 .side-nested .side-shows { margin-top: 6px; }
 
-/* -- D252: the day's recap, after a gym log's recaps: the day's sums in a row, a ground and a
-   lettering to pick, then the cards two by two as on a phone's gallery. */
+/* -- A few sums in a row, each in a tile (D252; the owner's pages). */
 .recap-sums { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .recap-sums > div { flex: 1 1 96px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface); }
 .recap-sums dt { margin: 0; color: var(--muted); font-size: var(--type-3); }
 .recap-sums dd { margin: 2px 0 0; color: var(--text); font-size: var(--type-7); font-weight: 800; font-variant-numeric: tabular-nums; }
-.recap-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
-.recap-bgs, .recap-fonts { display: flex; gap: 10px; }
-.bg-ink { background: #1a1c23; }
-.bg-clear { background: repeating-conic-gradient(var(--fill-2) 0 25%, var(--surface) 0 50%) 0 0 / 12px 12px; }
-.recap-font {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: var(--fill-3); color: var(--text); font-weight: 700; text-decoration: none !important;
-}
-.recap-font[aria-current="true"] { box-shadow: 0 0 0 3px var(--accent); }
-.rf-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-.rf-serif { font-family: Georgia, "Times New Roman", serif; }
-.recap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.recap-card { margin: 0; display: grid; gap: 8px; }
-.recap-card img { width: 100%; height: auto; border-radius: var(--radius-lg); background: #1a1c23; }
-.recap-card .show-canvas { max-width: none; }
-.recap-photo { display: grid; gap: 6px; justify-items: start; margin: 0 0 14px; }
-.recap-photo[hidden] { display: none; }
-.recap-card figcaption { display: grid; gap: 6px; justify-items: center; }
 .cards-recap { margin: 8px 0 0; }
 
 /* -- D255: margins and layout, the same on every page ---------------------------------------------
@@ -8833,7 +8787,6 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
   .site :where(.card, .tiles, .game-tiles, .crests, .ways, .section, .library, .av-maker, .map-tools) + .hint:where(:not(.card *, fieldset *, .sheet *)),
   .site .saved-line + .hint:where(:not(.card *, fieldset *)) { margin-inline: 14px; }
   .site .card ~ .game-more { margin-inline: 14px; }
-  .show-bgs { margin-inline: 14px; }
 }
 /* A long title ends before the header's sprout, as the line under it does (AUDIT 184). */
 @media (max-width: 900px) {
