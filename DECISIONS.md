@@ -13867,6 +13867,16 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 
 **Rejected.** The same cards restyled: a number on a gradient is what every app shares. A story that moves: a phone would have to film it, each in its own format, and a still is what people post. The handle on it: a story is on its author's own profile. Pictures made by a model: money for each, and figures nobody could trust.
 
-**Disclosed.** Drawn and looked at in Chromium, in the four languages, at a phone's and a laptop's size; the share sheet and Instagram itself were not tried. The receipt's letters are the device's own typewriter face.
+**Disclosed.** Drawn and looked at in Chromium, in the four languages, at a phone's and a laptop's size, and in WebKitGTK 2.52, whose engine is Safari's, where all seven are the same; the share sheet and Instagram itself were not tried. The receipt's letters are the device's own typewriter face.
 
 **How to go back.** Revert the one release. All it keeps is the place of a shared link, which the version before ignores.
+
+## D421. Before an exam, the exam tried at home
+
+**Asked.** The owner, on 2027-01-02: "let's have a look at some more latest or not neuroscience and learning and pedagogy literature to see if there's anything we can implement". What would be a feature was put to the owner, with its sources; this is the one that is only words, in the weeks when students sit their exams.
+
+**Chosen.** A tip, "Take the exam before the exam", among how to study. Across 24 studies practice tests lowered test anxiety by a medium amount [ref:yang2023]; under stress, what had been practised by recalling held up better than what had been reread, in 10 studies that did not all agree [ref:mihaylova2025]. It is Today's tip from four days before an exam to two, with a button that opens a mock exam of that course; the day before it is still the one about sleep.
+
+**Rejected.** A word of comfort on the day of the exam: nothing read says it helps. Calling it protection from stress: ten studies, and mixed.
+
+**How to go back.** Take the tip out of `tips.py`, and its moment goes back to the one about sleep.

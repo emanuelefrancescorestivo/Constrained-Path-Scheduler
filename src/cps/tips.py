@@ -95,6 +95,7 @@ CHECKED = date(2026, 10, 15)
 READ = date(2026, 10, 22)  # the brain and motivation sources (D91)
 FOUND = date(2026, 11, 18)  # the clear-your-mind list's sources (D145)
 RESTED = date(2026, 12, 24)  # the pauses' sources (D323)
+CALMED = date(2027, 1, 2)  # the days before an exam
 
 SOURCES = {
     s.key: s
@@ -410,6 +411,20 @@ SOURCES = {
             "https://doi.org/10.3389/fpsyg.2022.809629",
             RESTED,
         ),
+        Source(
+            "yang2023",
+            "Yang et al., 2023",
+            "Educational Psychology Review",
+            "https://doi.org/10.1007/s10648-023-09801-w",
+            CALMED,
+        ),
+        Source(
+            "mihaylova2025",
+            "Mihaylova et al., 2025",
+            "Swiss Psychology Open",
+            "https://doi.org/10.5334/spo.101",
+            CALMED,
+        ),
     )
 }
 
@@ -450,6 +465,19 @@ TIPS = (
         "the right answers and on how many times they were tested.",
         ("yang2021",),
         "Mark a class as a quiz and your plan adds an hour to prepare for it.",
+    ),
+    Tip(
+        "exam-first",
+        "studying",
+        "moderate",
+        "Take the exam before the exam.",
+        "Across 24 studies with 3,374 people, practice tests lowered test anxiety by a medium amount. And in "
+        "a meta-analysis of 10 studies, what people had practised recalling held up better under stress than "
+        "what they had only reread.",
+        "Easy practice tests calmed more than hard ones, and taking one can itself be more stressful than "
+        "rereading. The studies on stress did not all agree.",
+        ("yang2023", "mihaylova2025"),
+        "A mock exam is made from your lectures, with the questions, the time and the corrections.",
     ),
     Tip(
         "interleave",
@@ -766,6 +794,12 @@ STORIES: dict[str, Story] = {
         "A quiz in class is study too.",
         "In 222 classroom studies, quizzes raised results more than restudying.",
     ),
+    "exam-first": Story(
+        "Rereading, and worrying",
+        "Trying the exam at home",
+        "Take the exam before the exam.",
+        "In 24 studies, practice tests made exams less frightening.",
+    ),
     "interleave": Story(
         "One kind at a time",
         "Kinds mixed",
@@ -987,6 +1021,7 @@ def of_the_day(day: date) -> Tip:
 FIGURES: dict[str, tuple[str, int] | tuple[str, int, int]] = {
     "spacing": ("experiments", 317),
     "class-quizzes": ("studies", 222),
+    "exam-first": ("studies", 24),
     "interleave": ("studies", 59),
     "attend": ("studies", 69),
     "sleep-after": ("people", 40),

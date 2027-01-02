@@ -753,3 +753,21 @@ The entries below are what a pause of the focus timer rests on (DECISIONS.md D32
 - doi: 10.1038/s41598-019-46641-7
 - status: checked
 - checked against: PubMed's record and abstract (PMID 31308413), 2026-12-25: faces learned while ignoring speech were recognised less than in quiet, and speech that changes disrupted more than speech that repeats itself, played backwards too. The full text was not read.
+
+### yang2023
+- authors: Chunliang Yang; Jiaojiao Li; Wenbo Zhao; Liang Luo; David R. Shanks
+- title: Do Practice Tests (Quizzes) Reduce or Provoke Test Anxiety? A Meta-Analytic Review
+- year: 2023
+- venue: Educational Psychology Review, 35(3), article 87
+- doi: 10.1007/s10648-023-09801-w
+- status: checked
+- checked against: the abstract on the publisher's page (link.springer.com) and Crossref's record (authors, journal, volume, issue, article), 2027-01-02: 24 studies, 25 effects, 3,374 participants; practice tests reduced test anxiety to a medium extent (g = -0.52), with minimal evidence of publication bias; easy ones tended to do so more than difficult ones, and quizzes may themselves be more stressful than other learning activities. The full text was not read.
+
+### mihaylova2025
+- authors: Mariela Mihaylova; Marie Zocca; Matthias Kliegel; Nicolas Rothen
+- title: Does Retrieval Practice Protect Memory Against Stress? A Meta-Analysis
+- year: 2025
+- venue: Swiss Psychology Open, 5(1), article 6
+- doi: 10.5334/spo.101
+- status: checked
+- checked against: the abstract in OpenAlex's record of the DOI (authors, journal, volume, issue, article), 2027-01-02: a registered report, k = 10, n = 908; under stress, retrieval practice did better than restudy (g = 0.45, 95 % CI 0.17 to 0.72), with significant heterogeneity and a moderate risk of bias. The full text was not read.

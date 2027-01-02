@@ -4,6 +4,7 @@
 
 ### Added
 
+- A tip for the days before an exam, when nerves are at their worst: take it at home first. It is on Today from four days before to two, with a mock exam of that course a tap away (DECISIONS.md D421).
 - Posters for your stories, each a thing of its own: your session's clock in the place you studied in, your days in a row as a flame of stars, your day as a receipt, your week as seven moons, your memory as a star on a plate, your hardest recall on squared paper, your league rising. One tap hands each to your phone's share sheet; choose the place, the colour or a photo of yours.
   They are drawn on your device, and take the place of the older cards (DECISIONS.md D420, AUDIT 359).
 - Study together with a link and nothing else: "With someone" on the Focus page starts the session with its link ready for WhatsApp. Who opens it is in with one tap, even without a plan or an account, and every clock in the room ends at the same moment. Their own plan is offered once they have studied (DECISIONS.md D418).
