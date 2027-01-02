@@ -31,6 +31,10 @@
 <p>{{ _("With your e-mail it opens on your phone, your laptop, anywhere. Not saved, it stays in this browser until {day}.", day=unsaved.until) }}</p>
 <p><a class="btn btn-primary btn-sm" href="/p/{{ token }}/save">{{ _("Save my plan") }}</a></p>
 {% endif %}
+{% if account.owned and not login and not unsaved %}
+{# D419: saved with a passkey alone: the e-mail can come later. #}
+<p class="section"><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/save">{{ _("Add an e-mail and a password") }}</a></p>
+{% endif %}
 {# Alone on the page, it is the page's own title again: for screen readers only. #}
 <h2 class="section{% if not (login or account.owned or unsaved) %} visually-hidden{% endif %}" id="account">{% if login or account.owned %}{{ _("Other ways to sign in") }}{% else %}{{ _("Keep your plan") }}{% endif %}</h2>
 <p>{% if account.owned and not login %}{{ _("A passkey, your face, fingerprint or screen lock, or a recovery code keeps it too, without an e-mail.") }}{% elif login %}{{ _("Add a passkey to sign in with your face, fingerprint or screen lock instead of your password, and keep a recovery code in case you lose your phone and your e-mail.") }}{% else %}{{ _("Your plan has no password: its address is its key. Add a passkey to open it on any device with your face, fingerprint or screen lock, and keep a recovery code in case you lose your phone.") }}{% endif %}</p>

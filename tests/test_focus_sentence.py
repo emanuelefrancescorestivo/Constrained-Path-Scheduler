@@ -8,6 +8,7 @@ with its research in place. Choosing another course starts a session of its own,
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime
 from html import unescape
 from pathlib import Path
@@ -70,7 +71,12 @@ def test_the_page_is_one_sentence_a_place_and_one_button(web, plan):
     assert 'name="course_pick" value="__other__"' in page and 'name="course_other"' in page
     assert f'name="goal" value="{suggested["goal"]}" checked' in page and "Let's go" in page
     form = page[page.index('class="card focus-start"') : page.index("</form>")]
-    assert form.count('type="submit"') == 0 and form.count("<button") - form.count('class="chip"') == 1
+    # One button to start, and since D418 a small one to start with somebody. Enter in a field presses a
+    # form's first button: an unseen one, so that nobody opens a room by typing a course.
+    assert form.count('type="submit"') == 0 and form.count("<button") - form.count('class="chip"') == 3
+    first, second, last = re.findall(r"<button([^>]*)>", form)
+    assert 'aria-hidden="true"' in first and "name=" not in first
+    assert 'name="room" value="1"' in second and "focus-go" in last
     assert form.count('name="scene"') == 7 and form.count('name="sound"') == 8  # D320, D347
     assert page.count("data-why=") == 1 and '<details class="card why-row section"' in page
 

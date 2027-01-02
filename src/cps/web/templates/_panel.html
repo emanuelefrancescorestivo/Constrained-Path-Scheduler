@@ -357,11 +357,13 @@
   </div>
 </div>
 {% elif message == "remind" %}
-{# A first run's first session is done (D107): reminders are asked now, not before. #}
-<a class="card nudge-card section run-remind-card" href="/p/{{ token }}/start/remind">
+{# A first run's first session is done (D107): reminders are asked now, not before; here, in a line (D419). #}
+<form method="post" action="/p/{{ token }}/start/remind" class="card nudge-card section run-remind-card">
+  <input type="hidden" name="answer" value="later">
   <span class="tip-reason">{{ _("Your first session is done") }}</span>
   <b>{{ _("Same time tomorrow? A reminder before each session") }}</b>
-</a>
+  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Not now") }}</button><a class="btn btn-primary btn-sm" href="/p/{{ token }}/start/remind">{{ _("Remind me") }}</a></div>
+</form>
 {% elif message == "outcome" %}{% set o = exam_outcome %}
 {# The answer just given, beside the recall the plan forecast for that exam (D105) #}
 <a class="card nudge-card section exam-outcome" href="/p/{{ token }}/you#taken">
@@ -391,6 +393,14 @@
   <b>{% if pw.kept %}{{ _("Kept: {done} sessions, {n} promised.", done=pw.done, n=pw.sessions) }}{% else %}{{ _("{done} of {n} sessions. A new week starts fresh.", done=pw.done, n=pw.sessions) }}{% endif %}</b>
   <span class="muted">{{ _("Sign this week's pledge") }}</span>
 </a>
+{% elif message == "promise" %}
+{# The first promise, from the third day (D419): before, setting up ended on it. #}
+<form method="post" action="/p/{{ token }}/promise/later" class="card nudge-card section promise-card">
+  <span class="tip-reason">{{ _("A promise to yourself") }}</span>
+  <b>{{ _n("This week has {n} session left. Say when you start it.", "This week has {n} sessions left. Say when you start.", promise.sessions) if promise.this_week else _n("Next week has {n} session. Say when you start it.", "Next week has {n} sessions. Say when you start.", promise.sessions) }}</b>
+  <span class="muted">{{ _("Who decides the moment starts more often. On Monday you see how it went, without reproach.") }}</span>
+  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Not now") }}</button><a class="btn btn-primary btn-sm" href="/p/{{ token }}/pledge">{{ _("Choose the moment") }}</a></div>
+</form>
 {% elif message == "holiday" %}{% set h = holiday %}
 {# A week or more without classes ahead (D184): rest those days, or keep studying. #}
 <form method="post" action="/p/{{ token }}/holiday" class="card nudge-card section holiday-ask">

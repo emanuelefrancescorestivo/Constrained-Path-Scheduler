@@ -16,6 +16,7 @@ reads them before the diary's page is saved.
 from __future__ import annotations
 
 import contextlib
+import re
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
@@ -33,7 +34,7 @@ from cps.web import Config, create_app
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 STATIC = Path(__file__).resolve().parent.parent / "src" / "cps" / "web" / "static"
 NOW = datetime(2026, 9, 29, 16, 0, tzinfo=UTC)  # 18:00 in Paris, the plan's first day
-ENDED = "In your diary</p>"  # said at the top of the page a session ends on
+ENDED = "In your diary<"  # said at the top of the page a session ends on
 
 
 def _plan(root: Path, handle: str = "", tasks: tuple = (), first_run: bool = False) -> service.Subscription:
@@ -121,7 +122,7 @@ def test_the_page_adds_to_the_session_and_owes_nothing(tmp_path):
     with _web(tmp_path) as web:
         _timed(web, sub.token, 50)
         page = unescape(web.get(f"/p/{sub.token}/log").text)
-        assert ENDED in page and "then save it" not in page
+        assert ENDED in page and "Two taps say how it went, if you like." in page
         assert 'name="effort" value="1">' in page and 'name="progress" value="1">' in page  # none required
         # Saved with nothing said: the same session, still one, nothing made up.
         saved = web.post(
@@ -257,7 +258,9 @@ def test_a_short_session_waits_for_save_and_a_long_one_is_shown_to_nobody_on_its
         _timed(web, sub.token, service.FOCUS_KEPT_LEAST - 1)
         assert _sessions(tmp_path, sub.token) == []
         page = unescape(web.get(f"/p/{sub.token}/log").text)
-        assert ENDED not in page and "then save it" in page and 'name="effort" value="1" required' in page
+        # D419: it waits for a tap, and for nothing else: how it went is asked, not owed.
+        assert ENDED not in page and '<button type="submit" form="log-form" class="btn btn-plain">' in page
+        assert "Save it anyway" in page and 'name="effort" value="1" required' not in page
         data = {"course": "Algebra 3", "effort": "5", "progress": "3", "visibility": "me"}
         web.post(f"/p/{sub.token}/log", data=data)
         assert [p.data["minutes"] for p in _sessions(tmp_path, sub.token)] == [service.FOCUS_KEPT_LEAST - 1]
@@ -343,9 +346,9 @@ def test_a_session_not_worth_keeping_goes_with_all_that_finish_did(tmp_path):
         assert kept.outcomes[sid] == "done" and yesterday in kept.options["repairs"]
         page = unescape(web.get(f"/p/{sub.token}/log").text)
         (post,) = _sessions(tmp_path, sub.token)
-        assert "Don't keep this session" in page and f'name="post" value="{post.id}"' in page
-        gone = web.post(f"/p/{sub.token}/focus/cancel", data={"post": post.id}, follow_redirects=False)
-        assert gone.status_code == 303
+        assert page.count(">Discard</button>") == 2 and f'name="post" value="{post.id}"' in page
+        gone = web.post(f"/p/{sub.token}/log/drop", data={"post": post.id}, follow_redirects=False)
+        assert gone.status_code == 303 and gone.headers["location"] == f"/p/{sub.token}/focus?dropped=1"
         after = service.load_subscription(tmp_path, sub.token)
         assert _sessions(tmp_path, sub.token) == [] and sid not in after.outcomes
         assert after.options.get("repairs", {}) == {} and "focus_draft" not in after.options
@@ -441,7 +444,7 @@ def test_a_first_run_s_first_session_is_still_its_first(tmp_path):
         saved = web.post(
             f"/p/{sub.token}/log", data={"course": "Algebra 3", "minutes": "26"}, follow_redirects=False
         )
-        assert saved.headers["location"] == f"/p/{sub.token}/start/remind"
+        assert saved.headers["location"] == f"/p/{sub.token}?saved=logged"  # Today asks for it (D419)
         assert len(_sessions(tmp_path, sub.token)) == 1
 
 
@@ -517,3 +520,49 @@ def test_finish_is_sent_at_the_tap_not_after_the_moment():
     finish = script[script.index('document.querySelectorAll("form[data-finish]")') :]
     sent, moment = finish.index("fetch(finishForm.action"), finish.index("finish.hidden = false")
     assert sent < moment and "keepalive: true" in finish and "finishForm.submit()" in finish
+
+
+def test_a_session_thrown_away_by_mistake_comes_back_whole(tmp_path):
+    """D417: one tap throws it away, one brings it back with what Finish did for it: the same entry in the
+    diary, the plan's session done, the day repaired. For a quarter of an hour, if nothing else did since."""
+    sub = _plan(tmp_path, tasks=(service.TaskSpec("Stats report", "2026-10-10 18:00", 6.0, "Statistics"),))
+    work = next(s for s in service.PlanReport.from_dict(sub.plan).sessions if s.kind == "task")
+    sid = service.session_id(work)
+    with _web(tmp_path) as web:
+        web.clock["now"] = datetime.fromisoformat(work.start).astimezone(UTC)
+        yesterday = (web.clock["now"].date() - timedelta(days=1)).isoformat()
+        _timed(web, sub.token, 45, sid=sid, course="", repair=yesterday)
+        before = service.load_subscription(tmp_path, sub.token)
+        (post,) = _sessions(tmp_path, sub.token)
+        page = web.post(f"/p/{sub.token}/log/drop", data={"post": post.id}).text
+        assert "Session discarded." in page and "/log/undrop" in page and _sessions(tmp_path, sub.token) == []
+        ended = web.post(f"/p/{sub.token}/log/undrop")
+        assert ended.url.path == f"/p/{sub.token}/log" and "In your diary" in unescape(ended.text)
+        after = service.load_subscription(tmp_path, sub.token)
+        assert _sessions(tmp_path, sub.token) == [post]
+        for what in ("outcomes", "plan"):
+            assert getattr(after, what) == getattr(before, what), what
+        assert {**after.options, "tours_seen": 0} == {**before.options, "tours_seen": 0}  # pages were seen
+        # Once; and not after a while, nor when something else was done since.
+        assert web.post(f"/p/{sub.token}/log/undrop").status_code == 400
+        web.post(f"/p/{sub.token}/log/drop", data={"post": post.id})
+        web.clock["now"] += timedelta(minutes=16)
+        assert "Session discarded." not in web.get(f"/p/{sub.token}/focus?dropped=1").text
+        assert web.post(f"/p/{sub.token}/log/undrop").status_code == 400
+        assert _sessions(tmp_path, sub.token) == []
+
+
+def test_a_session_of_a_minute_says_it_waits_and_is_thrown_away_at_once(tmp_path):
+    """The owner's picture of 2 January 2027: a minute, "Session complete!", and no way out but to leave."""
+    sub = _plan(tmp_path)
+    with _web(tmp_path) as web:
+        _timed(web, sub.token, 1)
+        page = unescape(web.get(f"/p/{sub.token}/log").text)
+        assert _sessions(tmp_path, sub.token) == [] and "Too short to go in your diary by itself." in page
+        assert page.count('form="drop-session"') == 2 and "In your diary" not in page
+        ended = re.search(r'name="ended" value="([^"]+)"', page).group(1)
+        _timed(web, sub.token, 10, finish=False)  # another one runs, the old page still open beside it
+        web.post(f"/p/{sub.token}/log/drop", data={"post": "", "ended": "2026-09-29T00:00:00+00:00"})
+        assert _options(tmp_path, sub).get("focus")  # a page that is no longer true stops nothing
+        web.post(f"/p/{sub.token}/log/drop", data={"post": "", "ended": ended})
+        assert _options(tmp_path, sub).get("focus") and "focus_draft" not in _options(tmp_path, sub)

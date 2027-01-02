@@ -283,6 +283,8 @@ const FR = {
   "Put it back": "Remettre à sa place",
   "Back where your timetable has it.": "De nouveau à sa place, comme dans ton emploi du temps.",
   "People you can name": "Les personnes que tu peux mentionner",
+  // D418: who comes into the study room
+  "You are {n} in the room now.": "Vous êtes {n} dans la salle maintenant.",
 };
 
 
@@ -567,6 +569,8 @@ const IT = {
   "Put it back": "Rimettila a posto",
   "Back where your timetable has it.": "Di nuovo al suo posto, come nel tuo orario.",
   "People you can name": "Le persone che puoi nominare",
+  // D418: who comes into the study room
+  "You are {n} in the room now.": "Ora siete in {n} nella stanza.",
 };
 
 
@@ -843,6 +847,8 @@ const ES = {
   "Put it back": "Devolverla a su sitio",
   "Back where your timetable has it.": "De nuevo en su sitio, como en tu horario.",
   "People you can name": "Las personas que puedes mencionar",
+  // D418: who comes into the study room
+  "You are {n} in the room now.": "Ahora sois {n} en la sala.",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

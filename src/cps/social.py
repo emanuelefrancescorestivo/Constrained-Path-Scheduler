@@ -582,6 +582,25 @@ def posts_of(store: Store, token: str, kind: str | None = None, limit: int = -1)
     return [_row(r) for r in rows]
 
 
+def restore_post(store: Store, post: Post) -> None:
+    """One's own entry put back as it was, a moment after it was thrown away (D417): with its words, not with
+    photos nor with what others left on it, which a session just ended has not had the time for."""
+    with store.connection() as db:
+        db.execute(
+            f"INSERT OR IGNORE INTO posts ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                post.id,
+                post.token,
+                post.kind,
+                post.created,
+                post.day,
+                post.visibility,
+                json.dumps(post.data),
+                int(post.hidden),
+            ),
+        )
+
+
 def delete_post(store: Store, token: str, post_id: str) -> bool:
     """Delete one's own post, with what others left on it, its photos and the link it was sent
     with (D318: a session taken back is taken back from there too)."""
@@ -2866,6 +2885,11 @@ class Room:
 
     def open_at(self, now: datetime) -> bool:
         return datetime.fromisoformat(self.until) > now
+
+    @property
+    def timed(self) -> bool:
+        """Whether its end is that of a session with a length, and not the most a room lasts."""
+        return datetime.fromisoformat(self.until) - datetime.fromisoformat(self.started) < ROOM_MOST
 
 
 def open_room(store: Store, token: str, course: str, started: datetime, until: datetime) -> Room:

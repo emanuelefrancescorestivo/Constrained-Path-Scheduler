@@ -5723,6 +5723,8 @@ MESSAGES = (
     "league",
     # Last week's pledge (D227): kept or not, without reproach, and this week's to sign.
     "pledge",
+    # The first one, asked from the third day (D419).
+    "promise",
     "semester",
     # A week without classes ahead (D184): rest or keep studying, asked once.
     "holiday",
@@ -5797,8 +5799,12 @@ def first_day_later(subscription: Subscription, now: datetime | None = None) -> 
 # link meets the class before that. Who is studying, the classmates and who sees the sessions come
 # once a session is done, when there is something to share; before D309 they came before any plan.
 # Each step can be skipped. A plan made before D107 has no first run.
-FIRST_RUN_STEPS = ("exams", "plan", "moodle", "class", "pledge", "today")
-FIRST_RUN_PEOPLE = ("you", "class", "sharing")  # asked after the first session (D309)
+# D419 (the owner: "l'avvio accorciato"): what can wait waits for when it is of use. The promise comes on
+# Today from the third day (`promise_ask`), the reminders as a line on Today once a session is done
+# (`remind_ask`), the questions about the people when Community is opened (`people_to_ask`); Moodle is not
+# asked of whoever came by a class's link, whose topics came with it.
+FIRST_RUN_STEPS = ("exams", "plan", "moodle", "class", "today")
+FIRST_RUN_PEOPLE = ("you", "class", "sharing")  # asked when Community is opened (D309, D419)
 FIRST_RUN_CLASSMATES = 5  # the classmates the class step offers to follow
 SHARE_DEFAULT = "followers"  # who sees a shared session unless the student chose (D107)
 _CLASS_CODE = re.compile(r"[A-Za-z0-9_-]{12}")
@@ -5817,7 +5823,7 @@ def begin_first_run(
     they came with, if any, is what the class step offers. `typed`: they gave their exams first,
     and were not asked for their week (D357). `look`: the look they tried on the front page (D366), one of
     `PALETTE_PRESETS`, which their plan wears; without one, the front page's own (D378)."""
-    state: dict[str, Any] = {"step": "exams", "class": class_code(code)}
+    state: dict[str, Any] = {"step": "exams", "class": class_code(code), "promise": "later"}
     if typed:
         state["typed"] = True
     options = {
@@ -5847,27 +5853,28 @@ def first_run_at(subscription: Subscription, step: str) -> Subscription:
 
 def first_run_exams(store: str | os.PathLike, subscription: Subscription) -> dict:
     """What the first run's page of exams shows (D309): setting up's values, and, for whoever came
-    by a class link with no timetable, the class's courses, each waiting for its day alone."""
+    by a class link with no timetable, the class's courses, each waiting for its day alone; for whoever
+    came by a study room's (D418), the course they have just studied."""
     values = setup_view(subscription)
     code = class_code((first_run(subscription) or {}).get("class"))
     shared = class_page_view(store, code) if code and values["drawn"] else None
     known = {str(x["name"]).casefold() for x in values["subjects"]}
     known |= {c.casefold() for c in values["suggested"]}
     offered = [c["course"] for c in shared["courses"]] if shared else []
+    offered += [course] if (course := came_by_room(subscription)) else []
     values["suggested"] += [c for c in offered if c.casefold() not in known]
     return values
 
 
 def first_run_next(subscription: Subscription, step: str, now: datetime | None = None) -> str:
-    """The step after `step` in a first run (D309): the class only for whoever came by its link, the
-    plan and the first session only when there is a plan with a session to show and to promise."""
+    """The step after `step` in a first run (D309): the class for whoever came by its link, who is not
+    asked about Moodle (D419), and the plan only when there is one with a session to show."""
     state = first_run(subscription) or {}
+    with_class = bool(class_code(state.get("class")))
     for after in FIRST_RUN_STEPS[FIRST_RUN_STEPS.index(step) + 1 :]:
         if after == "plan" and first_plan_view(subscription, now) is None:
             continue
-        if after == "class" and not class_code(state.get("class")):
-            continue
-        if after == "pledge" and pledge_view(subscription, now) is None:
+        if after == ("moodle" if with_class else "class"):
             continue
         return after
     return "today"
@@ -5881,21 +5888,22 @@ def first_run_people(subscription: Subscription) -> bool:
 
 
 def close_first_run_people(subscription: Subscription) -> Subscription:
-    """The questions about the people answered, or passed (D309): they do not come again."""
-    if not first_run_people(subscription):
+    """The questions about the people answered, or passed (D309): they do not come again. Community asks
+    them before the first session too (D419), so the first run may not be over."""
+    state = subscription.options.get("first_run")
+    if not isinstance(state, dict) or state.get("people"):
         return subscription
-    state = {**subscription.options["first_run"], "people": True}
+    state = {**state, "people": True}
     return replace(subscription, options={**subscription.options, "first_run": state})
 
 
-def first_run_people_next(store: str | os.PathLike, subscription: Subscription) -> str:
-    """The first of the questions about the people still to ask (D309): who is studying, then who
-    sees the sessions; "" when both are known already, or the questions are closed."""
-    if not first_run_people(subscription):
-        return ""
-    if social.get_profile(_store(store), subscription.token) is None:
-        return "you"
-    return "" if "share" in subscription.options else "sharing"
+def people_to_ask(store: str | os.PathLike, subscription: Subscription) -> bool:
+    """Whether Community opens with the first run's questions about the people (D419): a plan that had a
+    first run, whose student has no handle yet and has not passed them by."""
+    state = subscription.options.get("first_run")
+    if not isinstance(state, dict) or state.get("people"):
+        return False
+    return social.get_profile(_store(store), subscription.token) is None
 
 
 def finish_first_run(subscription: Subscription) -> Subscription:
@@ -6272,6 +6280,40 @@ def sign_pledge(subscription: Subscription, start: str, now: datetime | None = N
     return replace(
         subscription, options={**subscription.options, "pledge": signed, "pledges": [*kept, signed]}
     )
+
+
+PROMISE_AFTER_DAYS = 2  # D419: asked from the third day, the day the plan was made being the first
+
+
+def promise_ask(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The first promise (D227), on Today from the third day (D419): before, it was the last step of setting
+    up, asked of who had not tried the plan. Once, for who was not asked then and has signed none; None
+    while the plan has nothing to promise, and on a day that had its question (`fit_question`)."""
+    state = subscription.options.get("first_run")
+    waiting = isinstance(state, dict) and state.get("promise") == "later"
+    if not waiting or subscription.options.get("pledge"):
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    made = datetime.fromisoformat(subscription.created).astimezone(zone).date()
+    today = now.astimezone(zone).date()
+    if (today - made).days < PROMISE_AFTER_DAYS:
+        return None
+    if (subscription.options.get("fit") or {}).get("on") == today.isoformat():
+        return None
+    return pledge_view(subscription, now)
+
+
+def promise_put_off(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """ "Not now" to the first promise (D419): it is not asked again, and it was that day's question: the next
+    one that makes the plan fit waits for tomorrow."""
+    state = subscription.options.get("first_run")
+    if not isinstance(state, dict) or "promise" not in state:
+        return subscription
+    state = {k: v for k, v in state.items() if k != "promise"}
+    today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
+    fit = {**(subscription.options.get("fit") or {}), "on": today.isoformat()}
+    return replace(subscription, options={**subscription.options, "first_run": state, "fit": fit})
 
 
 def pledge_result(
@@ -18981,7 +19023,7 @@ def log_session(
         "sid": draft.get("sid") or "",
         # When the timer started, for "starting on time" (D80); kept from 2026-10-21.
         "started": draft.get("started", "") if timed else "",
-        "kept": bool(kept),  # its effort and progress may stay unsaid
+        "kept": bool(kept or draft["timed"]),  # its effort and progress may stay unsaid (D318, D419)
     }
     # D178: what the session meant to finish, its steps, and whether it was finished.
     if draft.get("aim") or draft.get("steps"):
@@ -19393,6 +19435,33 @@ def discard_finished_session(
         outcomes = {k: v for k, v in changed.outcomes.items() if k != sid}
         changed = refresh_subscription(replace(changed, outcomes=outcomes), now=now, reread=False)
     return changed
+
+
+def drop_session(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    post_id: str,
+    ended: str,
+    now: datetime | None = None,
+) -> tuple[Subscription, social.Post | None]:
+    """The session just ended thrown away (D417), and its entry in the diary if it had one, to be put back
+    with `restore_session`. One too short to be kept by itself has none: it is known by when it `ended`, so
+    that a page left open never stops the session that runs since."""
+    draft = subscription.options.get("focus_draft") or {}
+    if post_id:
+        post = social.get_post(_store(store), post_id)
+        if post is None or post.token != subscription.token:
+            return subscription, None
+        return discard_finished_session(store, subscription, post_id, now), post
+    if not draft or draft.get("post") or not ended or draft.get("ended") != ended:
+        return subscription, None
+    options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
+    return replace(subscription, options=options), None
+
+
+def restore_session(store: str | os.PathLike, post: social.Post) -> None:
+    """The diary's entry of a session thrown away by mistake, back where it was (D417)."""
+    social.restore_post(_store(store), post)
 
 
 def forget_finished_session(subscription: Subscription, post_id: str) -> Subscription:
@@ -25954,6 +26023,9 @@ def _leave_other_rooms(where: Store, token: str, kept: str, now: datetime | None
         social.leave_room(where, token, code, now)
 
 
+ROOM_CALLS = timedelta(minutes=2)  # D418: how long a new room's page opens on its link by itself
+
+
 def open_study_room(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> Subscription:
@@ -25978,14 +26050,17 @@ def join_study_room(
     store: str | os.PathLike, subscription: Subscription, code: str, now: datetime | None = None
 ) -> Subscription:
     """D241: the student in a classmate's room: the session they have running goes in it, or one
-    starts on the room's course, with no length of its own: the room's end is the end."""
+    starts on the room's course, as long as what is left of the room's (D418), so that every clock in it
+    ends together; without a length where who opened it chose none."""
     now = now or datetime.now(UTC)
     where = _store(store)
     room: social.Room = _social(lambda: social.join_room(where, subscription.token, code, now))
     focus = subscription.options.get("focus")
     if not focus:
         subscription = start_focus(keep_finished_session(store, subscription, now), room.course, now=now)
-        focus = subscription.options["focus"]
+        left = round((datetime.fromisoformat(room.until) - now) / timedelta(minutes=1))
+        goal = left if room.timed and left >= FOCUS_KEPT_LEAST else 0
+        focus = {**subscription.options["focus"], "goal": goal}
     return replace(subscription, options={**subscription.options, "focus": {**focus, "room": room.code}})
 
 
@@ -26034,25 +26109,77 @@ def study_room_view(
         "left": max(0, math.ceil((until - now).total_seconds() / 60)),
         "open": room.open_at(now),
         "host": room.host == subscription.token,
+        # D418: just opened and nobody in yet: its link is what the student wants now.
+        "calls": len(people) == 1 and now - datetime.fromisoformat(room.started) < ROOM_CALLS,
     }
 
 
 def study_room_public(store: str | os.PathLike, code: str, now: datetime | None = None) -> dict | None:
     """D241: a room as anyone with its link sees it: its course, how many are in and the minutes
-    left; never who. None for no such room."""
+    left; never who. D418: whether those minutes are the session's own length, whether it is full, and the
+    focus place its host studies in, which its page shows. None for no such room."""
     now = now or datetime.now(UTC)
     where = _store(store)
     room = social.get_room(where, code)
     if room is None:
         return None
     until = datetime.fromisoformat(room.until)
+    people = len(social.room_people(where, room.code))
     return {
         "code": room.code,
         "course": room.course,
-        "people": len(social.room_people(where, room.code)),
+        "people": people,
         "left": max(0, math.ceil((until - now).total_seconds() / 60)),
+        "timed": room.timed,
         "open": room.open_at(now),
+        "full": people >= social.ROOM_PEOPLE,
+        "scene": _room_scene(store, room),
     }
+
+
+def _room_scene(store: str | os.PathLike, room: social.Room) -> str:
+    """The focus place a room's host studies in, or last studied in."""
+    host = load_subscription(store, room.host)
+    if host is None:
+        return _focusplaces.SCENES[0].key
+    chosen = str((host.options.get("focus") or {}).get("scene") or "")
+    return chosen if chosen in _focusplaces.BY_KEY else str(focus_scene(host)["key"])
+
+
+def start_in_room(
+    store: str | os.PathLike,
+    code: str,
+    *,
+    tz: str,
+    lang: str | None = None,
+    look: object = "",
+    now: datetime | None = None,
+) -> Subscription:
+    """D418 (the owner: "focus insieme facile"): who opens a room's link and has no plan studies at once. A
+    plan with nothing planned in it is made and kept as anyone's who has not saved theirs yet (D357), and its
+    first session is the room's, in the place the room is studied in. Its exams are asked once the session
+    has ended (`came_by_room`). Refused, and nothing kept, when the room has ended or is full."""
+    now = now or datetime.now(UTC)
+    view = study_room_public(store, code, now)
+    if view is None or not view["open"]:
+        raise InvalidInput(_("this study room has ended"))
+    made = start_subscription(tz=tz, now=now, lang=lang, draw=True, typed=True)
+    # Silent at first: they may be beside whoever sent the link, and no tap of theirs asked for a sound.
+    made = begin_first_run(set_focus_scene(made, scene=view["scene"], sound="off"), typed=True, look=look)
+    state = {**made.options["first_run"], "room": view["course"]}
+    made = replace(made, options={**made.options, "first_run": state})
+    save_subscription(store, made)
+    try:
+        return update_subscription(store, made.token, lambda s: join_study_room(store, s, code, now)) or made
+    except ServiceError:
+        delete_subscription(store, made.token)  # full, or ended, in the meantime
+        raise
+
+
+def came_by_room(subscription: Subscription) -> str:
+    """The course of the room whose link made this plan (D418), until its exams are asked; "" otherwise."""
+    state = first_run(subscription) or {}
+    return str(state.get("room") or "") if state.get("step") == "exams" else ""
 
 
 # -- the study map (D133) ----------------------------------------------------------------
@@ -28921,6 +29048,7 @@ BROUGHT_WAYS = {
     "new": "The invitation",
     "front": "The front page",
     "begin": "The first question",
+    "room": "A study room's link",
     "model": "A free model in the browser",
     "no-model": "No free model in the browser",
     "model-used": "Checked by the browser's free model",

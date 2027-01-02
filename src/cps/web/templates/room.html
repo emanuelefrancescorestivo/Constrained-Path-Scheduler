@@ -1,25 +1,39 @@
 {% extends "base.html" %}
-{% from "_invite.html" import ways with context %}
 {% block title %}{{ _("Study {course} together", course=view.course) }} · {{ APP }}{% endblock %}
-{% block head %}{% if not token %}<script type="module" src="{{ asset('invite.js') }}"></script>{% endif %}{% endblock %}
+{% block head %}{% if not token %}<script type="module" src="{{ asset('invite.js') }}"></script><script type="module" src="{{ asset('home.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 {# D241: a study room. Anyone with its link sees its course, how many are in and the minutes
-   left, never who; this device's plan (remembered by pwa.js) is offered to join with
-   (invite.js). From one's own plan, one tap joins: the session running goes in the room, or
-   one starts on its course. #}
-<div class="card invitation"{% if not token %} data-invite="{{ view.code }}" data-join-path="room"{% endif %}>
-  <span class="way-icon" aria-hidden="true">{{ lucide('users') }}</span>
-  <h1>{{ _("Study {course} together", course=view.course) }}</h1>
-  {% if view.open %}
-  <p>{{ _n("{n} student is studying it now; {minutes} min left.", "{n} students are studying it now; {minutes} min left.", view.people, minutes=view.left) }}</p>
-  <p class="hint">{{ _("Each studies with their own plan and timer; the room gives you the same end and shows who is in.") }}</p>
-  {% if token %}
-  <form method="post" action="/p/{{ token }}/room/{{ view.code }}/join"><button type="submit" class="btn btn-primary btn-block">{% if running %}{{ _("Join with the session you have running") }}{% else %}{{ _("Join and start studying") }}{% endif %}</button></form>
+   left, never who. D418 (the owner: "focus insieme facile"): who has no plan is in with one tap, and the
+   plan is offered once they have studied; who has one on this device (pwa.js remembers it, invite.js) goes
+   in with that, and who has it elsewhere signs in and comes back here. From one's own plan, one tap joins:
+   the session running goes in the room, or one starts on its course. It looks like the place it is in. #}
+<div class="room-door"{% if not token %} data-invite="{{ view.code }}" data-join-path="room"{% endif %}>
+  <section class="start-scene" data-scene="{{ view.scene }}">
+    <img src="{{ asset('places/' ~ view.scene ~ '-0.webp') }}" alt="">
+    {% if view.open and view.timed %}<p class="room-time">{{ _h("<b>{n}</b> min left", n=view.left) }}</p>{% endif %}
+    <h1>{{ _("Study {course} together", course=view.course) }}</h1>
+    {% if view.open %}<p class="start-day">{{ _n("{n} student is studying it now", "{n} students are studying it now", view.people) }}</p>{% endif %}
+  </section>
+  <div class="card room-ways">
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  {% if not view.open or view.full %}
+    {% if not error %}<p>{% if view.open %}{{ _("This study room is full.") }}{% else %}{{ _("This study room has ended.") }}{% endif %}</p>{% endif %}
+    <p><a class="btn btn-primary btn-block" href="{{ '/p/' ~ token ~ '/focus' if token else '/' }}">{% if token %}{{ _("Start your own session") }}{% else %}{{ _("See what {app} does", app=APP) }}{% endif %}</a></p>
+  {% elif token %}
+    <form method="post" action="/p/{{ token }}/room/{{ view.code }}/join"><button type="submit" class="btn btn-primary btn-lg btn-block">{% if running %}{{ _("Join with the session you have running") }}{% else %}{{ _("Join and start studying") }}{% endif %}</button></form>
+    <p class="hint">{{ _("Each studies with their own plan and timer; the room gives you the same end and shows who is in.") }}</p>
   {% else %}
-  {{ ways(_("Join with my plan"), _("No plan yet? Start one, then open this link again"), _("Your plan is on another device? Open this link there.")) }}
+    <p data-join-with hidden><a class="btn btn-primary btn-lg btn-block" data-join-mine>{{ _("Join with my plan") }}</a></p>
+    {# Still there for who has a plan on this device, in second place: it may be one that was deleted. #}
+    <form method="post" action="/r/{{ view.code }}/in">
+      <input type="hidden" name="lang" value="{{ lang() }}">
+      <input type="hidden" name="tz" value="Europe/Paris" data-tz>
+      <button type="submit" class="btn btn-primary btn-lg btn-block" data-join-start>{{ _("Study with them now") }}</button>
+    </form>
+    <p class="hint" data-join-new>{{ _("No account, and nothing to fill in.") }}</p>
+    <p class="room-else" data-join-new><a href="/account/signin?next=/r/{{ view.code }}">{{ _("I have a plan: sign in") }}</a></p>
   {% endif %}
-  {% else %}
-  <p>{{ _("This study room has ended.") }}</p>
-  {% endif %}
+  </div>
+  {% if not token and view.open %}<p class="hint room-about">{{ _("{app} plans your revision around your classes. It is free, and made by a student.", app=APP) }} {{ _h('By going in you accept the <a href="{terms}">terms</a>; the <a href="{privacy}">privacy notice</a> says what is kept.', terms="/terms?lang=" ~ lang(), privacy="/privacy?lang=" ~ lang()) }}</p>{% endif %}
 </div>
 {% endblock %}

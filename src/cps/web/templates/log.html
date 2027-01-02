@@ -6,6 +6,12 @@
 {# D318 (AUDIT 236): Finish has already kept the session; this page only adds to it. A session too
    short to be kept on its own, or written by hand, waits for Save, as before. #}
 {% set kept = draft.post %}
+{# D417 (the owner, of a session of a minute: "possiamo mettere l'opzione di scartare?"): thrown away from here, in a
+   tap; the way back is on the page after. One too short to be kept by itself is asked about first. #}
+{% set can_drop = draft.timed and not error and not by_hand and (kept or draft.ended) %}
+{% macro short() %}{% if can_drop and not kept %}<div class="run-short"><p>{{ _("Too short to go in your diary by itself.") }}</p><div><button type="submit" form="drop-session" class="btn btn-tinted">{{ lucide("trash-2") }}{{ _("Discard") }}</button><button type="submit" form="log-form" class="btn btn-plain">{{ _("Save it anyway") }}</button></div></div>{% endif %}{% endmacro %}
+{# D419: the first one ends in a tap, "Done"; what one may say of it is folded, for the sessions after. #}
+{% set folded = first and kept %}
 {% if first or done %}
 {# The first session of a first run (D107): its summary before the diary's
    questions, as Strava shows a saved activity. Since D177 every timed session ends
@@ -18,7 +24,8 @@
   {% if not card %}<div class="run-hero">{{ mascot("cheer", uid="done") }}</div>{% endif %}
   <h1 class="run-big">{% if first %}{{ _("First session done!") }}{% else %}{{ _("Session complete!") }}{% endif %}</h1>
   {% if done and not first and (done.goal or done.whole) %}<p class="run-cheer">{% if done.goal %}{{ _("You reached your length: {time}.", time=done.goal) }}{% else %}{{ _("You stayed with it the whole time.") }}{% endif %}</p>{% endif %}
-  {% if kept %}<p class="run-kept">{{ lucide("circle-check") }}{{ _("In your diary") }}</p>{% endif %}
+  {% if kept %}<p class="run-kept">{{ lucide("circle-check") }}{{ _("In your diary") }}{% if can_drop %}<button type="submit" form="drop-session" class="btn btn-sm btn-plain">{{ _("Discard") }}</button>{% endif %}</p>
+  {% else %}{{ short() }}{% endif %}
   {# D320: the place the session was spent in, as it was left; what it says is the session's minutes. #}
   {% if card %}{{ postcard(card, today, "postcard") }}{% endif %}
   {# D416 (the owner's "completion summary"): the session at a glance, its time against the length chosen, what it
@@ -53,13 +60,21 @@
     {% endif %}
   </section>
   {% endif %}
+  {# D418: who came by a study room's link has no plan yet: now that they have studied, it is offered. #}
+  {% if after_room %}
+  <section class="card run-plan">
+    <h2>{{ _("And your exams?") }}</h2>
+    <p>{{ _("A name and a day are enough: the app says what to study, and when.") }}</p>
+    <p><a class="btn btn-primary btn-lg btn-block" href="/p/{{ token }}/settings?new=1">{{ _("Make my plan") }}</a></p>
+  </section>
+  {% endif %}
   <div class="run-stats">
-    {% if card %}<p><b>{{ _("{done} of {n}", done=card.seen, n=card.of) }}</b><small>{{ _("moments seen") }}</small></p>
-    {% else %}<p><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>{% endif %}
-    {% if first %}<p><b>{{ _("Day 1") }}</b><small>{{ _("of your streak") }}</small></p>
-    {% elif done.streak %}<p class="run-streak{% if done.streak_new %} is-new{% endif %}"><b>{{ lucide("flame", "run-flame") }}{{ done.streak }}</b><small>{{ _n("day in a row", "days in a row", done.streak) }}</small></p>{% endif %}
-    {% if done and done.turned %}<p><b>{{ done.turned }}</b><small>{{ _n("temptation turned away", "temptations turned away", done.turned) }}</small></p>{% endif %}
-    {% if done and done.points and not first %}<p class="run-points"><b>+{{ done.points }}</b><small>{{ _("points") }}</small></p>
+    {% if card %}{% if card.seen %}<p class="stat"><b>{{ _("{done} of {n}", done=card.seen, n=card.of) }}</b><small>{{ _("moments seen") }}</small></p>{% endif %}
+    {% else %}<p class="stat"><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>{% endif %}
+    {% if first %}<p class="stat"><b>{{ _("Day 1") }}</b><small>{{ _("of your streak") }}</small></p>
+    {% elif done.streak %}<p class="stat run-streak{% if done.streak_new %} is-new{% endif %}"><b>{{ lucide("flame", "run-flame") }}{{ done.streak }}</b><small>{{ _n("day in a row", "days in a row", done.streak) }}</small></p>{% endif %}
+    {% if done and done.turned %}<p class="stat"><b>{{ done.turned }}</b><small>{{ _n("temptation turned away", "temptations turned away", done.turned) }}</small></p>{% endif %}
+    {% if done and done.points and not first %}<p class="stat run-points"><b>+{{ done.points }}</b><small>{{ _("points") }}</small></p>
     {% elif draft.course and not card %}<p><b class="run-course">{{ draft.course }}</b><small>{{ _("studied") }}</small></p>{% endif %}
   </div>
   {# D220: the streak's moment on the day's first session: the week, each day as Progress judges it. #}
@@ -93,10 +108,10 @@
   {% endif %}
   {% if done and done.points and not first %}<p class="hint">{{ _("Share what you did: once a classmate vouches for it, {n} more.", n=done.proof) }}</p>{% endif %}
   {# D350: a gift from Spark, after the first session and then a little further each time. #}
-  {% if done and done.gift %}<p class="run-show"><a class="btn btn-primary btn-block btn-lg run-gift" href="/p/{{ token }}/rewards#gifts">{{ lucide("gift") }}{{ _("Spark has a gift for you: open it") }}</a></p>{% endif %}
+  {% if done and done.gift %}<p class="run-show"><a class="btn btn-{{ "tinted" if first else "primary" }} btn-block btn-lg run-gift" href="/p/{{ token }}/rewards#gifts">{{ lucide("gift") }}{{ _("Spark has a gift for you: open it") }}</a></p>{% endif %}
   {# D206: what this session unlocks for the focus page. #}
   {% if done and done.unlocks %}<p class="run-unlocks"><a href="/p/{{ token }}/rewards">{{ lucide("gift") }}{{ _("This session unlocks: {names}", names=done.unlocks | join(", ")) }}</a></p>{% endif %}
-  {% if card %}<p class="run-show"><button type="button" class="btn btn-primary btn-block btn-lg" id="send-postcard" data-scene="{{ card.key }}" data-seen="{{ card.seen }}" data-name="repetita-{{ card.key }}.png" hidden>{{ lucide("mail") }}{{ _("Send the postcard") }}</button></p>{% endif %}
+  {% if card and (kept or not can_drop) %}<p class="run-show"><button type="button" class="btn btn-{{ "tinted" if first else "primary" }} btn-block btn-lg" id="send-postcard" data-scene="{{ card.key }}" data-seen="{{ card.seen }}" data-name="repetita-{{ card.key }}.png" hidden>{{ lucide("mail") }}{{ _("Send the postcard") }}</button></p>{% endif %}
   {% if done and not first and trace %}
   {# D376: the session's trace, a segment a minute, grown here; Share hands its picture over in one tap. #}
   <figure class="run-trace" data-trace-card='{{ trace | tojson }}' hidden><a href="/p/{{ token }}/show?what=session"><canvas></canvas></a>
@@ -115,14 +130,16 @@
     </div>
   </form>
   {% endif %}
-  <p class="muted">{% if kept %}{{ _("Two taps say how it went, if you like.") }}{% if done and done.long %} {{ _("It was long: if the timer was left on, change the minutes.") }}{% endif %}{% else %}{{ _("Two taps say how it went, then save it.") }}{% endif %}</p>
+  {% if not folded %}<p class="muted">{{ _("Two taps say how it went, if you like.") }}{% if done and done.long %} {{ _("It was long: if the timer was left on, change the minutes.") }}{% endif %}</p>{% endif %}
 </div>
 {% endif %}
 {% if lock and lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Turn your phone's Focus off") }}</a></p>{% endif %}
+{% if folded %}<details class="log-more"><summary>{{ _("Say more about it") }}</summary>{% endif %}
 <div class="page-title">
   {% if first or done %}<h2>{{ _("How was it?") }}</h2>{% else %}<h1>{{ _("How was it?") }}</h1>{% endif %}
   {% if draft.timed %}<p>{{ _n("{n} minute focused", "{n} minutes focused", draft.minutes | int) }}{% if draft.checked %} · {% if draft.interruptions %}{{ _n("left the app {n} time ({minutes} min)", "left the app {n} times ({minutes} min)", draft.interruptions | int, minutes=draft.away_minutes) }}{% else %}{{ _("focused the whole time") }}{% endif %}{% else %} · {{ _("timed, focus not checked") }}{% endif %}</p>{% endif %}
 </div>
+{% if not (first or done) %}{{ short() }}{% endif %}
 {% if question %}
 {# The answer to the question the session opened with (D128). #}
 <div class="card section opener-answer">
@@ -165,7 +182,7 @@
   <fieldset class="card section">
     <legend>{{ _("Perceived effort") }}</legend>
     <div class="scale" role="radiogroup" aria-label="{{ _('Perceived effort, 1 to 10') }}">
-      {% for n in range(1, 11) %}<label class="pill"><input type="radio" name="effort" value="{{ n }}"{% if not kept %} required{% endif %}{% if (draft.effort | string) == (n | string) %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}
+      {% for n in range(1, 11) %}<label class="pill"><input type="radio" name="effort" value="{{ n }}"{% if not draft.timed %} required{% endif %}{% if (draft.effort | string) == (n | string) %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}
     </div>
     <p class="scale-ends"><span>{{ _("very easy") }}</span><span>{{ _("all out") }}</span></p>
   </fieldset>
@@ -173,7 +190,7 @@
   <fieldset class="card section">
     <legend>{{ _("Progress") }}</legend>
     <div class="pills" role="radiogroup" aria-label="{{ _('How far you got') }}">
-      {% for n, word in ((1, "stuck"), (2, "a little"), (3, "steady"), (4, "good"), (5, "a breakthrough")) %}<label class="pill"><input type="radio" name="progress" value="{{ n }}"{% if not kept %} required{% endif %}{% if (draft.progress | string) == (n | string) %} checked{% endif %}><span>{{ _(word) }}</span></label>{% endfor %}
+      {% for n, word in ((1, "stuck"), (2, "a little"), (3, "steady"), (4, "good"), (5, "a breakthrough")) %}<label class="pill"><input type="radio" name="progress" value="{{ n }}"{% if not draft.timed %} required{% endif %}{% if (draft.progress | string) == (n | string) %} checked{% endif %}><span>{{ _(word) }}</span></label>{% endfor %}
     </div>
   </fieldset>
 
@@ -209,8 +226,10 @@
     {% if profile %}<p class="hint">{{ _("Every session stays in your diary, whoever sees it.") }}</p>
     {% else %}<p class="hint">{{ _h('To share sessions, <a href="{href}">choose a handle</a>. Until then they stay in your diary, for you only.', href="/p/" ~ token ~ "/profile") }}</p>{% endif %}
   </fieldset>
-  <div class="sticky-actions"><button type="submit" class="btn btn-primary btn-block">{{ _("Save") }}</button></div>
+  <div class="sticky-actions{% if can_drop %} is-pair{% endif %}">{% if can_drop %}<button type="submit" form="drop-session" class="btn">{{ _("Discard") }}</button>{% endif %}<button type="submit" class="btn btn-primary btn-block">{{ _("Save") }}</button></div>
 </form>
-{% if kept and not error %}<form method="post" action="/p/{{ token }}/focus/cancel" class="log-drop"><input type="hidden" name="post" value="{{ kept }}"><button type="submit" class="btn btn-sm btn-plain">{{ _("Don't keep this session") }}</button></form>{% endif %}
+{% if folded %}</details>
+{% if not after_room %}<p class="sticky-actions run-over"><a class="btn btn-primary btn-block" href="/p/{{ token }}">{{ _("Go to Today") }}</a></p>{% endif %}{% endif %}
+{% if can_drop %}<form method="post" action="/p/{{ token }}/log/drop" id="drop-session"><input type="hidden" name="post" value="{{ kept or '' }}"><input type="hidden" name="ended" value="{{ draft.ended or '' }}"></form>{% endif %}
 {% if courses %}<datalist id="qa-courses">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}
 {% endblock %}

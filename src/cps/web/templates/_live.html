@@ -12,7 +12,7 @@
 {% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
 {% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
 {% set sc = focus.scene %}
-<main class="live{% if focus.pausing %} is-pausing{% endif %}{% if focus.ritual %} is-arriving{% endif %}" data-scene="{{ sc.key }}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-begun="{{ focus.begun }}" data-more="{{ focus.more }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
+<main class="live{% if focus.pausing %} is-pausing{% endif %}{% if focus.ritual %} is-arriving{% endif %}" data-scene="{{ sc.key }}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-begun="{{ focus.begun }}" data-more="{{ focus.more }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}"{% if room and room.calls %} data-calls{% endif %} data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
   <div class="live-scene" aria-hidden="true"><img src="{{ asset(sc.picture) }}" alt=""><canvas id="live-scene" data-scene="{{ sc.key }}"></canvas></div>
 
   <header class="live-top">
@@ -23,7 +23,7 @@
     </div>
     {# D358: shown by the script where the browser can keep a window over the others. #}
     <button type="button" class="live-key live-float-key" id="live-float" aria-pressed="false"{% if dashboard == "yes" %} data-try{% endif %} hidden>{{ lucide("picture-in-picture-2") }}<span>{{ _("Keep in sight") }}</span></button>
-    <button type="button" class="live-key live-people-key" popovertarget="live-people" aria-label="{% if alongside %}{{ _n('{n} classmate studying with you', '{n} classmates studying with you', alongside | length) }}{% else %}{{ _('Study together') }}{% endif %}">{% if alongside %}<span class="live-faces">{% for s in alongside[:3] %}{{ avatar(s, "sm") }}{% endfor %}</span>{% if alongside | length > 3 %}<b>+{{ alongside | length - 3 }}</b>{% endif %}{% else %}{{ lucide("users") }}{% endif %}</button>
+    <button type="button" class="live-key live-people-key" popovertarget="live-people" aria-label="{% if alongside %}{{ _n('{n} classmate studying with you', '{n} classmates studying with you', alongside | length) }}{% else %}{{ _('Study together') }}{% endif %}">{% if alongside %}<span class="live-faces">{% for s in alongside[:3] %}{{ avatar(s, "sm") }}{% endfor %}</span>{% if alongside | length > 3 %}<b>+{{ alongside | length - 3 }}</b>{% endif %}{% else %}{{ lucide("users") }}{% endif %}{% if room and room.open %}<b id="room-count"{% if room.people | length == 1 %} hidden{% endif %}>{{ room.people | length }}</b>{% endif %}</button>
   </header>
 
   <div class="live-work">
@@ -160,11 +160,11 @@
          the minutes left, kept up by the heartbeat (focus.js); leaving keeps the session. #}
       <section class="focus-room" id="room" aria-labelledby="room-title">
       {% if room and room.open %}
-        <div class="room-head"><h3 id="room-title">{{ _("Studying together") }}</h3><span>{{ _("ends at {time}", time=room.ends) }} · <span id="room-left" data-words="{{ _('{n} min left') }}">{{ _("{n} min left", n=room.left) }}</span></span></div>
+        <div class="room-head"><h3 id="room-title">{% if room.people | length == 1 %}{{ _("Send the link: who opens it is in at once") }}{% else %}{{ _("In your room") }}{% endif %}</h3><span>{{ _("ends at {time}", time=room.ends) }} · <span id="room-left" data-words="{{ _('{n} min left') }}">{{ _("{n} min left", n=room.left) }}</span></span></div>
         <p class="room-who" id="room-who" data-someone="{{ _('a classmate') }}">{% for p in room.people %}{% if p.handle %}@{{ p.handle }}{% else %}{{ _("a classmate") }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
         {% set words = _("Study {course} with me now on Repetita, same timer: {link}", course=room.course, link=room_url) %}
         <p class="room-send">
-          <a class="btn btn-primary btn-sm" href="https://wa.me/?text={{ words | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("WhatsApp") }}</a>
+          <a class="btn btn-primary" href="https://wa.me/?text={{ words | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("Send on WhatsApp") }}</a>
           <button type="button" class="btn btn-sm" data-share data-share-text="{{ words }}" hidden>{{ _("Share") }}</button>
           <button type="button" class="btn btn-sm" data-copy="#room-link" hidden>{{ _("Copy the link") }}</button>
           <textarea id="room-link" hidden readonly>{{ room_url }}</textarea>
@@ -172,7 +172,7 @@
         <form method="post" action="/p/{{ token }}/focus/room/leave" data-async data-quiet data-region="#people-body"><button type="submit" class="btn btn-plain btn-sm">{{ _("Leave the room") }}</button></form>
       {% else %}
         <h3 id="room-title">{{ _("Open a room") }}</h3>
-        <p class="hint">{{ _("A link to send on WhatsApp: classmates join with their own plan, and you all end at the same time.") }}</p>
+        <p class="hint">{{ _("A link to send on WhatsApp: who opens it studies with you at once, even without a plan, and all of you end together.") }}</p>
         <form method="post" action="/p/{{ token }}/focus/room" data-async data-quiet data-region="#people-body"><button type="submit" class="btn btn-tinted btn-sm">{{ lucide('users') }} {{ _("Open a room") }}</button></form>
       {% endif %}
       </section>

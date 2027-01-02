@@ -83,11 +83,22 @@ async function signIn(button) {
         userHandle: text(got.response.userHandle),
       },
     });
-    location.assign(answer.go);
+    const next = document.querySelector('input[name="next"]')?.value ?? ""; // D418: back to the room they came from
+    location.assign(next.startsWith("/r/") ? next : answer.go);
   } catch (error) {
     if (!cancelled(error)) say(status, error.message || t("That did not work. Try again."));
     button.disabled = false;
   }
+}
+
+// D419: on the page that saves a new plan the face or the finger comes before the password, where this very device
+// has one: a passkey kept on another would be more to do than a password, not less.
+if (supported && document.querySelector("[data-passkey-first]")) {
+  window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.().then((here) => {
+    if (!here) return;
+    for (const part of document.querySelectorAll("[data-passkey-first]")) part.hidden = false;
+    document.querySelector(".run-save .signup .btn-primary")?.classList.remove("btn-primary");
+  }).catch(() => {});
 }
 
 if (supported) {

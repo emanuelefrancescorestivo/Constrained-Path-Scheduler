@@ -303,7 +303,7 @@ def test_the_class_link_s_courses_wait_for_their_day_alone(tmp_path):
         course = service.class_page_view(web.root, code)["courses"][0]["course"]
         token = _tapped(web, "0am", **{"class": code})
         page = unescape(web.get(f"/p/{token}/settings?new=1").text)
-        assert f"<b>{course}</b>" in page and "Setting up, step 2 of 6" in page
+        assert f"<b>{course}</b>" in page and "Setting up, step 2 of 4" in page
         # Left without a day, it is left out; nothing is guessed.
         _exams(web, token, ("Analisi 1", "2027-01-20"))
         assert [s["name"] for s in service.load_subscription(web.root, token).subjects] == ["Analisi 1"]

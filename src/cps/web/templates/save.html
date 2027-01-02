@@ -3,12 +3,23 @@
    opens the app all the same, where a line on each page says until when the plan is kept. Without a plan
    (`token`), the account made first, as D94 had it, by whoever comes from a page kept since then. #}
 {% block title %}{{ _("Save your plan") if token else _("Make your account") }} · {{ APP }}{% endblock %}
+{% block head %}{% if token %}<script type="module" src="{{ asset('passkeys.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 <div class="run run-save">
 {% if token and run %}{% with at = "plan" %}{% include "_steps.html" %}{% endwith %}{% endif %}
 <h1>{{ _("Save your plan") if token else _("Make your account") }}</h1>
-{% if token and unsaved %}<p class="muted">{{ _("With your e-mail it opens on your phone, your laptop, anywhere. Not saved, it stays in this browser until {day}.", day=unsaved.until) }}</p>{% endif %}
+{% if token and unsaved %}<p class="muted">{{ _("Saved, it opens on your phone, your laptop, anywhere. Not saved, it stays in this browser until {day}.", day=unsaved.until) }}</p>
+{% elif token %}<p class="muted">{{ _("With an e-mail and a password it opens even where your face or your fingerprint does not.") }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{# D419: a face or a finger before a password of twelve letters, where the device has one (passkeys.js). #}
+{% if token and unsaved and not error %}
+<section class="card way save-face" data-passkey-first hidden>
+  <p><button type="button" class="btn btn-primary btn-lg btn-block" data-passkey-add="/p/{{ token }}/passkeys/options" data-passkey-save="/p/{{ token }}/passkeys?then=save">{{ lucide("scan-face") }}{{ _("Save it with my face or fingerprint") }}</button></p>
+  <p class="hint">{{ _("Nothing to remember: it opens wherever your phone keeps your passkeys.") }}</p>
+  <p class="alert" data-passkey-status role="status" aria-live="polite" hidden></p>
+</section>
+<p class="save-or" data-passkey-first hidden>{{ _("or with your e-mail") }}</p>
+{% endif %}
 <form method="post" action="{% if token %}/p/{{ token }}/save{% else %}/account/signup?lang={{ lang() }}{% endif %}" class="card way account-form signup">
   {% if not token %}<input type="hidden" name="lang" value="{{ lang() }}">{% endif %}
   {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}

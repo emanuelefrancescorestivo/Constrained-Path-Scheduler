@@ -104,7 +104,7 @@ PLAN_PATH = re.compile(r"^/(?:p|s)/([A-Za-z0-9_-]{22,64})(?:/|$)")
 # D233: a session shared as a link, its page and its card, in the language it was sent in.
 SHARED_PATH = re.compile(r"^/shared/([A-Za-z0-9_-]{12})(?:\.svg)?$")
 # Where signing in may lead back to: one of a plan's pages, nothing else (D94).
-NEXT_PATH = re.compile(r"/(?:p|s)/[A-Za-z0-9_-]{22,64}(?:/[A-Za-z0-9_./-]*)?")
+NEXT_PATH = re.compile(r"/(?:p|s)/[A-Za-z0-9_-]{22,64}(?:/[A-Za-z0-9_./-]*)?|/r/[A-Za-z0-9_-]{12}")
 # The cookie a signed-in device keeps (D94): a random value, nothing else.
 SESSION_COOKIE = "cps_session"
 POINT_COOKIE = "cps_point"  # D268: the owner's devices that point at things
@@ -579,6 +579,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     starts = Limiter(*config.start_limit)
     changes = Limiter(*config.change_limit)
     undo = Undo()  # D412: the last change by hand on a calendar
+    drops = Undo()  # D417: the focus session thrown away last, with its entry in the diary
     weeks = Undo(WEEK_KEPT)  # D414: the plan as it was before the student began to set their week
     works = Limiter(*config.work_limit)
     errors_in = Limiter(10, 60.0)  # browser errors per address and minute (D43)
@@ -856,11 +857,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             ("plan", words("Your plan"), f"/p/{token}/start/plan"),
             ("moodle", words("Moodle"), f"/p/{token}/start/moodle"),
             ("class", words("Your class"), f"/p/{token}/start/class"),
-            ("pledge", words("First session"), f"/p/{token}/start/pledge"),
         ]
         out = {"week"} if state.get("typed") else set()
-        if not state.get("class"):
-            out.add("class")
+        out.add("moodle" if state.get("class") else "class")  # D419
         return [{"key": k, "name": n, "href": h} for k, n, h in found if k not in out]
 
     def page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
@@ -1201,8 +1200,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         return keep_signed_in(RedirectResponse(go, 303), request, value)
 
     def where_next(account: service.Account, wanted: str = "") -> str:
-        if wanted and NEXT_PATH.fullmatch(wanted) and account.token and wanted.split("/")[2] == account.token:
-            return wanted
+        if wanted and NEXT_PATH.fullmatch(wanted) and account.token:
+            if wanted.startswith("/r/") and load(account.token) is not None:
+                return f"/p/{account.token}/room/{wanted.split('/')[2]}"  # D418: the room, with their plan
+            if wanted.split("/")[2] == account.token:
+                return wanted
         if account.token and load(account.token) is not None:
             return f"/p/{account.token}/open"
         return "/start"
@@ -1417,12 +1419,19 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if unsaved_here(request, token) is None:
+        owner = owner_here(request, token)
+        if owner is None or not owner.guest:
             return RedirectResponse(f"/p/{token}", 303)
         return page(request, "save.html", token=token, tab="settings", new=True)
 
     def running(subscription: service.Subscription) -> bool:
         return service.first_run(subscription) is not None
+
+    def goes_on(subscription: service.Subscription) -> str:
+        """Once saved: the first run where it was; saved later, from the bar, Today."""
+        step = (service.first_run(subscription) or {}).get("step", "today")
+        here = f"/p/{subscription.token}"
+        return f"{here}/start/{step}" if step in FIRST_RUN_PAGES else here
 
     @app.post("/p/{token}/save", response_class=HTMLResponse)
     async def save_plan(request: Request, token: str) -> Response:
@@ -1456,10 +1465,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         sent = "sent"
         if account.confirmed is None:
             sent = send_mail(service.confirmation_mail(store, account, base(request), config.clock()))
-        # The first run goes on where it was; saved later, from the bar, Today says so.
-        step = (service.first_run(subscription) or {}).get("step", "today")
-        on = f"/p/{token}/start/{step}" if step in FIRST_RUN_PAGES else f"/p/{token}"
-        go = f"{on}?saved={'kept' if sent == 'sent' else 'kept_only'}"
+        go = f"{goes_on(subscription)}?saved={'kept' if sent == 'sent' else 'kept_only'}"
         if account.id != guest.id:  # the address had an account without a plan: it has this one now
             return signed_in_to(request, account, go)
         return RedirectResponse(go, 303)
@@ -2198,6 +2204,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "league_week": service.league_result(subscription, now),
             # Last week's pledge, said in the week after (D227).
             "pledge_week": service.pledge_result(store, subscription, now),
+            # The first one, from the third day (D419).
+            "promise": service.promise_ask(subscription, now),
             # What is new in the app, told once (D286).
             "news": service.news_today(subscription, now),
             # Today as the app's home (D140): the day at a glance, and classmates.
@@ -2253,6 +2261,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             recalled=context["recalled"],
             league=context["league_week"],
             pledge=context["pledge_week"],
+            promise=context["promise"],
             semester=context["semester_over"],
             holiday=context["holiday"],
             news=context["news"],
@@ -2283,7 +2292,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         return context
 
     @app.get("/p/{token}", response_class=HTMLResponse)
-    def today(request: Request, token: str, reported: str | None = None, saved: str = "") -> HTMLResponse:
+    def today(
+        request: Request, token: str, reported: str | None = None, saved: str = "", moodle: int = -1
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -2295,6 +2306,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             if reported in {**OUTCOME_WORDS, **RECALL_WORDS}
             else None,
             saved=_notice(saved),
+            moodle=moodle,  # D419: connected in the first run, whose next page is this one
         )
 
     @app.get("/p/{token}/week", response_class=HTMLResponse)
@@ -2782,7 +2794,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/focus", response_class=HTMLResponse)
     def focus(
-        request: Request, token: str, place: str = "", cheered: str = "", method: str = ""
+        request: Request, token: str, place: str = "", cheered: str = "", method: str = "", dropped: int = 0
     ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
@@ -2800,6 +2812,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             "focus.html",
             token=token,
             focus=focus_now,
+            dropped=bool(dropped) and not running and drops.beside(token, config.clock())[0],  # D417
             look=service.focus_look(subscription),  # D206: the ring chosen
             scene=service.focus_scene(subscription),  # D320: the places, and the one last chosen
             # D135: before a session, the tip for it; none while the timer runs.
@@ -3045,7 +3058,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D320: where it is spent and what is heard there, as the page says, or as last chosen.
             said = {k: str(form[k])[:20] for k in ("scene", "sound") if k in form}
             current = focus_ways(service.set_focus_scene(current, **said) if said else current, form)
-            return service.start_focus(
+            together = form.get("room") == "1"
+            begun = service.start_focus(
                 current,
                 course,
                 sid=sid,
@@ -3065,9 +3079,11 @@ def create_app(config: Config | None = None) -> FastAPI:
                 rhythm=str(form.get("rhythm") or "")[:3]
                 if form.get("rhythm_set")
                 else service.focus_rhythm_default(current),
-                ritual=service.ritual_on(current),  # D377: the aim, the way and a breath, before the clock
+                # D377: the aim, the way and a breath, before the clock; none with others (D418), who wait.
+                ritual=not together and service.ritual_on(current),
                 now=config.clock(),
             )
+            return service.open_study_room(store, begun, config.clock()) if together else begun
 
         done = await focus_change(request, token, change, "focus")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
@@ -3246,14 +3262,58 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/r/{code}", response_class=HTMLResponse)
     def room_link(request: Request, code: str) -> Response:
         """D241: a study room as anyone with its link sees it: its course, how many are in and the
-        minutes left, and the way in with the plan this device remembers (invite.js)."""
+        minutes left, and the way in: with the plan this device is signed in to or remembers (invite.js),
+        or with none (D418)."""
         view = service.study_room_public(store, code[:20], config.clock())
         if view is None:
-            message = service.translate("this link was taken down or has expired")
-            return unlisted(
-                page(request, "message.html", 404, title=service.translate("Not found"), message=message)
+            return no_room(request)
+        account = signed(request) if config.accounts else None
+        if account is not None and account.token and load(account.token) is not None:
+            return unlisted(RedirectResponse(f"/p/{account.token}/room/{view['code']}", 303))
+        came(request, "room")
+        return unlisted(door(request, view))
+
+    def no_room(request: Request) -> Response:
+        message = service.translate("this link was taken down or has expired")
+        return unlisted(
+            page(request, "message.html", 404, title=service.translate("Not found"), message=message)
+        )
+
+    def door(request: Request, view: dict, status: int = 200, **context: Any) -> HTMLResponse:
+        return page(request, "room.html", status, view=view, palette=dict(service.PALETTE_START), **context)
+
+    @app.post("/r/{code}/in")
+    async def room_in(request: Request, code: str) -> Response:
+        """D418 (the owner: "focus insieme facile"): in the room at once, with no plan and no account. The
+        session is a guest's (D357), kept in this browser; its exams are asked when it ends."""
+        view = service.study_room_public(store, code[:20], config.clock())
+        if view is None:
+            return no_room(request)
+        account = signed(request) if config.accounts else None
+        if account is not None and account.token and load(account.token) is not None:
+            return RedirectResponse(f"/p/{account.token}/room/{view['code']}", 303)
+        if not starts.allow(client(request)):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        try:
+            subscription = await run_in_threadpool(
+                service.start_in_room,
+                store,
+                view["code"],
+                tz=str(form.get("tz") or "Europe/Paris").strip(),
+                lang=str(form.get("lang") or "") or None,
+                now=config.clock(),
             )
-        return unlisted(page(request, "room.html", view=view, palette=dict(service.PALETTE_START)))
+        except service.ServiceError as error:
+            seen = service.study_room_public(store, view["code"], config.clock()) or view
+            return unlisted(door(request, seen, 400, error=str(error)))
+        token = subscription.token
+        service.log_event(store, token, "start", "room")
+        answer = RedirectResponse(f"/p/{token}/focus#room", 303)
+        if config.accounts:
+            value = service.start_as_guest(store, token, config.clock(), _device(request))
+            keep_signed_in(answer, request, value)
+        return answer
 
     @app.get("/p/{token}/room/{code}", response_class=HTMLResponse)
     def room_page(request: Request, token: str, code: str) -> Response:
@@ -3547,6 +3607,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             if timed
             else service.share_default(subscription),
             first=timed and service.first_session(store, subscription),
+            after_room=timed and bool(service.came_by_room(subscription)),  # D418
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
             done=service.session_done_view(store, subscription, config.clock()) if timed else None,
             # D376: the session as the card it can be shared as, growing where its end is celebrated.
@@ -3620,10 +3681,49 @@ def create_app(config: Config | None = None) -> FastAPI:
                 tab="focus",
             )
         service.log_event(store, token, "logged", fields.get("visibility", ""))
+        if service.came_by_room(subscription):  # D418: studied first, and now the plan
+            return RedirectResponse(f"/p/{token}/settings?new=1&saved=room", 303)
         if service.first_run(subscription) is not None:
-            # The first session saved: then the question about reminders (D107).
-            return RedirectResponse(f"/p/{token}/start/remind", 303)
+            # The first session saved: Today, where a line asks about reminders (D107, D419).
+            return RedirectResponse(f"/p/{token}?saved=logged", 303)
         return RedirectResponse(f"/p/{token}/you/activities?saved=logged", 303)
+
+    @app.post("/p/{token}/log/drop")
+    async def log_drop(request: Request, token: str) -> Response:
+        """D417: the session just ended thrown away in a tap, to be taken back for a quarter of an hour."""
+        now = config.clock()
+        held: dict[str, Any] = {}
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            post, ended = str(form.get("post") or "")[:32], str(form.get("ended") or "")[:40]
+            fresh, entry = service.drop_session(store, current, post, ended, now)
+            held.update(was=current, entry=entry, gone=fresh is not current)
+            return fresh
+
+        done = await focus_change(request, token, change, "session dropped")
+        if isinstance(done, Response):
+            return done
+        if held["gone"]:
+            drops.keep(token, held["was"], done, now, held["entry"])
+        return RedirectResponse(f"/p/{token}/focus{'?dropped=1' if held['gone'] else ''}", 303)
+
+    @app.post("/p/{token}/log/undrop")
+    async def log_undrop(request: Request, token: str) -> Response:
+        """D417: thrown away by mistake: the session, its entry and the page that ends it, as they were."""
+        entry = drops.beside(token, config.clock())[1]
+        kept = drops.take(token, config.clock())
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            if kept is None:
+                raise service.nothing_to_undo()
+            return drops.back(current, *kept)
+
+        done = await focus_change(request, token, change, "session back")
+        if isinstance(done, Response):
+            return done
+        if entry is not None:
+            service.restore_session(store, entry)
+        return RedirectResponse(f"/p/{token}/log", 303)
 
     @app.post("/p/{token}/posts/{post_id}/delete")
     def post_delete(request: Request, token: str, post_id: str) -> Response:
@@ -3734,6 +3834,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             token=token,
             view=view,
             league=league,
+            people_ask=service.people_to_ask(store, subscription),  # D419
             news_here=news if news["lines"] else None,
             asks=service.asks_view(store, subscription, now),  # D409
             community_new=0,
@@ -8594,13 +8695,6 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.log_event(store, token, "topics", "class")
         return f"/p/{token}" if after == "today" else f"/p/{token}/start/{after}"
 
-    def people_next(token: str) -> str:
-        """After the first session and its reminders (D309): the questions about the people still
-        to ask, else Today."""
-        subscription = load(token)
-        step = service.first_run_people_next(store, subscription) if subscription else ""
-        return f"/p/{token}/start/{step}" if step else ""
-
     def first_run_page(
         request: Request, subscription: service.Subscription, step: str, status: int = 200, **extra: Any
     ) -> HTMLResponse:
@@ -8608,7 +8702,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         pledge; and, after the first session, reminders and the questions about the people."""
         token = subscription.token
         state = service.first_run(subscription) or {}
-        context: dict[str, Any] = {"token": token, "step": step}
+        # D419: in the first run's own order, or one of the questions Community opens with.
+        context: dict[str, Any] = {"token": token, "step": step, "in_order": setting_up(subscription)}
         if step == "you":
             current = service.profile_of(store, token)
             code = service.class_code(state.get("class"))
@@ -8691,6 +8786,14 @@ def create_app(config: Config | None = None) -> FastAPI:
         view = service.pledge_view(subscription, config.clock())
         return page(request, "pledge.html", token=token, pledge=view, tab="today")
 
+    @app.post("/p/{token}/promise/later")
+    def promise_later(token: str, request: Request) -> Response:
+        """D419: "Not now" to the first promise."""
+        now = config.clock()
+        if service.update_subscription(store, token, lambda s: service.promise_put_off(s, now)) is None:
+            return missing(request)
+        return RedirectResponse(f"/p/{token}", 303)
+
     @app.post("/p/{token}/pledge")
     async def pledge_sign(request: Request, token: str) -> Response:
         subscription = load(token)
@@ -8711,6 +8814,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         if service.first_run(subscription) is not None:
             return True
         return step in service.FIRST_RUN_PEOPLE and service.first_run_people(subscription)
+
+    def setting_up(subscription: service.Subscription) -> bool:
+        """Whether the first run is still before Today: the class is then a step of it, and otherwise one
+        of Community's questions about the people (D419). Who came by a study room's link is in the app
+        already, their exams not asked yet (D418)."""
+        step = (service.first_run(subscription) or {}).get("step", "today")
+        return step != "today" and not service.came_by_room(subscription)
 
     @app.get("/p/{token}/start/{step}", response_class=HTMLResponse)
     def first_run_step(
@@ -8737,7 +8847,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=12)
         fields = {k: str(v) for k, v in form.items()}
         skipped = fields.get("skip") == "1"
-        running = service.first_run(subscription) is not None
+        running = setting_up(subscription)
         if step == "plan":  # D309: the pace, saved as the student goes on
             pace = fields.get("pace", "")
             if pace:
@@ -8762,7 +8872,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.log_event(store, token, "first run", "you, skipped" if skipped else "you")
             if skipped and not running:  # D309: passed once, the people's questions do not come again
                 service.update_subscription(store, token, service.close_first_run_people)
-                return RedirectResponse(f"/p/{token}", 303)
+                return RedirectResponse(f"/p/{token}/community", 303)
             return RedirectResponse(f"/p/{token}/start/class", 303)
         if step == "moodle":  # D216: skipped; given, the key's own form goes on
             service.log_event(store, token, "first run", "moodle, skipped")
@@ -8785,7 +8895,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             if service.profile_of(store, token) is not None:
                 service.set_studying_now(store, token, fields.get("studying_now") == "1")
             service.log_event(store, token, "first run", f"sharing {chosen}")
-            return RedirectResponse(f"/p/{token}", 303)
+            return RedirectResponse(f"/p/{token}/community", 303)
         if step == "pledge":
             answer: Response = RedirectResponse(f"/p/{token}", 303)
             if not skipped:
@@ -8798,10 +8908,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.log_event(store, token, "first run", f"pledge, {said}")
             return answer
         # Reminders: on (the page's script asked the browser), or not now. Either way the first run
-        # is over, and the questions about the people come (D309): there is a session to share now.
+        # is over; the questions about the people are Community's (D419).
         service.update_subscription(store, token, service.finish_first_run)
         service.log_event(store, token, "first run", "reminders" if fields.get("answer") == "on" else "later")
-        return RedirectResponse(people_next(token) or f"/p/{token}", 303)
+        return RedirectResponse(f"/p/{token}", 303)
 
     # -- the questions about the week (D42) --------------------------------------
 
@@ -9045,7 +9155,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/passkeys")
     async def passkey_add(request: Request, token: str) -> Response:
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
         if not works.allow(token):
             return JSONResponse({"message": service.translate("Too many requests; try later.")}, 429)
@@ -9065,6 +9176,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse(error.to_dict(), 400)
         except service.ServiceError as error:
             return JSONResponse(error.to_dict(), 400)
+        if request.query_params.get("then") == "save":  # D419: from the page that saves a new plan
+            brought("account")
+            return JSONResponse({"go": f"{goes_on(subscription)}?saved=face"})
         return JSONResponse({"go": f"/p/{token}/settings/account?saved=passkey#account"})
 
     @app.post("/p/{token}/passkeys/{passkey}/remove")
@@ -9553,7 +9667,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # Turned on from the question after the first session (D107): that ends it.
             service.update_subscription(store, token, service.finish_first_run)
             service.log_event(store, token, "first run", "reminders")
-            return JSONResponse({"go": people_next(token) or f"/p/{token}?saved=reminders"})
+            return JSONResponse({"go": f"/p/{token}?saved=reminders"})
         return JSONResponse({"go": f"/p/{token}/settings/phone?saved=reminders"})
 
     @app.post("/p/{token}/push/remove")
@@ -10562,6 +10676,10 @@ def _notice(saved: str) -> str | None:
         return service.translate("Saved in your diary.")
     if saved == "exam":
         return service.translate("Thank you. Good luck with the next one.")
+    if saved == "room":
+        return service.translate(
+            "Your session is in your diary. With your exams, the app plans the next ones."
+        )
     if saved == "kept":
         return service.translate(
             "Your plan is saved. An e-mail to confirm your address is on its way; you can confirm it later."
@@ -10592,6 +10710,8 @@ def _notice(saved: str) -> str | None:
         return service.translate("All right: nothing is counted. You can change your mind in Settings.")
     if saved == "language":
         return service.translate("Language changed. Your sessions are described in it from now on.")
+    if saved == "face":
+        return service.translate("Your plan is saved. Add your e-mail whenever you like, in Settings.")
     if saved == "passkey":
         return service.translate(
             "Passkey added. Open your plan with it on the home page, on any device it syncs to."

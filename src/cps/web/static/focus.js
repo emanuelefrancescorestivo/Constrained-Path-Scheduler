@@ -462,8 +462,17 @@ document.addEventListener("cps:changed", draw); // a step ticked, there or here,
 // What the Studio opens to study with, a file of the course or one's own AI, keeps the session in sight in the same tap.
 studio.addEventListener("click", ({ target }) => target.closest('a[target="_blank"]') && small.keep());
 
-// D241: who is in the study room now, and its minutes left, as the heartbeat says.
+// D418: started with somebody: the room's link is what comes next.
+if (section.dataset.calls !== undefined) document.getElementById("live-people")?.showPopover?.();
+
+// D241: who is in the study room now, and its minutes left, as the heartbeat says; who comes in is said (D418).
+let inRoom = Number(document.getElementById("room-count")?.textContent || 0);
 function sayRoom(room) {
+  const count = document.getElementById("room-count");
+  const now = room?.people.length ?? 0;
+  if (now > inRoom && inRoom) toast(t("You are {n} in the room now.", { n: now }));
+  if (count) Object.assign(count, { textContent: now || "", hidden: now < 2 });
+  inRoom = now;
   const roomWho = document.getElementById("room-who"); // opened or left meanwhile: looked for each time
   const roomLeft = document.getElementById("room-left");
   if (!room || !roomWho) return;

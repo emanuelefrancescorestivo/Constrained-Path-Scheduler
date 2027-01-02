@@ -132,6 +132,7 @@ PLACES: tuple[str, ...] = (
     "volume-x",
     "lamp-desk",  # a session's Studio (D416)
     "picture-in-picture-2",  # a session kept over the other apps (D358)
+    "scan-face",  # a new plan saved with a face or a finger (D419)
     # D403: `sparkles` is what AI writes, and nothing else.
     "dices",  # a round or an avatar by surprise
     "paintbrush",  # decorating the map
