@@ -13208,8 +13208,9 @@ and without that tick every card is new. 60 MB of photos at most in a file. From
 
 ## D392 The class of who has no Moodle here
 
-**Status:** the owner's yes on 2026-12-27, to what is made for a class going to it "recognised by where they study and program and year as well as the calendar matching exactly", done course
-by course; built on 2026-12-30. It changes who has what is made from a course's files, which the Terms and the privacy page promise, so it waits for the owner to read it before it goes online.
+**Status:** accepted. The owner's yes on 2026-12-27, to what is made for a class going to it "recognised by where they study and program and year as well as the calendar matching exactly", done course
+by course; built on 2026-12-30. It changes who has what is made from a course's files, which the Terms and the privacy page promise, so it waited for the owner to read what changes: the sentence, the
+fingerprints kept, and that it can take one group for another, which is why it asks. Their yes to that on 2027-01-02: "procedi con la classe senza moodle con le soluzioni proposte ai problemi anche".
 
 A class was who has the same files on Moodle. Who does not want to look for a key, or whose university gives none, had a plan with weeks and no topics, no questions and no cards, while the person
 sitting beside them had it all. The first of a class to connect Moodle now does it for the others.

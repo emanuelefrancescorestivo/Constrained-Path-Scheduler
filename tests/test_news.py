@@ -165,28 +165,30 @@ def test_a_student_who_joined_after_is_not_told_and_a_later_entry_waits_for_its_
 
 
 def test_a_phone_is_told_once_by_day_in_the_days_after_and_never_when_turned_off(tmp_path):
+    # The morning after the entry a phone is told: a quiet one may have come since (D392's, a day later).
+    morning = datetime.combine(NEWEST.day + timedelta(days=1), datetime.min.time(), UTC) + timedelta(hours=8)
     sub, off, seen = _plan(tmp_path), _plan(tmp_path), _plan(tmp_path)
     for s in (sub, off, seen):
-        service.add_push_device(tmp_path, s.token, _phone(), now=MORNING)
+        service.add_push_device(tmp_path, s.token, _phone(), now=morning)
     service.update_subscription(tmp_path, off.token, lambda s: service.set_news_push(s, False))
-    service.update_subscription(tmp_path, seen.token, lambda s: service.mark_news_seen(s, MORNING))
+    service.update_subscription(tmp_path, seen.token, lambda s: service.mark_news_seen(s, morning))
     sent: list[tuple[str, dict]] = []
 
     def send(device, payload, key, *, subject, ttl):
         sent.append((device["endpoint"], payload))
         return 201
 
-    night = MORNING - timedelta(hours=6)  # 3:00 in Paris
+    night = morning - timedelta(hours=6)  # 3:00 in Paris
     assert service.send_due_reminders(tmp_path, night, send=send) == 0
-    assert service.send_due_reminders(tmp_path, MORNING, send=send) == 1
-    assert service.send_due_reminders(tmp_path, MORNING + timedelta(minutes=1), send=send) == 0  # once
+    assert service.send_due_reminders(tmp_path, morning, send=send) == 1
+    assert service.send_due_reminders(tmp_path, morning + timedelta(minutes=1), send=send) == 0  # once
     payload = sent[0][1]
     assert payload["title"] == NEWEST.title and payload["body"] == NEWEST.says  # it greets (D400)
     assert payload["url"] == f"/p/{sub.token}/news" and payload["tag"] == f"news-{NEWEST.number}"
 
     gone = _plan(tmp_path)
-    service.add_push_device(tmp_path, gone.token, _phone(), now=MORNING)
-    after = MORNING + timedelta(days=service.NEWS_PUSH_DAYS)
+    service.add_push_device(tmp_path, gone.token, _phone(), now=morning)
+    after = morning + timedelta(days=service.NEWS_PUSH_DAYS)
     assert service.send_due_reminders(tmp_path, after, send=send) == 0  # Today tells it from then on
 
 
