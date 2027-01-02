@@ -223,6 +223,15 @@ from memory.
 - status: unchecked
 - checked against: a search engine's index of support.strava.com and road.cc, 2026-10-08: a subscriber chart of fitness, fatigue and form from Training Load or Relative Effort (heart rate or perceived exertion), an impulse-response model; "the overall numbers aren't as important as general trends". The help article itself was not opened.
 
+### kobayashi2024
+- authors: K. Kobayashi
+- title: Interactive Learning Effects of Preparing to Teach and Teaching: a Meta-Analytic Approach
+- year: 2024
+- venue: Educational Psychology Review 36(1), article 26
+- doi: 10.1007/s10648-024-09871-4
+- status: checked
+- checked against: Crossref's record of the DOI (author, journal, volume, issue, article number) and the abstract in Consensus's record of the paper, 2027-01-02: a meta-analysis of 39 studies; teaching after studying, against studying alone, g = 0.27 (95% CI 0.15 to 0.39); with the expectation of teaching before studying g = 0.48 (0.34 to 0.63), without it g = -0.02 (-0.14 to 0.11), whatever the strategy it was compared with and whether the teaching was written or not; in 14 studies, teaching after studying with that expectation against studying with it alone, g = 0.38 (0.17 to 0.60). The full text was not read.
+
 ### koriat2005
 - authors: Asher Koriat; Robert A. Bjork
 - title: Illusions of competence in monitoring one's knowledge during study

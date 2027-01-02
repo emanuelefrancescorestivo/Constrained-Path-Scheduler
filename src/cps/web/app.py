@@ -2973,10 +2973,22 @@ def create_app(config: Config | None = None) -> FastAPI:
                 aim=str(form.get("aim") or ""),
                 how=str(form.get("how") or ""),
                 breathed=form.get("breathed") == "1",
+                explain=form.get("explain") == "1",
                 never=form.get("never") == "1",
                 now=config.clock(),
             ),
             "focus begun",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
+
+    @app.post("/p/{token}/focus/promise")
+    async def focus_promise(request: Request, token: str) -> Response:
+        """The promise to explain the running session at its end, made or taken back (D424)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.promise_to_explain(current, form.get("explain") == "1"),
+            "promise to explain",
         )
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
 
@@ -3453,22 +3465,30 @@ def create_app(config: Config | None = None) -> FastAPI:
         done = await focus_change(request, token, change, "focus place chosen")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
 
-    @app.get("/p/{token}/log", response_class=HTMLResponse)
-    def log_form(request: Request, token: str, sid: str = "", new: int = 0) -> HTMLResponse:
-        """The diary's form: the session just timed, already kept (D318); or a session of the
-        plan (D158), shared from the calendar to prove it; or, with `new`, one done without
-        the timer."""
-        subscription = load(token)
-        if subscription is None:
-            return missing(request)
-        draft = service.log_draft(subscription, config.clock(), sid=sid[:32], new=bool(new))
+    def session_log(
+        request: Request,
+        token: str,
+        subscription: service.Subscription,
+        sid: str = "",
+        new: bool = False,
+        *,
+        told: dict | None = None,
+        status: int = 200,
+    ) -> HTMLResponse:
+        """The diary's form, with the end of the session just timed over it; `told`, what Spark says of it
+        (D424), which only the page that asked for it shows."""
+        draft = service.log_draft(subscription, config.clock(), sid=sid[:32], new=new)
         timed = bool(draft["timed"])
         return page(
             request,
             "log.html",
+            status,
             token=token,
             draft=draft,
-            by_hand=bool(new),
+            by_hand=new,
+            told=told,
+            tells_ai=service.ai_on(subscription),
+            explain_most=service.EXPLAIN_MOST,
             proof_points=service.POINTS_PROOF,
             lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", "")))
             if timed
@@ -3493,6 +3513,43 @@ def create_app(config: Config | None = None) -> FastAPI:
             auto_share=service.auto_share(subscription),  # D278: asked once, None until then
             tab="focus",
         )
+
+    @app.get("/p/{token}/log", response_class=HTMLResponse)
+    def log_form(request: Request, token: str, sid: str = "", new: int = 0) -> HTMLResponse:
+        """The diary's form: the session just timed, already kept (D318); or a session of the
+        plan (D158), shared from the calendar to prove it; or, with `new`, one done without
+        the timer."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        return session_log(request, token, subscription, sid, bool(new))
+
+    @app.post("/p/{token}/log/explain", response_class=HTMLResponse)
+    async def log_explain(request: Request, token: str) -> Response:
+        """D424: the session just ended, explained to Spark. What was written and what Spark says of it are
+        in this page alone: nothing of them is kept."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=2, max_part_size=64 * 1024)
+        if (subscription.options.get("focus_draft") or {}).get("explain") != "asked":
+            return RedirectResponse(f"/p/{token}/log", 303)  # a second tap
+        if form.get("skip"):
+            service.update_subscription(store, token, lambda s: service.explaining_over(s, False))
+            service.log_event(store, token, "told-spark", "no")
+            return RedirectResponse(f"/p/{token}/log", 303)
+        text, status = str(form.get("text") or ""), 200
+        try:
+            told = await run_in_threadpool(service.explained, store, subscription, text, config.clock())
+        except service.ServiceError as error:
+            told, status = {"text": text, "question": "", "why": str(error), "again": True}, 400
+        if not told["again"]:
+            done = service.update_subscription(store, token, lambda s: service.explaining_over(s, True))
+            subscription = done or subscription
+            service.log_event(store, token, "told-spark", "ai" if told["question"] else "notes")
+        return session_log(request, token, subscription, told=told, status=status)
 
     @app.post("/p/{token}/log", response_class=HTMLResponse)
     async def log_save(request: Request, token: str) -> Response:

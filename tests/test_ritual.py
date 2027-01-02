@@ -116,7 +116,7 @@ def test_the_pages_ask_before_and_after_and_the_diary_keeps_the_answer(tmp_path)
         web.post(f"{at}/focus/start", data={"course": "Algebra 3", "goal": "45", "aim": "chapter 4"})
         page = unescape(web.get(f"{at}/focus").text)
         assert '<main class="live is-arriving"' in page and 'value="chapter 4"' in page
-        assert "Explaining it aloud" in page and "Don't ask before sessions" in page
+        assert "Reading, with questions to answer" in page and "Don't ask before sessions" in page
         clock[0] = NOW + timedelta(minutes=2)
         form = {"aim": "chapter 4", "how": "explain", "breathed": "1"}
         sent = web.post(f"{at}/focus/begin", data=form, follow_redirects=False)

@@ -842,6 +842,10 @@ the same commit.
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
+- A session explained to Spark (D424): never tried with the real model from here; what it finds missing or wrong is the smallest
+  model's reading of that week's files, which nobody checks, and the page says so. A session not of the plan is read beside the
+  latest week taught; without files it goes by what the model knows. Said aloud, it is the device's keyboard that listens. That explaining
+  to an app does what explaining to people did in the studies is an assumption. At most 0.0043 USD each (`benchmarks/syllabus_cost.py`).
 - Mock exams (D387): the questions and their points are written by the smallest model and nobody checks them; the free ticks are
   by words alone; Chrome's own model was never run from here, asks for a good computer and does not say it knows Italian. The result
   does not change the plan or the memory of a topic: it says which lectures to go back to, no more. On an iPhone or Android there is

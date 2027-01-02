@@ -49,6 +49,11 @@
       </form>
       {% endif %}
     </section>
+    {# D424: the promise, for who started without the screen before the timer; kept as it is tapped. #}
+    <form method="post" action="/p/{{ token }}/focus/promise" id="focus-promise" class="studio-promise" data-on-change data-async data-quiet data-region="#focus-promise,#live-promise">
+      <label class="check"><input type="checkbox" name="explain" value="1"{% if focus.explain %} checked{% endif %}> <span>{{ _("At the end I explain it to Spark") }}</span></label>
+      <noscript><button type="submit" class="btn btn-sm">{{ _("Save") }}</button></noscript>
+    </form>
     {# D208: this week's part of the course's study plan. #}
     {% if focus.study %}
     <section class="card focus-study">

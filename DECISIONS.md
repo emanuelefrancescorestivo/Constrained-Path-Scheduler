@@ -13921,3 +13921,26 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Disclosed.** A week is the one delay that study tried. Its questions were of general knowledge, and nobody has measured this on a course of ours.
 
 **How to go back.** Revert the one release: what it kept is ignored by the version before.
+
+## D424. Promised before, explained to Spark after
+
+**Asked.** The owner, on 2027-01-02, of the ideas drawn from the literature on learning: six of them, this one second, "because they are about the research on learning, which is the very point of the app".
+
+**Found.** "Explain it simply" is a page of Community one has to look for (D19), and "In simple words" a field of the form that ends a session (D16): both ask when the studying is over, and that is too late. Across 39 studies, explaining after studying helped who had known beforehand that they would (g = 0.48), and not who was only asked afterwards (g = -0.02), written or said alike [ref:kobayashi2024].
+
+**Chosen.**
+
+- **The promise comes before the timer**: one key with Spark on it, on the screen of D377. It is never made for the student; kept, it is offered as made the next time, and let go, it is not. Who starts at once finds it in the Studio. While the session runs, the line under the course says "then you explain it".
+- **At the end, a minute.** Spark knows nothing of the course and asks what was studied. It is written, or said with the keyboard's own microphone: the app listens to nobody.
+- **One question, then what was missing.** Spark says in a line what it understood and asks the one thing somebody who knows nothing would. Its answer, what that week's lecture says and was left out, and what is not so are a tap away, to be thought of first. They come with the same answer of the model, so there is no second wait and no second cost.
+- **Without the promise nothing is asked.** Without AI, without answers left or with the model down, it says to open the notes and look for what was left out.
+- **None of it is kept**: what was written and what Spark said are in that page alone. A tap puts the student's words in the diary's "In simple words", where they say who sees them and save.
+- "Explaining it aloud" is no longer among the ways offered before the timer: this is it, with somebody who listens.
+
+**Rejected.** To do it in Spark's conversation: two answers to wait for and to pay, and nothing to fold what was missing under. A microphone of the app's own: a browser's speech recognition sends the voice to the browser's maker. To ask everybody at the end: the studies say that does nothing. Points for it: a promise made for points is not one. To tell the plan what Spark found: it goes by the self-tests.
+
+**Cost.** One answer of Spark's, among the thirty of the day, by the smallest model: at most 0.0043 USD beside a week's files, 0.0022 without one (`benchmarks/syllabus_cost.py`).
+
+**Disclosed.** Tried with a stand-in for the model, never with the real one. That an app counts as somebody to explain to is our reading of those studies, not their finding. Looked at in Chromium, at a phone's and a laptop's size.
+
+**How to go back.** Revert the one release: the promise a plan remembers is ignored by the version before.

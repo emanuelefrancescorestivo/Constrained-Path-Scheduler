@@ -23,6 +23,20 @@ async function shrink(file) {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
 }
 
+// D424: what was said to Spark, put where the diary takes it: who sees it is said there, and Save is the student's.
+const offerDiary = () => document.querySelectorAll("[data-to-diary]").forEach((b) => (b.hidden = false));
+offerDiary();
+document.addEventListener("cps:changed", offerDiary);
+document.addEventListener("click", ({ target }) => {
+  const field = target.closest("[data-to-diary]") && document.getElementById("log-simple");
+  if (!field) return;
+  field.value = document.querySelector("[data-said]").textContent.trim();
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.closest("details")?.setAttribute("open", "");
+  field.scrollIntoView({ block: "center", behavior: "smooth" });
+  field.focus({ preventScroll: true });
+});
+
 form.addEventListener("submit", async (event) => {
   const input = form.querySelector('input[type="file"]');
   if (!input.files.length || !window.createImageBitmap) return; // the plain form does it

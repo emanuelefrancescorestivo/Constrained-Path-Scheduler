@@ -43,7 +43,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from cps import ai, briefs, cardmaker, mockexam, questions, service, sparktalk, studyplan, tips  # noqa: E402
+from cps import (  # noqa: E402
+    ai,
+    briefs,
+    cardmaker,
+    explaining,
+    mockexam,
+    questions,
+    service,
+    sparktalk,
+    studyplan,
+    tips,
+)
 from cps.console import ensure_utf8_output  # noqa: E402
 
 TEXT_PER_PAGE = (1_500, 3_000)  # documented range, text of one PDF page
@@ -105,6 +116,7 @@ def main() -> None:
     materials()
     file_cards()
     coach()
+    explanations()
     study_plan()
     assignments()
     mock_exams()
@@ -294,6 +306,24 @@ def coach() -> None:
         f" {service.COACH_FREE_A_DAY} answers every day of a month at their longest:"
         f" {int(ai.DEFAULT_MONTHLY_CAP // (high * month))}."
     )
+
+
+def explained_cost(model: str, files: int) -> float:
+    """A session explained to Spark at its end (D424): the explanation at its longest, `files` characters of
+    that week's files, the answer's whole cap, at the highest estimate."""
+    materials = [{"title": "x" * 60, "text": "x" * files}] if files else []
+    system, prompt = explaining.prompt("x" * 40, "x" * 80, "x" * explaining.TEXT_MOST, materials, "English")
+    return ai.cost(model, round(len(system + prompt) / min(CHARS_PER_TOKEN)), explaining.MAX_TOKENS)
+
+
+def explanations() -> None:
+    most = service.SPARK_MATERIALS
+    print(
+        f"\nA session explained to Spark (D424), at most (US dollars): beside {most:,} characters, or none:"
+    )
+    for model in ai.PRICES:
+        mark = "  (Spark's model)" if model == ai.COACH_MODEL else ""
+        print(f"  {model:<20}{explained_cost(model, most):>9.4f}{explained_cost(model, 0):>9.4f}{mark}")
 
 
 def study_plan_cost(model: str) -> tuple[float, float, float]:

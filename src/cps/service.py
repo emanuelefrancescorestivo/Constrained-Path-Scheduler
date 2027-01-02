@@ -84,6 +84,7 @@ from . import dares as _dares
 from . import daybook as _daybook
 from . import daylight as _daylight
 from . import drawings as _drawings
+from . import explaining as _explaining
 from . import facts as _facts
 from . import figures as _figures
 from . import focusplaces as _focusplaces
@@ -18201,13 +18202,14 @@ FOCUS_HOWS = {
     "read": "Reading, with questions to answer",
     "piece": "One small piece at a time",
 }
-# The ways offered first, by the kind of the plan's session.
+# The ways offered first, by the kind of the plan's session. "Explaining it aloud" is offered no more since
+# D424, whose promise under them is to explain it at the end; the sessions that had it still say so.
 _HOWS_FOR = {
-    "learn": ("read", "explain", "problems"),
-    "practice": ("problems", "recall", "explain"),
-    "task": ("piece", "read", "explain"),
+    "learn": ("read", "problems"),
+    "practice": ("problems", "recall"),
+    "task": ("piece", "read"),
 }
-_HOWS_USUAL = ("recall", "problems", "explain", "read")
+_HOWS_USUAL = ("recall", "problems", "read")
 RITUAL_BREATH = 60  # seconds: a minute, to arrive; a choice, not a dose
 RITUAL_SKIPS = 3  # sessions started at once, one after another, before it stops asking
 RITUAL_MOST = timedelta(minutes=10)  # left open for longer, the session had begun without it
@@ -18222,7 +18224,8 @@ def ritual_on(subscription: Subscription) -> bool:
 
 
 def set_ritual(subscription: Subscription, on: bool) -> Subscription:
-    return replace(subscription, options={**subscription.options, "ritual": {"on": on, "skipped": 0}})
+    ritual = {**(subscription.options.get("ritual") or {}), "on": on, "skipped": 0}
+    return replace(subscription, options={**subscription.options, "ritual": ritual})
 
 
 def _ritual_view(subscription: Subscription, focus: Mapping) -> dict | None:
@@ -18235,6 +18238,7 @@ def _ritual_view(subscription: Subscription, focus: Mapping) -> dict | None:
         "ideas": aim_ideas({"kind": kind}),
         "hows": [{"key": k, "words": _(FOCUS_HOWS[k])} for k in _HOWS_FOR.get(kind, _HOWS_USUAL)],
         "breath": RITUAL_BREATH,
+        "explain": bool((subscription.options.get("ritual") or {}).get("explain")),  # D424
     }
 
 
@@ -18244,12 +18248,14 @@ def begin_focus(
     aim: str = "",
     how: str = "",
     breathed: bool = False,
+    explain: bool = False,
     never: bool = False,
     now: datetime | None = None,
 ) -> Subscription:
     """The timer after what comes before it (D377): the aim and the way as the student left them, and the
-    clock from now, unless the page had been left open and the session gone on without it. Starting at once
-    `RITUAL_SKIPS` times in a row, or `never`, and the next sessions do not ask."""
+    clock from now, unless the page had been left open and the session gone on without it. `explain`: the
+    promise to explain it to Spark at the end (D424), offered as made the next time while it is kept.
+    Starting at once `RITUAL_SKIPS` times in a row, or `never`, and the next sessions do not ask."""
     now = now or datetime.now(UTC)
     focus = subscription.options.get("focus")
     if not focus:
@@ -18259,11 +18265,13 @@ def begin_focus(
     focus = {k: v for k, v in focus.items() if k != "ritual"}
     focus["aim"] = " ".join(str(aim or "").split())[:FOCUS_AIM_MOST]
     focus["how"] = how if how in FOCUS_HOWS else ""
+    focus["explain"] = explain
     if now - datetime.fromisoformat(focus["started"]) <= RITUAL_MOST:
         focus.update(started=_instant(now), last=_instant(now), away=0, interruptions=0, beats=0)
     said = subscription.options.get("ritual") or {}
-    skipped = 0 if focus["aim"] or focus["how"] or breathed else int(said.get("skipped") or 0) + 1
-    ritual = {"on": not never and skipped < RITUAL_SKIPS, "skipped": skipped}
+    used = focus["aim"] or focus["how"] or breathed or explain
+    skipped = 0 if used else int(said.get("skipped") or 0) + 1
+    ritual = {"on": not never and skipped < RITUAL_SKIPS, "skipped": skipped, "explain": explain}
     return replace(subscription, options={**subscription.options, "focus": focus, "ritual": ritual})
 
 
@@ -18279,6 +18287,86 @@ def answer_aim(store: str | os.PathLike, subscription: Subscription, answer: str
         social.change_data(_store(store), subscription.token, str(draft["post"]), finished=answer)
     draft = {**draft, "finished": answer}
     return replace(subscription, options={**subscription.options, "focus_draft": draft})
+
+
+# --------------------------------------------------------------------------- #
+# D424: a session explained to Spark at its end, when its student promised to before the timer. Known before
+# studying it helps, asked afterwards it does not [ref:kobayashi2024]: without the promise nothing is asked.
+# One answer of the model (`cps.explaining`), among the day's answers of Spark; what the student wrote and
+# what Spark said of it are shown and not kept.
+# --------------------------------------------------------------------------- #
+
+EXPLAIN_FEATURE = "explained"
+EXPLAIN_LEAST, EXPLAIN_MOST = _explaining.TEXT_LEAST, _explaining.TEXT_MOST
+
+
+def promise_to_explain(subscription: Subscription, on: bool) -> Subscription:
+    """The promise made, or taken back, while the session runs."""
+    focus = subscription.options.get("focus")
+    if not focus:
+        raise InvalidInput(_("there is no session running"))
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "explain": bool(on)}})
+
+
+def explained(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    text: str,
+    now: datetime | None = None,
+    *,
+    provider: _ai.Provider | None = None,
+) -> dict:
+    """The session just ended, explained: the student's words back, and what Spark says of them beside the
+    text of that week's files, or `why` it cannot: the student compares with their notes then. `again`: the
+    model failed, and may be asked once more."""
+    now = now or datetime.now(UTC)
+    draft = subscription.options.get("focus_draft") or {}
+    words = text.strip()[:EXPLAIN_MOST]
+    out: dict[str, Any] = {"text": words, "question": "", "files": [], "why": "", "again": False}
+    if draft.get("explain") != "asked":
+        raise InvalidInput(_("this session has been explained already"))
+    if len(words) < EXPLAIN_LEAST:
+        raise InvalidInput(_("a few words more: what was it about?"))
+    model = (provider or _ai.coach_from_env()) if ai_on(subscription) else None
+    if model is None:
+        return out
+    where = _store(store)
+    if coach_allowance(store, subscription, now)["left"] <= 0:
+        _ai.refused(where, subscription.token, EXPLAIN_FEATURE, model.model, "day", now)
+        return {**out, "why": _("Today's answers of Spark are used.")}
+    course = str(draft.get("course") or "")
+    sid = str(draft.get("sid") or "")
+    session = find_session(subscription, sid) if sid else None
+    named = next((n for n in topic_courses(subscription) if course_key(n) == course_key(course)), "")
+    here = {"course": named, "week": next(iter(_session_weeks(subscription, sid)), ""), "lecture": None}
+    materials = _spark_materials(store, subscription, here, "", now) if named else []
+    system, prompt = _explaining.prompt(
+        course,
+        session_label(session) if session is not None else course,
+        words,
+        materials,
+        _LANGUAGE_NAMES.get(language_of(subscription), "English"),
+    )
+    data = _ai.ask(
+        where, subscription.token, model, EXPLAIN_FEATURE,
+        system=system, prompt=prompt, schema=_explaining.SCHEMA, max_tokens=_explaining.MAX_TOKENS, now=now,
+    )  # fmt: skip
+    found = _explaining.read(data)
+    if found is None:
+        stopped = ai_stopped_note(store, subscription, (EXPLAIN_FEATURE,), now)
+        why = stopped or _("Spark could not think it through just now. Try again in a moment.")
+        return {**out, "why": why, "again": not stopped}
+    return {**out, **found, "files": [str(m["title"]) for m in materials]}
+
+
+def explaining_over(subscription: Subscription, kept: bool) -> Subscription:
+    """The promise kept, or let go, for the session just ended: the next one finds it as it was left."""
+    draft = subscription.options.get("focus_draft") or {}
+    if draft.get("explain") != "asked":
+        return subscription
+    ritual = {**(subscription.options.get("ritual") or {}), "explain": kept}
+    draft = {**draft, "explain": "done" if kept else "no"}
+    return replace(subscription, options={**subscription.options, "focus_draft": draft, "ritual": ritual})
 
 
 # D416 (the owner's "optional self-assessment"): how much of it the student says they understood, asked once
@@ -18353,6 +18441,7 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
         "aim": str(focus.get("aim") or ""),
         "title": str(focus.get("aim") or ""),
         "how": str(focus.get("how") or ""),  # D377
+        "explain": "asked" if focus.get("explain") else "",  # D424: promised before it
         "steps": steps,
         "finished": _finished_guess(steps),
         "rounds": int(focus.get("rounds", 0)),
@@ -18489,6 +18578,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             # D377: what comes before the timer, while it does; the way chosen there.
             ritual=_ritual_view(subscription, focus),
             how_words=_(FOCUS_HOWS[focus["how"]]) if focus.get("how") in FOCUS_HOWS else "",
+            explain=bool(focus.get("explain")),  # D424
             # D238: the session's course and aim, opened in the student's own AI as a tutor.
             elsewhere=ask_elsewhere(
                 ": ".join(x for x in (str(focus["course"]), str(focus.get("aim") or "")) if x)
@@ -18833,6 +18923,7 @@ def session_done_view(
         "gift": counts and gift_earned(store, subscription, now),  # D350
         "aim": {"text": draft["aim"], "answer": draft.get("finished") or ""} if draft.get("aim") else None,
         "sum": _session_sum(draft, asks=bool(kept) and test is None),  # D416
+        "explain": draft.get("explain") == "asked",  # D424
         "instead": _instead_words(subscription, draft.get("instead")),
         # D218: what today's self-tests of the course showed, the best rank raised among it.
         "learned": _learned_words(
@@ -26707,7 +26798,7 @@ TIP_DOORS: dict[str, tuple[str, str]] = {
     "track": ("Write down a session", "/log?new=1"),
     "if-then": ("See your sessions", "/week"),
     "plan-it": ("Put it on your list", "/todo"),
-    "habit": ("See your garden", "/garden"),
+    "habit": ("See your days", "/you#you-days"),
 }
 
 
@@ -27695,8 +27786,10 @@ def coach_allowance(
     many left, and whether the plan has premium."""
     now = now or datetime.now(UTC)
     most = COACH_PREMIUM_A_DAY if premium(subscription) else COACH_FREE_A_DAY
-    used = _ai.calls_today(
-        _store(store), subscription.token, now, "coach", since=_day_began(subscription, now)
+    began = _day_began(subscription, now)
+    used = sum(
+        _ai.calls_today(_store(store), subscription.token, now, part, since=began)
+        for part in ("coach", EXPLAIN_FEATURE)
     )
     return {
         "most": most,

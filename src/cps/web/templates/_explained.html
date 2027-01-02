@@ -1,0 +1,34 @@
+{# D424: a session its student promised to explain, explained to Spark: a minute of their own words, then the one
+   question of somebody who knows nothing, then, a tap away, its answer and what was left out. Nothing of it is
+   kept: it is in this page, and gone with it. Without AI, or without answers left, the student's notes say what
+   was left out. Included where a session's end is celebrated. #}
+{% from "_mascot.html" import mascot %}
+<section class="card run-explain" id="run-explain" aria-label="{{ _('Explain it to Spark') }}">
+  {% if not told or told.again %}
+  <div class="explain-say">{{ mascot("think", "explain") }}<p class="explain-words"><b>{{ _("Your turn: explain it to me.") }}</b> {{ _("I know nothing of {course}. What have you just studied?", course=draft.course) }}</p></div>
+  <form method="post" action="/p/{{ token }}/log/explain" data-async data-quiet data-region="#run-explain">
+    {% if told and told.why %}<p class="alert">{{ told.why }}</p>{% endif %}
+    <textarea name="text" rows="5" maxlength="{{ explain_most }}" required aria-label="{{ _('What you have just studied') }}" placeholder="{{ _('In your own words, notes closed. An example helps.') }}">{% if told %}{{ told.text }}{% endif %}</textarea>
+    <p class="hint">{{ _("A minute is enough. To say it aloud, use your keyboard's microphone.") }}{% if tells_ai %} {{ _("It goes to Anthropic with your lecture's text, and we do not keep it.") }}{% endif %}</p>
+    <div class="explain-keys"><button type="submit" class="btn btn-primary">{{ _("Explain it to Spark") }}</button><button type="submit" name="skip" value="1" class="btn btn-plain" formnovalidate>{{ _("Not now") }}</button></div>
+  </form>
+  {% else %}
+  <blockquote class="explain-mine" data-said>{{ told.text }}</blockquote>
+  {% if told.question %}
+  <div class="explain-say">{{ mascot("idle", "explain") }}<p class="explain-words">{% if told.heard %}{{ told.heard | maths_inline }} {% endif %}<b>{{ told.question | maths_inline }}</b></p></div>
+  <textarea rows="2" aria-label="{{ _('Your answer') }}" placeholder="{{ _('Answer me, here or in your head: it stays on your screen') }}"></textarea>
+  <details class="explain-more">
+    <summary class="btn btn-primary btn-block">{{ _("Show me what was missing") }}</summary>
+    <p><b>{{ _("The answer") }}:</b> {{ told.answer | maths_inline }}</p>
+    {% if told.wrong %}<h3>{{ _("How it is instead") }}</h3><ul>{% for x in told.wrong %}<li>{{ x | maths_inline }}</li>{% endfor %}</ul>{% endif %}
+    {% if told.missing %}<h3>{{ _("Also, from your lecture") if told.files else _("Also") }}</h3><ul>{% for x in told.missing %}<li>{{ x | maths_inline }}</li>{% endfor %}</ul>
+    {% elif not told.wrong %}<p>{{ _("Nothing that matters was missing.") }}</p>{% endif %}
+    <p class="hint">{% if told.files %}{{ _("Read beside {files}. I can be wrong: your lecture has the last word.", files=told.files | join(", ")) }}{% else %}{{ _("I have no file of that week: I went by what I know, and I can be wrong.") }}{% endif %}</p>
+  </details>
+  {% else %}
+  <div class="explain-say">{{ mascot("idle", "explain") }}<p class="explain-words">{% if told.why %}{{ told.why }} {% endif %}<b>{{ _("Now open your notes: what did you leave out?") }}</b></p></div>
+  {% if not tells_ai %}<p class="hint">{{ _("With AI on, I ask you a question and say what was missing.") }} <a href="/p/{{ token }}/settings">{{ _("Settings") }}</a></p>{% endif %}
+  {% endif %}
+  <p class="explain-keep"><button type="button" class="btn btn-sm btn-plain" data-to-diary hidden>{{ lucide("book-open") }}{{ _("Put my words in the diary") }}</button></p>
+  {% endif %}
+</section>

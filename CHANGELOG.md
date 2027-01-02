@@ -4,6 +4,7 @@
 
 ### Added
 
+- Explain it to Spark: before the timer, promise to; at the end tell it in a minute what you studied, written or with your keyboard's microphone. It says what it understood, asks one question, and a tap later shows what your lecture says and you left out. It is knowing it beforehand that helps, so without the promise nothing is asked; nothing of it is kept (DECISIONS.md D424).
 - Sure, or a guess? In Quiz and Mix, tap an answer when you know it and the "?" beside it when you are guessing: still one tap. What you were sure of and got wrong comes back in a week, when the correction may be forgotten, and the end of a round says how often you are right when you are sure. Only you see it (DECISIONS.md D423).
 - Your course's files open in the app, with no sign-in to Moodle: a tap in the Studio, on a course's page or among its materials, and the lecture is over the page, with your session's clock still going. Pinch to see it closer, share or save it, and it opens again where you left it. The server asks your Moodle for it with your key and keeps nothing (DECISIONS.md D422).
 - A tip for the days before an exam, when nerves are at their worst: take it at home first. It is on Today from four days before to two, with a mock exam of that course a tap away (DECISIONS.md D421).
@@ -523,6 +524,7 @@
 
 ### Fixed
 
+- The tip on a missed day opens your own days, studied and missed, and no longer the page that explains how the app works (AUDIT.md item 360).
 - Easier to use with a keyboard, a screen reader or a thumb: the side menu's names and arrows are two controls, a link inside a sentence is underlined, no word is smaller than 12 pixels, and the lone links of Today answer over a whole finger (AUDIT 357).
 - The week's ring on Today has its colour again (AUDIT 356), and the steps you write during a focus session stay in your diary even without an aim (AUDIT 355).
 - On Today the line to add to the to-do is a line again: it had become a tall box with a "+" and half a word (AUDIT 354).

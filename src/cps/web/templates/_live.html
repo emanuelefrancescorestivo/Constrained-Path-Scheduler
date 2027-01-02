@@ -19,7 +19,7 @@
     <a class="live-key" href="/p/{{ token }}" aria-label="{{ _('Back to the app: the clock goes on') }}">{{ lucide("chevron-left") }}</a>
     <div class="live-title">
       <h1 class="focus-course">{{ focus.course }}</h1>
-      <p><span id="live-aim">{{ focus.aim or focus.what or _("Started at {time}", time=focus.started_local) }}</span><span id="live-round" data-words=" · {{ _('Round {n} of {total}', n='{n}', total='{total}') }}"{% if not focus.rounds %} hidden{% endif %}>{% if focus.rounds %} · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}{% endif %}</span></p>
+      <p><span id="live-aim">{{ focus.aim or focus.what or _("Started at {time}", time=focus.started_local) }}</span><span id="live-round" data-words=" · {{ _('Round {n} of {total}', n='{n}', total='{total}') }}"{% if not focus.rounds %} hidden{% endif %}>{% if focus.rounds %} · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}{% endif %}</span><span id="live-promise"{% if not focus.explain %} hidden{% endif %}> · {{ _("then you explain it") }}</span></p>
     </div>
     {# D358: shown by the script where the browser can keep a window over the others. #}
     <button type="button" class="live-key live-float-key" id="live-float" aria-pressed="false"{% if dashboard == "yes" %} data-try{% endif %} hidden>{{ lucide("picture-in-picture-2") }}<span>{{ _("Keep in sight") }}</span></button>
@@ -116,7 +116,7 @@
   {# D377 (the owner: "before starting the timer: what do they want to accomplish in this session? how? breathing"):
      what gathers the attention, over the place, in one screen, all of it to skip; the clock starts after it. #}
   {% if focus.ritual %}{% set rit = focus.ritual %}
-  <form method="post" action="/p/{{ token }}/focus/begin" class="live-arrive" id="live-arrive" data-async data-quiet data-region="#live-aim,#live-step,#focus-aim" aria-label="{{ _('Before the timer') }}">
+  <form method="post" action="/p/{{ token }}/focus/begin" class="live-arrive" id="live-arrive" data-async data-quiet data-region="#live-aim,#live-step,#focus-aim,#live-promise,#focus-promise" aria-label="{{ _('Before the timer') }}">
     <input type="hidden" name="breathed" value="">
     <div class="arrive-aim">
       <h1><label for="arrive-aim">{{ _("What do you want to finish?") }}</label></h1>
@@ -126,6 +126,8 @@
       <div class="arrive-hows" role="radiogroup" aria-labelledby="arrive-how">
         {% for h in rit.hows %}<label><input type="radio" name="how" value="{{ h.key }}"><span>{{ h.words }}</span></label>{% endfor %}
       </div>
+      {# D424: promised before studying, or explaining it does not help. #}
+      <label class="arrive-promise"><input type="checkbox" name="explain" value="1"{% if rit.explain %} checked{% endif %}>{{ mascot("idle", "promise") }}<span><b>{{ _("At the end I explain it to Spark") }}</b><small>{{ _("A minute, in your own words. It is knowing it now that helps.") }}</small></span><i aria-hidden="true">{{ lucide("check") }}</i></label>
     </div>
     <div class="arrive-air" data-breath="{{ rit.breath }}" data-in="{{ _('Breathe in') }}" data-out="{{ _('Breathe out, slowly') }}" hidden>
       <h2>{{ _("A minute to arrive") }}</h2>
