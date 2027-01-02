@@ -250,6 +250,24 @@ from memory.
 - status: checked
 - checked against: Crossref's record of the DOI (authors, journal, volume, issue, pages) and the abstract in Europe PMC's record of PubMed 34880497, 2027-01-02: 61,293 members of an American fitness chain, 54 digital programmes of four weeks; 45% of them raised weekly visits, by 9% to 27%; the best offered microrewards for returning to the gym after a missed workout; 8% changed behaviour measurably after the four weeks; impartial judges failed to predict which would work. The full text was not read.
 
+### imundo2025
+- authors: Megan N. Imundo; Courtney M. Clark; Elizabeth Ligon Bjork; Melissa Paquette-Smith
+- title: The Effects of Collaborative Practice Testing on Memory for Course Content in Introductory Psychology
+- year: 2025
+- venue: Teaching of Psychology 52(4), 403-410
+- doi: 10.1177/00986283251316581
+- status: checked
+- checked against: Crossref's record of the DOI (authors, journal, volume, issue, pages, abstract), 2027-01-02: in a large course students took practice tests with others and alone; the ones with others did better on surprise tests taken alone about one and two weeks later (n = 569); exercises to get the group together first changed nothing. The full text was not read.
+
+### smith2009
+- authors: M. K. Smith; W. B. Wood; W. K. Adams; C. Wieman; J. K. Knight; N. Guild; T. T. Su
+- title: Why Peer Discussion Improves Student Performance on In-Class Concept Questions
+- year: 2009
+- venue: Science 323(5910), 122-124
+- doi: 10.1126/science.1165919
+- status: checked
+- checked against: Crossref's record of the DOI (authors, journal, volume, issue, pages, abstract), 2027-01-02: in an undergraduate course of genetics each question was answered alone, discussed, answered again, and followed by one on the same idea answered alone; discussion enhanced understanding even when none of a group knew the right answer at first. The full text was not read.
+
 ### kobayashi2024
 - authors: K. Kobayashi
 - title: Interactive Learning Effects of Preparing to Teach and Teaching: a Meta-Analytic Approach

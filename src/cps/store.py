@@ -717,6 +717,26 @@ CREATE TABLE IF NOT EXISTS room_members (
     left   TEXT,
     PRIMARY KEY (code, token)
 );
+-- D428: the questions those in a room asked each other, as they were asked, and what each chose, until the
+-- room is over (`social.tidy_rooms`).
+CREATE TABLE IF NOT EXISTS room_asks (
+    code    TEXT NOT NULL,
+    n       INTEGER NOT NULL,
+    token   TEXT NOT NULL,
+    lecture TEXT NOT NULL,
+    label   TEXT NOT NULL,
+    asked   TEXT NOT NULL,
+    at      TEXT NOT NULL,
+    PRIMARY KEY (code, n)
+);
+CREATE TABLE IF NOT EXISTS room_picks (
+    code  TEXT NOT NULL,
+    n     INTEGER NOT NULL,
+    token TEXT NOT NULL,
+    picks TEXT NOT NULL,
+    at    TEXT NOT NULL,
+    PRIMARY KEY (code, n, token)
+);
 CREATE TABLE IF NOT EXISTS brought (
     day   TEXT NOT NULL,
     step  TEXT NOT NULL,
@@ -873,6 +893,9 @@ _FORGET = (
     "DELETE FROM class_rounds WHERE token = :t",  # D379, D380
     "DELETE FROM day_notes WHERE token = :t",  # D381
     "DELETE FROM course_files WHERE token = :t",  # D308; the figures nobody has the file of, after
+    # D428: what one chose in a room, and the questions one asked there; all of them, of a room one opened.
+    "DELETE FROM room_picks WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
+    "DELETE FROM room_asks WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     "DELETE FROM study_rooms WHERE host = :t",
@@ -968,6 +991,9 @@ _EXPORT = {
     # D241: the study rooms one joined (one's own included), their course, and when.
     "study_rooms": "SELECT r.course, r.started, r.until, m.joined, m.left FROM room_members m "
     "JOIN study_rooms r ON r.code = m.code WHERE m.token = :t ORDER BY m.joined",
+    # D428: what one chose when those in a room asked each other, while the room lasts.
+    "asked_in_rooms": "SELECT a.label, a.at AS asked, p.picks, p.at FROM room_picks p "
+    "JOIN room_asks a ON a.code = p.code AND a.n = p.n WHERE p.token = :t ORDER BY p.at",
     # D248: the cards made from a course's files and given to classmates who read the same files;
     # not the key, which is a digest of those files.
     "cards_made_for_classmates": "SELECT model, checked, cards, created, uses FROM file_cards "

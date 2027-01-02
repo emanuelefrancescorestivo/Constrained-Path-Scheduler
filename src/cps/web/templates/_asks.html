@@ -1,0 +1,72 @@
+{# D428, "Ask each other": those in a study room answer the same questions, then see what each chose. Four parts of
+   a running session's page, each put in place by itself (ask.js): the key in the pause, the one over the keys
+   while somebody waits for an answer, the one among who studies together, and the sheet with the questions. #}
+{% set ASKS_PARTS = "#room-asks,#asks-pause,#asks-call,#asks-room" %}
+
+{# What the student can do now, as one key; `calls`: only when somebody waits for their answers. #}
+{% macro asks_key(calls=false) %}
+{% if asks.open %}
+<button type="button" class="asks-key live-pane" popovertarget="live-asks">{{ lucide("message-circle-question") }}<span><b>{% if asks.by %}{{ _("{who} asks you", who=asks.by) }}{% else %}{{ _("Your questions are ready") }}{% endif %}</b><small>{{ asks.label }}</small></span>{{ lucide("chevron-right") }}</button>
+{% elif calls %}
+{% elif asks.done %}
+<button type="button" class="asks-key live-pane" popovertarget="live-asks">{{ lucide("message-circle-question") }}<span><b>{{ _("Your answers, side by side") }}</b><small>{% if asks.compared %}{{ _("The same on {n} of {of}", n=asks.same, of=asks.told | length) }}{% elif asks.waits %}{{ _("Waiting for {names}", names=asks.waits | join(", ")) }}{% else %}{{ asks.label }}{% endif %}</small></span>{{ lucide("chevron-right") }}</button>
+{% elif asks.offer %}
+{{ asks_more(_("Ask each other"), _("Five questions on the same lecture: answer apart, then compare")) }}
+{% endif %}
+{% endmacro %}
+
+{% macro asks_more(title, small="") %}
+<form method="post" action="/p/{{ token }}/focus/room/ask" data-async data-quiet data-region="{{ ASKS_PARTS }}" data-asks>
+  <input type="hidden" name="after" value="{{ asks.n }}">
+  <button type="submit" class="{% if small %}asks-key live-pane{% else %}btn btn-tinted{% endif %}">{% if small %}{{ lucide("message-circle-question") }}<span><b>{{ title }}</b><small>{{ small }}</small></span>{{ lucide("chevron-right") }}{% else %}{{ title }}{% endif %}</button>
+</form>
+{% endmacro %}
+
+{% macro asks_told(alone=false) %}
+<ol class="asks-told">
+  {% for t in asks.told %}
+  <li>
+    <p class="asks-front">{{ t.front | maths }}</p>
+    <ul>{% for a in t.answers %}<li{% if loop.first %} class="is-me"{% endif %}><b>{{ a.who }}</b> <span>{{ a.text | maths }}</span></li>{% endfor %}</ul>
+    {% if t.same or alone %}<p class="asks-right{% if t.good %} is-good{% endif %}">{% if t.good %}{{ lucide("check") }}<span>{{ _("Right") }}</span>{% else %}{{ lucide("x") }}<span>{{ _("The answer") }}: <b>{{ t.right | maths }}</b></span>{% endif %}</p>{% if t.why %}<p class="asks-why">{{ t.why | maths }}</p>{% endif %}
+    {% else %}<details class="asks-open" data-key="{{ asks.n }}.{{ loop.index }}"><summary>{{ _("Show the answer") }}</summary><p class="asks-right"><span><b>{{ t.right | maths }}</b></span></p>{% if t.why %}<p class="asks-why">{{ t.why | maths }}</p>{% endif %}</details>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro asks_body() %}
+<div class="sheet-body asks-body" id="room-asks" data-state="{{ asks.state }}" data-n="{{ asks.n }}"{% if asks.done and asks.waits %} data-waits{% endif %}>
+  {% if asks.open %}
+  <p class="asks-of">{{ asks.label }}</p>
+  <form method="post" action="/p/{{ token }}/focus/room/answer" class="asks-form" data-async data-quiet data-region="{{ ASKS_PARTS }}">
+    <input type="hidden" name="n" value="{{ asks.n }}">
+    {% for q in asks.asked %}
+    {% set at = loop.index0 %}
+    <fieldset class="asks-one bare">
+      <legend><small>{{ loop.index }}/{{ asks.asked | length }}</small>{{ q.front | maths }}</legend>
+      {% if q.kind == "truth" %}
+      <div class="asks-two"><label><input type="radio" name="a{{ at }}" value="0" required><span>{{ _("False") }}</span></label><label><input type="radio" name="a{{ at }}" value="1"><span>{{ _("True") }}</span></label></div>
+      {% else %}{% for o in q.options %}<label><input type="radio" name="a{{ at }}" value="{{ loop.index0 }}" required><span>{{ o.text | maths }}</span></label>{% endfor %}{% endif %}
+    </fieldset>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-block" data-asks-send>{{ _("Compare our answers") }}</button>
+  </form>
+  <p class="hint">{{ _("Who is in the room sees what you choose. It goes when the room is over.") }}</p>
+  {% elif asks.compared %}
+  <p class="asks-how">{% if asks.same == asks.told | length %}<b>{{ _("You chose the same every time.") }}</b>{% else %}<b>{{ _("The same on {n} of {of}", n=asks.same, of=asks.told | length) }}.</b> {{ _("Where you differ, talk it over first: each says why. Then open the answer.") }}{% endif %}</p>
+  {{ asks_told() }}
+  {% if asks.waits %}<p class="hint">{{ _("Waiting for {names}", names=asks.waits | join(", ")) }}</p>{% endif %}
+  {% if asks.offer %}{{ asks_more(_("Five more")) }}{% endif %}
+  <p class="hint">{{ _("In a university course, talking it over taught even the groups where nobody had it right.") }} <a href="https://doi.org/10.1126/science.1165919" target="_blank" rel="noopener noreferrer">Smith et al., 2009</a></p>
+  {% elif asks.done and asks.waits %}
+  <p class="asks-how" role="status"><b>{{ _("Waiting for {names}", names=asks.waits | join(", ")) }}.</b> {{ _("Your answers show side by side as soon as theirs are in.") }}</p>
+  <details class="asks-open" data-key="{{ asks.n }}.0"><summary>{{ _("Don't wait: show the answers") }}</summary>{{ asks_told(alone=true) }}</details>
+  {% elif asks.done %}
+  {{ asks_told(alone=true) }}
+  {% if asks.offer %}{{ asks_more(_("Five more")) }}{% endif %}
+  {% else %}
+  <p class="asks-how" role="status">{{ _("One moment…") }}</p>
+  {% endif %}
+</div>
+{% endmacro %}

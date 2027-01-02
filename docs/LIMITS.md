@@ -182,6 +182,9 @@ the same commit.
   until the room ends, with no taking it down. Who opens it without a plan gets one of their own, kept in that browser: a
   friend whose plan is in the app on an iPhone's home screen is not known in Safari, and signs in or begins a second
   one. Checked with the tests and with two browsers on one computer, not between two real phones.
+- Asking each other in a room (D428) needs the same lectures: who came by the link without a plan, or has another
+  class's, is not asked and not told why. Who is not in a pause hears that they were asked within half a minute. To
+  talk it over one must be at the same table or on a call. Not tried between two real phones.
 - A session thrown away (D417) can be taken back for a quarter of an hour, unless the server restarts meanwhile.
 - A course's room (D240): classmates are matched by the course's name as each wrote it (ignoring case and spaces),
   their university's first; a course named differently is another room. The tutor's first answer ran against a fake

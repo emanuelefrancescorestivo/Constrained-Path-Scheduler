@@ -829,6 +829,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Choose yours",
         quiet=True,
     ),
+    Entry(
+        51,
+        date(2027, 1, 2),
+        "Ask each other",
+        "Studying together? At the pause, five questions on the same lecture: answer apart, see where you "
+        "differ, talk it over, then open the answer.",
+        "/focus",
+        "Open Focus",
+        quiet=True,
+    ),
 )
 
 

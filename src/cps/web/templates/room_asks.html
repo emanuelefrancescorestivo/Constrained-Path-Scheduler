@@ -1,0 +1,8 @@
+{# D428: the parts of a running session's page that a room's questions are in, and nothing else, for ask.js to put
+   in place as somebody asks or answers. #}
+{% import "_asks.html" as a with context %}
+<!doctype html><title>{{ APP }}</title>
+{{ a.asks_body() }}
+<div id="asks-pause">{{ a.asks_key() }}</div>
+<div id="asks-call">{{ a.asks_key(calls=true) }}</div>
+<div id="asks-room">{{ a.asks_key() }}</div>

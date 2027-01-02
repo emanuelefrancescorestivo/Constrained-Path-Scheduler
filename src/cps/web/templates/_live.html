@@ -9,6 +9,7 @@
    the sound going: no form here opens a page again while it runs. #}
 {% from "_people.html" import avatar %}
 {% from "_places.html" import recordings with context %}
+{% import "_asks.html" as a with context %}
 {% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
 {% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
 {% set sc = focus.scene %}
@@ -71,6 +72,7 @@
         <form method="post" action="/p/{{ token }}/focus/question/skip" data-async data-quiet data-region="#live-question"><button type="submit" aria-label="{{ _('Skip the question') }}">{{ lucide("x") }}</button></form>
       </div>
     {% endif %}</div>
+    <div id="asks-call">{{ a.asks_key(calls=true) }}</div>
     {% if tip and not focus.work %}<form method="post" action="/p/{{ token }}/focus/pause" class="focus-break" data-does data-break-at="{{ tip.break_after }}"{% if focus.elapsed < tip.break_after %} hidden{% endif %}><button type="submit" class="live-pane">{{ mascot(tip.break_mood, "mascot-break") }}<span class="grow">{{ _("A short break now?") }}</span>{{ lucide("chevron-right") }}</button></form>{% endif %}
     {# D416: one dock. The step to do now (D178, the owner's 1A and 1B), ticked here, over how far the steps are;
        all of them in the Studio. Then the keys, the pause in the middle. #}
@@ -107,6 +109,7 @@
     {% endfor %}</div>
     </div>
     <div class="pause-foot">
+    <div id="asks-pause">{{ a.asks_key() }}</div>
     <form method="post" action="/p/{{ token }}/focus/resume" data-does><button class="live-go">{{ _("Back to work now") }}</button></form>
     <div class="pause-links"><button type="button" class="live-link" id="pause-other" hidden>{{ _("Another idea") }}</button>
     <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="live-link">{{ _("Finish") }}</button></form></div>
@@ -171,6 +174,7 @@
           <button type="button" class="btn btn-sm" data-copy="#room-link" hidden>{{ _("Copy the link") }}</button>
           <textarea id="room-link" hidden readonly>{{ room_url }}</textarea>
         </p>
+        <div id="asks-room">{{ a.asks_key() }}</div>
         <form method="post" action="/p/{{ token }}/focus/room/leave" data-async data-quiet data-region="#people-body"><button type="submit" class="btn btn-plain btn-sm">{{ _("Leave the room") }}</button></form>
       {% else %}
         <h3 id="room-title">{{ _("Open a room") }}</h3>
@@ -180,6 +184,12 @@
       </section>
       {% if place %}<p class="focus-place"><a href="/p/{{ token }}/map?at={{ place.id }}">{{ _("At {place}", place=place.name) }}</a></p>{% endif %}
     </div>
+  </div>
+
+  {# D428: the questions those in the room ask each other. #}
+  <div id="live-asks" class="sheet live-sheet" popover aria-label="{{ _('Ask each other') }}">
+    <div class="sheet-head"><span></span><h2>{{ _("Ask each other") }}</h2><button type="button" class="btn btn-plain" popovertarget="live-asks" popovertargetaction="hide"><b>{{ _("Close") }}</b></button></div>
+    {{ a.asks_body() }}
   </div>
 
   {# D358 (the owner: "to be a pip when on focus in order to swap onto apps like chatgpt for studying and pdf

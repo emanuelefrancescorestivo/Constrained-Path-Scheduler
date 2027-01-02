@@ -6,7 +6,7 @@
 {% block title %}{{ _("Focus") }} · {{ APP }}{% endblock %}
 {# D320: the scripts of a running session come with the page that starts one, so that the tap on "Let's
    go" starts the place's sound (a phone plays one only from a tap) and the page turns into the place. #}
-{% block head %}<script type="module" src="{{ asset('focus.js' if focus.running else 'focusstart.js') }}"></script>{% endblock %}
+{% block head %}<script type="module" src="{{ asset('focus.js' if focus.running else 'focusstart.js') }}"></script>{% if focus.running %}<link rel="stylesheet" href="{{ asset('ask.css') }}"><script type="module" src="{{ asset('ask.js') }}"></script>{% endif %}{% endblock %}
 {% block body_class %}{% if focus.running %} is-live{% endif %}{% endblock %}
 {% block body %}{% if focus.running %}{% include "_live.html" %}{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block main %}

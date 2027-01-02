@@ -5522,6 +5522,7 @@ def sweep_subscriptions(store: str | os.PathLike, now: datetime | None = None) -
     gone = _store(store).sweep(now, expiry=_expiry_of) + sweep_unsaved(store, now)
     _accounts.sweep_accounts(_store(store), now or datetime.now(UTC))
     _usage.sweep(_store(store), now or datetime.now(UTC))  # counts past six months (D96)
+    social.tidy_rooms(_store(store), now)  # D428
     social.settle_universities(_store(store))  # "PSL" under the list's name (AUDIT 267)
     return gone
 
@@ -24361,8 +24362,11 @@ def _round_pool(
         if course in names and kind not in (*SHEETS, "course") and dated <= monday:
             out.setdefault(
                 key,
-                {"key": key, "course": names[course], "label": title, "n": quiz + said, "written": written},
-            )
+                {
+                    "key": key, "course": names[course], "label": title, "week": dated, "n": quiz + said,
+                    "written": written,
+                },
+            )  # fmt: skip
     return list(out.values())
 
 
@@ -26876,6 +26880,7 @@ def study_room_view(
         "left": max(0, math.ceil((until - now).total_seconds() / 60)),
         "open": room.open_at(now),
         "host": room.host == subscription.token,
+        "asks": f"{len(people)}.{social.room_asks_mark(where, room.code)}",  # D428
         # D418: just opened and nobody in yet: its link is what the student wants now.
         "calls": len(people) == 1 and now - datetime.fromisoformat(room.started) < ROOM_CALLS,
     }
@@ -26941,6 +26946,179 @@ def start_in_room(
     except ServiceError:
         delete_subscription(store, made.token)  # full, or ended, in the meantime
         raise
+
+
+# -- "Ask each other" (D428) -------------------------------------------------------------
+# Those in a room who have the same lecture answer the same questions, each alone and on their own phone. Then
+# they see what each chose, and where they differ they talk it over before the right answer is shown: talking
+# was found to teach even the groups where nobody had it right [ref:smith2009], and practice with others to
+# last longer than practice alone [ref:imundo2025]. The answer shown first would end the talk.
+# No points and no places; what was asked and chosen goes with the room.
+ROOM_ASKS = 5
+ROOM_ASKS_LEAST = 3  # of a lecture whose questions are running out
+
+
+def _room_now(store: str | os.PathLike, subscription: Subscription, now: datetime) -> social.Room | None:
+    """The open room the running session is in."""
+    focus = subscription.options.get("focus") or {}
+    room = social.get_room(_store(store), str(focus.get("room") or ""))
+    return room if room is not None and room.open_at(now) else None
+
+
+def _asked_of(store: str | os.PathLike, subscription: Subscription, now: datetime) -> dict[str, dict]:
+    """The lectures whose questions a student may be asked, by the key of the questions."""
+    day = now.astimezone(_zone(subscription.options["tz"])).date()
+    return {x["key"]: x for x in _round_pool(store, subscription, day, None, now)}
+
+
+def _asked_of_each(
+    store: str | os.PathLike, tokens: Iterable[str], now: datetime
+) -> dict[str, dict[str, dict]]:
+    plans = ((token, load_subscription(store, token)) for token in tokens)
+    return {token: _asked_of(store, plan, now) for token, plan in plans if plan is not None}
+
+
+def _room_lectures(
+    store: str | os.PathLike, subscription: Subscription, room: social.Room, now: datetime
+) -> list[dict]:
+    """The lectures on the room's course that the student and somebody else in it both have: that of the
+    week their session is on first, then the latest. Whoever has other lectures, or no plan, is not asked: a
+    class's questions stay in the class (D392)."""
+    people = [t for t in social.room_people(_store(store), room.code) if t != subscription.token]
+    mine, others = _asked_of(store, subscription, now), list(_asked_of_each(store, people, now).values())
+    course = course_key(room.course)
+    on_it = {k for pool in (mine, *others) for k, x in pool.items() if course_key(x["course"]) == course}
+    weeks = _session_weeks(subscription, str((subscription.options.get("focus") or {}).get("sid") or ""))
+    shared = [x for k, x in mine.items() if k in on_it and any(k in pool for pool in others)]
+    return sorted(shared, key=lambda x: (x["week"] in weeks, x["week"], x["key"]), reverse=True)
+
+
+def ask_each_other(
+    store: str | os.PathLike, subscription: Subscription, after: int, now: datetime | None = None
+) -> None:
+    """Five questions for those in the room who have the same lecture, the same for all and in the same
+    order, none of them asked there before. `after`: how many times the room had been asked when the page was
+    made, so that two who ask at once ask once."""
+    now = now or datetime.now(UTC)
+    where, room = _store(store), _room_now(store, subscription, now)
+    if room is None:
+        raise InvalidInput(_("this study room has ended"))
+    asked = social.room_asked(where, room.code)
+    if len(asked) != after:
+        return
+    left_out = {q["key"] for x in asked for q in x["asked"]} | set(
+        subscription.options.get("facts_off") or ()
+    )
+    for lecture in _room_lectures(store, subscription, room, now):
+        with where.connection() as db:
+            row = db.execute("SELECT made FROM file_games WHERE key = ?", (lecture["key"],)).fetchone()
+        made = json.loads(row[0]) if row else {}
+        quiz, said = (
+            {q["id"]: q for q in made.get(sort) or () if q["id"] not in left_out}
+            for sort in ("quiz", "statements")
+        )
+        ids = _dares.ask(list(quiz), list(said), ROOM_ASKS, room.code, after)
+        if len(ids) >= ROOM_ASKS_LEAST:
+            questions = [
+                _asks(lecture, quiz[i], _dares.mixer(room.code, i))
+                if i in quiz
+                else _states(lecture, said[i])
+                for i in ids
+            ]
+            token = subscription.token
+            social.ask_room(
+                where, room.code, after + 1, token, lecture["key"], lecture["label"], questions, now
+            )
+            return
+    raise InvalidInput(_("there are no other questions on your lectures for now"))
+
+
+def answer_in_room(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    n: int,
+    picks: Sequence[int],
+    now: datetime | None = None,
+) -> None:
+    """What the student chose of the room's `n`-th questions: the place of each answer, or 1 for True and
+    0 for False. Once: the others see it."""
+    now = now or datetime.now(UTC)
+    where, room = _store(store), _room_now(store, subscription, now)
+    asked = social.room_asked(where, room.code) if room is not None else []
+    there = asked[n - 1] if 1 <= n <= len(asked) else None
+    if room is None or there is None or there["lecture"] not in _asked_of(store, subscription, now):
+        raise InvalidInput(_("these questions are no longer being asked"))
+    most = [2 if q["kind"] == "truth" else len(q["options"]) for q in there["asked"]]
+    if len(picks) != len(most) or not all(0 <= pick < m for pick, m in zip(picks, most, strict=True)):
+        raise InvalidInput(_("answer all of them first"))
+    social.pick_in_room(where, room.code, n, subscription.token, picks, now)
+
+
+def room_asks_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What the page of a running session shows of it: whether the room can be asked (`offer`), the questions
+    to answer (`open`), and once answered (`done`) what each chose (`told`): of those who have answered too
+    (`compared`), while the others are waited for (`waits`). Each question is `same` or not and has its right
+    answer, which the page shows at a tap where they differ."""
+    now = now or datetime.now(UTC)
+    where, room = _store(store), _room_now(store, subscription, now)
+    view: dict[str, Any] = {"state": "", "n": 0, "told": [], "waits": []}
+    view |= dict.fromkeys(("offer", "open", "done", "compared"), False)
+    if room is None:
+        return view
+    people = social.room_people(where, room.code)
+    view["state"] = f"{len(people)}.{social.room_asks_mark(where, room.code)}"
+    asked = social.room_asked(where, room.code)
+    view["n"] = len(asked)
+    me = subscription.token
+    if not asked and len(people) < 2:
+        return view
+
+    def name(token: str) -> str:
+        profile = social.get_profile(where, token)
+        return f"@{profile.handle}" if profile else _("a classmate")
+
+    last = asked[-1] if asked else None
+    if last is not None and last["lecture"] in _asked_of(store, subscription, now):
+        picks = social.room_picks(where, room.code, len(asked))
+        others = [t for t in picks if t != me]
+        late = _asked_of_each(store, [t for t in people if t not in picks and t != me], now)
+        view |= {
+            "open": me not in picks,
+            "done": me in picks,
+            "compared": me in picks and bool(others),
+            "waits": [name(t) for t, pool in late.items() if last["lecture"] in pool],
+            "label": last["label"],
+            "by": name(last["by"]) if last["by"] != me else "",
+            "asked": last["asked"],
+        }
+        if view["done"]:
+            view["told"] = [
+                _side_by_side(q, [(_("You"), picks[me][i]), *((name(t), picks[t][i]) for t in others)])
+                for i, q in enumerate(last["asked"])
+            ]
+            view["told"].sort(key=lambda x: x["same"])  # what there is to talk about comes first
+            view["same"] = sum(x["same"] for x in view["told"])
+    if not view["open"] and not (view["waits"] and not view["compared"]):
+        view["offer"] = bool(_room_lectures(store, subscription, room, now))
+    return view
+
+
+def _side_by_side(q: Mapping, chosen: Sequence[tuple[str, int]]) -> dict:
+    """One question with what each chose, and the right answer."""
+    truth = q["kind"] == "truth"
+
+    def words(pick: int) -> str:
+        return (_("True") if pick else _("False")) if truth else q["options"][pick]["text"]
+
+    right = int(q["true"]) if truth else next(i for i, o in enumerate(q["options"]) if o["right"])
+    return {
+        "front": q["front"],
+        "answers": [{"who": who, "text": words(pick)} for who, pick in chosen],
+        "same": len({pick for _who, pick in chosen}) == 1,
+        "good": chosen[0][1] == right,
+        "right": words(right),
+        "why": q.get("back") or "",
+    }
 
 
 def came_by_room(subscription: Subscription) -> str:
