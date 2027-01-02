@@ -385,6 +385,7 @@ OWN_ALLOWANCE = frozenset(
     {
         *("coach", "auto-cards", "auto-cards-check", "auto-summary", "cards-more", "cards-more-check"),
         *("games", "games-check", "auto-games", "trial", "open-questions", "mock-check", "threads"),
+        "explained",  # D424: among the coach's answers of the day
     }
 )
 

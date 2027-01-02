@@ -4,6 +4,7 @@
 
 ### Added
 
+- Explain it to Spark: before the timer, promise to; at the end tell it in a minute what you studied, written or with your keyboard's microphone. It says what it understood, asks one question, and a tap later shows what your lecture says and you left out. It is knowing it beforehand that helps, so without the promise nothing is asked; nothing of it is kept (DECISIONS.md D424).
 - Sure, or a guess? In Quiz and Mix, tap an answer when you know it and the "?" beside it when you are guessing: still one tap. What you were sure of and got wrong comes back in a week, when the correction may be forgotten, and the end of a round says how often you are right when you are sure. Only you see it (DECISIONS.md D423).
 - Your course's files open in the app, with no sign-in to Moodle: a tap in the Studio, on a course's page or among its materials, and the lecture is over the page, with your session's clock still going. Pinch to see it closer, share or save it, and it opens again where you left it. The server asks your Moodle for it with your key and keeps nothing (DECISIONS.md D422).
 - A tip for the days before an exam, when nerves are at their worst: take it at home first. It is on Today from four days before to two, with a mock exam of that course a tap away (DECISIONS.md D421).

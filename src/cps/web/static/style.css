@@ -4623,6 +4623,24 @@ body[data-sky] .sticky-actions.is-pair .btn:not(.btn-primary) { background: var(
 .sum-time > * { grid-area: 1 / 1; }
 .sum-time b { max-width: 64px; text-align: center; font-size: var(--type-5); line-height: 1.15; letter-spacing: -0.02em; }
 .sum-what { flex: 1; min-width: 0; display: grid; gap: 5px; }
+/* D424: the session explained to Spark: the student's words at the right, Spark's at the left, as in a talk. */
+.run-explain { display: grid; gap: 12px; margin: 0 0 12px; text-align: left; }
+.run-explain :is(p, h3, ul, blockquote) { margin: 0; }
+.run-explain h3 { font-size: var(--type-5); }
+.run-explain form { display: grid; gap: 10px; }
+.run-explain textarea { width: 100%; }
+.explain-say { display: flex; align-items: flex-end; gap: 10px; }
+.explain-say .mascot { flex: none; width: 52px; height: 52px; }
+.explain-words, .explain-mine { padding: 10px 14px; border-radius: var(--radius-lg); overflow-wrap: anywhere; }
+.explain-words { border-bottom-left-radius: var(--radius-xs); background: var(--accent-soft); }
+.explain-mine { justify-self: end; max-width: 88%; border-bottom-right-radius: var(--radius-xs); background: var(--fill-3); white-space: pre-line; }
+.explain-keys { display: flex; gap: 8px; }
+.explain-keys .btn-primary { flex: 1; }
+.explain-more[open] > summary { display: none; }
+.explain-more > * + * { margin-top: 10px !important; }
+.explain-more ul { display: grid; gap: 6px; padding-left: 20px; }
+.explain-keep { text-align: right; }
+.explain-keep svg { width: 16px; height: 16px; margin-right: 6px; }
 .sum-what h2 { font-size: var(--type-7); }
 .sum-what p { overflow-wrap: anywhere; }
 .sum-what .sum-note { color: var(--muted); font-size: var(--type-3); }
@@ -9027,6 +9045,17 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 .arrive-hows input { position: absolute; opacity: 0; pointer-events: none; }
 .arrive-hows label:has(:checked) { background: var(--place-act); }
 .arrive-hows label:has(:focus-visible) { outline: 2px solid var(--place-ink); outline-offset: 2px; }
+/* D424: the promise, as one key with Spark on it; filled, like a way chosen, when it is made. */
+.arrive-promise { display: flex; align-items: center; gap: 12px; margin: 0; padding: 10px 14px; border-radius: var(--radius); background: var(--place-key); color: inherit; cursor: pointer; }
+.arrive-promise input { position: absolute; opacity: 0; pointer-events: none; }
+.arrive-promise .mascot { flex: none; width: 42px; height: 42px; }
+.arrive-promise > span { flex: 1; display: grid; gap: 2px; }
+.arrive-promise small { color: inherit; font-size: var(--type-3); font-weight: 500; }
+.arrive-promise i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; }
+.arrive-promise i svg { width: 16px; height: 16px; visibility: hidden; }
+.arrive-promise:has(:checked) { background: var(--place-act); }
+.arrive-promise:has(:checked) i svg { visibility: visible; }
+.arrive-promise:has(:focus-visible) { outline: 2px solid var(--place-ink); outline-offset: 2px; }
 .arrive-foot { flex: none; display: grid; justify-items: stretch; gap: 10px; }
 .live .live-go.is-plain { background: var(--place-key); color: inherit; }
 .arrive-air { justify-items: center; text-align: center; }

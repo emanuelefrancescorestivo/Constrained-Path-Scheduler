@@ -26,6 +26,7 @@
   {% if done and not first and (done.goal or done.whole) %}<p class="run-cheer">{% if done.goal %}{{ _("You reached your length: {time}.", time=done.goal) }}{% else %}{{ _("You stayed with it the whole time.") }}{% endif %}</p>{% endif %}
   {% if kept %}<p class="run-kept">{{ lucide("circle-check") }}{{ _("In your diary") }}{% if can_drop %}<button type="submit" form="drop-session" class="btn btn-sm btn-plain">{{ _("Discard") }}</button>{% endif %}</p>
   {% else %}{{ short() }}{% endif %}
+  {% if told or (done and done.explain) %}{% include "_explained.html" %}{% endif %}
   {# D320: the place the session was spent in, as it was left; what it says is the session's minutes. #}
   {% if card %}{{ postcard(card, today, "postcard") }}{% endif %}
   {# D416 (the owner's "completion summary"): the session at a glance, its time against the length chosen, what it

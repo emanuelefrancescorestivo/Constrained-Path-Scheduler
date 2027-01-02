@@ -799,6 +799,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Open the games",
         quiet=True,
     ),
+    Entry(
+        48,
+        date(2027, 1, 2),
+        "Explain it to Spark",
+        "Promise it before the timer, and at the end tell Spark in a minute what you studied: it asks one "
+        "question, then shows what was missing. It is knowing it beforehand that helps.",
+        "/focus",
+        "Open Focus",
+        quiet=True,
+    ),
 )
 
 

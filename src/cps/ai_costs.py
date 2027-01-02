@@ -46,6 +46,7 @@ PARTS: dict[str, str] = {
     "mock-check": "A mock exam's answers looked at",
     "brief": "Assignments read for a project's page",
     "coach": "Questions to Spark",
+    "explained": "Sessions explained to Spark",
     "task": "A task typed in one line",
     "review": "The weekly review",
     "check": "Your own tests of the AI",
