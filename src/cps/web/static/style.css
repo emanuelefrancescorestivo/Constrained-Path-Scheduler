@@ -7012,7 +7012,7 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 .class-found-list small { display: block; color: var(--muted); font-weight: 400; }
 .class-found .row-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .class-known h2 { display: flex; align-items: center; gap: 8px; }
-.class-known h2 svg { width: 22px; height: 22px; flex: none; }
+.class-known h2 svg { width: 22px; height: 22px; flex: none; stroke-width: var(--pen-lg); }
 .class-known .btn { margin-left: -12px; } /* its word under the text's */
 .run-moodle .moodle-key-form { margin: 0; }
 .run-moodle .moodle-key-steps li { margin: 0 0 6px; }
