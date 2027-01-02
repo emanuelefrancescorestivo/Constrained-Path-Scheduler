@@ -175,8 +175,11 @@ the same commit.
   after a template changes (its first 200 characters find it then); copying for Claude needs a secure page and a
   clipboard, otherwise the text is there to select in its box; the privacy page's line was approved by the owner on 2026-12-11 (C2).
   Checked in Chromium only, at phone size with touch and 1280 px, light and dark.
-- Study rooms (D241): who is in is as fresh as each page's heartbeat; a room's link works for anyone who has it
-  until the room ends, with no taking it down; checked with the tests and in Chromium, not between two real phones.
+- Study rooms (D241, D418): who is in is as fresh as each page's heartbeat; a room's link works for anyone who has it
+  until the room ends, with no taking it down. Who opens it without a plan gets one of their own, kept in that browser: a
+  friend whose plan is in the app on an iPhone's home screen is not known in Safari, and signs in or begins a second
+  one. Checked with the tests and with two browsers on one computer, not between two real phones.
+- A session thrown away (D417) can be taken back for a quarter of an hour, unless the server restarts meanwhile.
 - A course's room (D240): classmates are matched by the course's name as each wrote it (ignoring case and spaces),
   their university's first; a course named differently is another room. The tutor's first answer ran against a fake
   provider only and is one of the coach's answers of the day. No notification when a question is answered.
@@ -298,9 +301,9 @@ the same commit.
   than Apple's blue (D78 kept 3.3).
 - The first run (D107) was checked in Chromium only, at phone size with touch emulated and at
   1280px, not on a real phone; Strava's flow is described from teardowns, not tried. It costs
-  taps: 9 from the home page to Today since D333 (8 since D309, 11 before it), 16 to a first session saved
-  (15, and 17) (`benchmarks/screen_load.mjs`, AUDIT 155); every step after the account can be skipped. Whether it
-  brings students back on day 7 is for the pilot.
+  taps: 8 from the home page to Today since D419, 11 to a first session saved (9 and 16 before it, AUDIT 155); 6 and 9
+  with a face or a finger (`benchmarks/screen_load.mjs`, `FACE=1`, a made-up one: no real phone's was tried). Every step
+  after the account can be skipped. Whether it brings students back on day 7 is for the pilot.
 - The lighter first run (D309): a half-day is 8:30 to 12:30 or 14:00 to 18:00 for everyone, until moved on the
   calendar. An exam typed with no timetable is planned as one topic, a few long self-tests far apart, until its weeks
   come from Moodle, a program or by hand: its first plan looks almost empty, and is. The recall shown counts every

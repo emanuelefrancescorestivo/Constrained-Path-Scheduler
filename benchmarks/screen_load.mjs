@@ -123,7 +123,8 @@ const rows = [];
 // studying, the courses, Moodle (D216), the class, who sees the sessions, the pledge (D227),
 // Today. Since D309: the exams, the plan itself, Moodle, the pledge, Today; who is studying,
 // the class and who sees the sessions come once a session is done. Since D357 an exam and its day,
-// the plan, and only then the account.
+// the plan, and only then the account. Since D419 a face or a finger before the password where the
+// device has one (FACE=1 gives this browser one), Today after Moodle, and the first session ends in a tap.
 let taps = 0;
 let toPlan = null; // when the plan itself is first on the screen
 let plan = "";
@@ -134,7 +135,20 @@ if (await page.locator(".welcome-actions a.btn-primary").isVisible()) {
   await page.click(".welcome-actions a.btn-primary");
 }
 let account = 0;
+if (process.env.FACE) {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const options = { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true };
+  await cdp.send("WebAuthn.addVirtualAuthenticator", { options });
+}
 async function makeAccount(then) {
+  const face = page.locator("[data-passkey-first] [data-passkey-add]");
+  if (process.env.FACE && (await face.count())) {
+    account = 1;
+    taps += account;
+    await Promise.all([page.waitForURL(then, { timeout: 60_000 }), face.click()]);
+    return;
+  }
   await page.fill("form.signup input[name=email]", `walk${Date.now()}@example.org`);
   await page.fill("form.signup input[name=password]", "a long walk through the app");
   account = 3; // the two fields, then the button
@@ -192,7 +206,7 @@ if (/\/save/.test(page.url())) {
 if (/\/start\/moodle/.test(page.url())) {
   await measure("new", "2-plan-from-your-moodle");
   taps += 1;
-  await Promise.all([page.waitForURL(/\/start\/(class|pledge)/, { timeout: 120_000 }), page.click("form.run-later button[name=skip]")]);
+  await Promise.all([page.waitForURL(new RegExp(`/start/(class|pledge)|/p/${plan}$`), { timeout: 120_000 }), page.click("form.run-later button[name=skip]")]);
 }
 if (/\/start\/class/.test(page.url())) {
   await measure("new", "2-your-class");
@@ -248,10 +262,18 @@ if (await go.count()) {
   taps += 1;
   await Promise.all([page.waitForURL(/\/log$/, { timeout: 120_000 }), page.click("form[action$='/focus/finish'] button")]);
   await measure("new", "4-first-session-done");
-  taps += 3; // how hard, how far, Save
-  await page.click(".scale label.pill >> nth=4");
-  await page.click("fieldset:has(legend:has-text('Progress')) label.pill >> nth=2");
-  await Promise.all([page.waitForURL(/\/start\/remind|\/you\/activities/, { timeout: 120_000 }), page.click("#log-form .sticky-actions button")]);
+  // Since D419 nothing is owed: a session finished at once is saved in a tap, and one of five minutes or more is
+  // saved already, a tap from Today. Before, how hard, how far, then Save.
+  const saves = page.locator('.run-short button[form="log-form"], .run-over a').first();
+  if (await saves.count()) {
+    taps += 1;
+    await Promise.all([page.waitForURL(new RegExp(`/p/${plan}(\\?saved=logged)?$`), { timeout: 120_000 }), saves.click()]);
+  } else {
+    taps += 3;
+    await page.click(".scale label.pill >> nth=4");
+    await page.click("fieldset:has(legend:has-text('Progress')) label.pill >> nth=2");
+    await Promise.all([page.waitForURL(/\/start\/remind|\/you\/activities/, { timeout: 120_000 }), page.click("#log-form .sticky-actions button")]);
+  }
   if (/\/start\/remind/.test(page.url())) {
     await measure("new", "4-same-time-tomorrow");
     taps += 1;

@@ -13796,3 +13796,55 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Disclosed.** Looked at in Chromium only, at 320 to 1920 pixels, upright and lying down, with and without the script: never on an iPhone, where a blur over a moving picture is the phone's to bear. Whether any of this keeps somebody at their desk longer is for the pilot.
 
 **How to go back.** Revert the one release: the running page is one template with its rules, and what it keeps (`grasp`, in the session's own record) is ignored by the version before.
+
+## D417. A session is thrown away in a tap, and taken back in one
+
+**Asked.** The owner, on 2027-01-02, of a session of a minute: "possiamo mettere l'opzione di scartare?".
+
+**Chosen.**
+
+- **"Discard", on the page that ends a session**, beside what says it is in the diary and beside Save. No question before it: the next page says "Session discarded." with an Undo, for a quarter of an hour. One under five minutes is asked about first, at the top: Discard, or "Save it anyway".
+- **All of it goes**: the entry with its postcard, and what it did to the plan. A session of the plan is to do again, a day it repaired is missed again, one it took the place of is back. Undo gives each of them back as it was.
+- **The way back takes back only this** (`web/undo.py`): the plan is kept in pieces, and a piece that something else changed meanwhile, another session or a page's own note, is left as it is now. Before, any change at all made Undo refuse.
+
+**Rejected.** "Are you sure?" before it: a tap for everybody, to spare who was wrong, who has Undo. A bin for thirty days: one more place for what nobody wants.
+
+**How to go back.** Take the two forms off `log.html`: the sessions stay as they are.
+
+## D418. Studying together needs the link and nothing else
+
+**Asked.** The owner, on 2027-01-02: "poi procedi al focus insieme facile". Since D241 a session had a link for WhatsApp, and who opened it without a plan read "No plan yet? Start one, then open this link again": a friend who wanted to study now was sent away to fill in exams.
+
+**Chosen.**
+
+- **One tap from the link.** Its page wears the place the room is in, with how many study there and the minutes left; "Study with them now" and the friend is in, with no account and nothing to write. It is a guest's plan as any other before it is saved (D357), with nothing planned: kept in that browser, gone after seven days if nobody opens it. Opening the link makes nothing; the tap does.
+- **The same end for all.** Who joins with no session running gets what is left of the room's length as their own, so that every clock in it, its ring and its bell end together; where who opened the room chose no length, neither has the friend. Their page is the same place, silent until they ask for its sound: they may be at the same table.
+- **The plan is offered when they have studied**, not before: the end of their session asks for their exams, the course they have just studied waiting for its day.
+- **Who has a plan goes in with it**: signed in, the link opens on their own plan's page, one tap from joining; on another device, "I have a plan: sign in", which comes back to the room.
+- **Opening a room is one tap too**: "With someone: a link to send", on the page that starts a session. The clock starts at once, without the breath before it, for somebody is waiting, and the sheet with the link is open. Who comes in is said, and counted beside the key of the people.
+
+**Rejected.** A name asked at the door: one more field, and data about somebody who has not chosen to be here; they are "a classmate", as anybody without a handle. A room that lasts without a session, as a video call does: the app would show who is "there" and not studying. Sign-in with another service's account: another company told who studies with whom.
+
+**Disclosed.** A friend with a plan in the app on their iPhone's home screen, who opens the link in Safari, is not known there: iOS keeps the two apart. They sign in, or make a second plan that goes by itself. Tried with two browsers on one computer, not with two phones.
+
+**How to go back.** `room.html` with the macro of the other invitations, and the button off the focus page: the rooms work as in D241.
+
+## D419. What can wait, waits: a shorter first start
+
+**Asked.** The owner, on 2027-01-02: "e all'avvio accorciato", a yes to what the review of the costs had proposed: 3 taps to a plan, 9 to Today, 16 to the first session saved, and no more than four of them about studying.
+
+**Chosen.**
+
+- **The promise (D227) from the third day, on Today**, once. Asked as the last step of setting up, it was a promise made to an app one had not tried.
+- **"Same time tomorrow?" is a line on Today** once a session is done, with its two answers, and not a page before one can go on.
+- **Who is studying, the classmates and who sees the sessions when Community is opened**, where they are of use. Passed by, they do not come back.
+- **Moodle is not asked of whoever came by a class's link**: its topics came with it (D322).
+- **A face or a finger before a password of twelve letters**, where this very device has one; the e-mail under it, and later in Settings for who saved with a face alone. Where it has none the page is as it was.
+- **The first session ends in one tap.** It is in the diary already: "Go to Today", and what else one may say of it is folded. How hard it was and how far one got are asked of a timed session and no longer owed, for anybody.
+- Measured (`benchmarks/screen_load.mjs`): 3 taps to the plan, 8 to Today, 11 to the first session saved; with a face 3, 6 and 9.
+
+**Rejected.** An account after some days of use: a plan in one browser is lost with it, and a student's first week is when it would hurt most. Leaving Moodle out for everybody: it is what fills a course with its topics, and "No, or later" is one tap.
+
+**Disclosed.** For who arrives from this release on; who was half way through the longer start finds the step they left. A passkey alone is lost with the phone where nothing copies it to another (iCloud and Google do): the page says where it opens. Fewer may sign the promise or choose a handle: the pilot will say.
+
+**How to go back.** `FIRST_RUN_STEPS` with "pledge" again, and `log_save` to the question about reminders.

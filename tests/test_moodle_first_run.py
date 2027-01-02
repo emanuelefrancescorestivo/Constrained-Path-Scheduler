@@ -229,7 +229,7 @@ def test_the_first_run_asks_for_moodle_after_the_plan_and_plans_the_courses_at_o
         token = where.split("/")[2]
         _courses(web, token)
         page = unescape(web.get(f"/p/{token}/start/moodle").text)
-        assert "Are your courses on Moodle?" in page and "Setting up, step 4 of 5" in page
+        assert "Are your courses on Moodle?" in page and "Setting up, step 4 of 4" in page
         assert '<details class="run-moodle">' in page  # the form opens on a yes
         assert f'data-moodle-where="/p/{token}/moodle/where" data-moodle-guess' in page
         assert 'name="back" value="start"' in page and "Save and plan my courses" in page
@@ -246,7 +246,7 @@ def test_the_first_run_asks_for_moodle_after_the_plan_and_plans_the_courses_at_o
         shown = unescape(refused.text)
         assert "A Moodle key is 32 letters" in shown and 'value="moodle.example.edu/my/"' in shown
         assert '<details class="run-moodle" open>' in shown
-        # The key: the courses found, linked by their names and planned, then the first session.
+        # The key: the courses found, linked by their names and planned, then Today, which says so (D419).
         answer = web.post(
             f"/p/{token}/moodle/key",
             data={
@@ -261,10 +261,10 @@ def test_the_first_run_asks_for_moodle_after_the_plan_and_plans_the_courses_at_o
         planned = set(kept.options.get("study_plans") or {})
         linked = set(kept.options.get("moodle_courses") or {})
         assert linked and planned == linked  # every course linked was planned, no tap more
-        assert answer.headers["location"] == f"/p/{token}/start/pledge?moodle={len(linked)}"
+        assert answer.headers["location"] == f"/p/{token}?moodle={len(linked)}"
         after = unescape(web.get(answer.headers["location"]).text)
-        assert "Setting up, step 5 of 5" in after and "Moodle connected:" in after
-        assert service.first_run(service.load_subscription(tmp_path, token))["step"] == "pledge"
+        assert "Your plan is ready" in after and "Moodle connected:" in after
+        assert service.first_run(service.load_subscription(tmp_path, token))["step"] == "today"
 
 
 def test_the_moodle_step_can_be_skipped_and_works_without_a_script(tmp_path):
@@ -285,8 +285,8 @@ def test_the_moodle_step_can_be_skipped_and_works_without_a_script(tmp_path):
         bad = web.post(f"/p/{token}/moodle/site", data={"site": "nowhere", "back": "start"})
         assert bad.status_code == 400 and "Type your Moodle's address" in unescape(bad.text)
         skipped = web.post(f"/p/{token}/start/moodle", data={"skip": "1"}, follow_redirects=False)
-        assert skipped.headers["location"] == f"/p/{token}/start/pledge"
-        assert "Moodle connected" not in unescape(web.get(f"/p/{token}/start/pledge").text)
+        assert skipped.headers["location"] == f"/p/{token}"
+        assert "Moodle connected" not in unescape(web.get(f"/p/{token}").text)
 
 
 def test_the_guide_says_a_refused_key_on_its_own_page_and_plans_after_the_key(tmp_path):

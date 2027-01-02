@@ -125,7 +125,7 @@ def test_exams_typed_are_a_plan_at_once_without_an_account(web, tmp_path):
     assert "not one session over a class" not in page  # no class is known: nothing to boast of
     # Their week was not asked: the steps do not say it was.
     steps = page[page.index('class="steps') :]
-    assert "Your week" not in steps[: steps.index("</ol>")] and "step 2 of 4" in page
+    assert "Your week" not in steps[: steps.index("</ol>")] and "step 2 of 3" in page
     stored = service.load_subscription(tmp_path, token)
     assert [(s["name"], str(s["exam"])[:10]) for s in stored.subjects] == [
         ("Algebra 3", "2027-01-07"),
@@ -214,6 +214,36 @@ def test_each_page_says_it_is_not_saved_but_the_whole_screens_and_the_first_step
 
 
 # -- saved --------------------------------------------------------------------------------------------
+
+
+def test_a_face_or_a_finger_saves_it_before_any_password(app, web, tmp_path, device):
+    """D419: one look at the phone where a password of twelve letters was asked; the e-mail can come later."""
+    token = _begin(web).split("/")[2]
+    web.post(f"/p/{token}/start/plan", data={"pace": "normal"})
+    page = unescape(web.get(f"/p/{token}/save").text)
+    assert f'data-passkey-save="/p/{token}/passkeys?then=save"' in page
+    assert page.index("data-passkey-add") < page.index('name="password"')
+    # Hidden until the page knows that this device has one (passkeys.js): without it, the e-mail alone.
+    assert page.count("data-passkey-first hidden") == 2
+    options = web.post(f"/p/{token}/passkeys/options").json()
+    kept = web.post(f"/p/{token}/passkeys?then=save", json=device.create(options)).json()
+    assert kept["go"] == f"/p/{token}/start/moodle?saved=face"  # the first run goes on where it was
+    assert "Your plan is saved." in unescape(web.get(kept["go"]).text)
+    assert token not in accounts.unsaved(Store(tmp_path))  # not deleted after a week
+    assert "Not saved yet" not in web.get(f"/p/{token}").text
+    # On another phone that has it, the plan opens; with its address alone, it does not.
+    other = TestClient(app)
+    assert "/account/signin" in other.get(f"/p/{token}", follow_redirects=False).headers["location"]
+    signing = other.post("/signin/options").json()
+    assert other.post("/signin", json=device.get(signing)).json() == {"go": f"/p/{token}/open"}
+    assert other.get(f"/p/{token}").status_code == 200
+    # The e-mail, from the account's page, whenever they like.
+    account = unescape(web.get(f"/p/{token}/settings/account").text)
+    assert f'href="/p/{token}/save">Add an e-mail and a password</a>' in account
+    later = unescape(web.get(f"/p/{token}/save").text)
+    assert "data-passkey-first" not in later and 'name="password"' in later
+    assert _save(web, token).headers["location"].startswith(f"/p/{token}")
+    assert EMAIL in web.get(f"/p/{token}/settings/account").text
 
 
 def test_the_account_is_asked_once_the_plan_is_seen_and_the_first_run_goes_on(app, web, mails, tmp_path):

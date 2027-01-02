@@ -30,7 +30,9 @@ form?.addEventListener("submit", async (event) => {
   const button = event.submitter ?? form.querySelector(".focus-go"); // on a phone, the bar's own (D331)
   const busy = setTimeout(() => button.classList.add("busy"), 150);
   try {
-    const answer = await fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)) });
+    const body = new URLSearchParams(new FormData(form));
+    if (button.name) body.append(button.name, button.value); // D418: in a room, with its link to send
+    const answer = await fetch(form.action, { method: "POST", body });
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
     if (!answer.ok || !page.querySelector("main.live")) {
       hush(0.2);

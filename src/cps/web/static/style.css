@@ -4600,6 +4600,18 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
 /* D318: the self-test a session was, answered where the session ends; the session not kept after all. */
 .run-kept { display: flex; justify-content: center; align-items: center; gap: 6px; margin: -8px 0 14px; color: var(--ok); font-weight: 650; }
 .run-kept svg { width: 18px; height: 18px; flex: none; }
+/* D417: thrown away in a tap: beside "In your diary", or asked at once of a session too short to be kept by itself. */
+.run-kept .btn { margin: -6px 0; }
+.run-short { margin: 0 0 16px; text-align: center; }
+.run-short p { margin: 0 0 10px; color: var(--muted); }
+.run-short div { display: flex; justify-content: center; gap: 8px; }
+.run-stats:not(:has(p)) { display: none; }
+.sticky-actions.is-pair { display: flex; gap: 10px; }
+.sticky-actions.is-pair .btn-block { flex: 1; width: auto; }
+body[data-sky] .sticky-actions.is-pair .btn:not(.btn-primary) { background: var(--surface); } /* words go by under it */
+.notice.dropped { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.notice.dropped p { margin: 0; }
+.notice.dropped + .focus-start { margin-top: 12px; } /* not over it, as it is over the picture */
 .run-test { margin: 0 0 14px; scroll-margin-top: 72px; }
 .run-test > .hint { margin: 8px 0 0; }
 /* D416: the session at a glance: its time in the ring of the length chosen, what it was for, its steps; then a tap each. */
@@ -4620,7 +4632,6 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
 .sum-marks .is-done { background: var(--ok); }
 .sum-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .sum-ways .btn { min-height: 44px; padding-inline: 4px; white-space: normal; line-height: 1.15; }
-.log-drop { margin: 6px 0 0; text-align: center; }
 /* The study map (D133): a solid pane (no glass over moving tiles), pins that count */
 .study-map { height: min(58vh, 460px); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
 .study-map.leaflet-container { font: inherit; }
@@ -4657,7 +4668,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .run-stats { display: flex; gap: 10px; margin: 0 0 12px; }
 .run-stats p {
   flex: 1; min-width: 0; margin: 0; padding: 12px 8px; border-radius: var(--radius); border: 1px solid var(--line);
-  display: flex; flex-direction: column; background: var(--surface);
+  display: flex; flex-direction: column;
 }
 .run-stats b { font-family: var(--font-display); font-size: var(--type-8); line-height: 1.1; overflow-wrap: anywhere; }
 .run-stats p:has(.run-course) { flex: 2; }
@@ -7335,7 +7346,8 @@ input[type="checkbox"].topic-all:not(.pill input), input[type="checkbox"].card-t
 .room-head h3 { margin: 0; }
 .room-head > span { color: var(--muted); }
 .room-who, .focus-room .hint { margin: 0; }
-.room-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.room-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+.room-send .btn-primary { flex: 1 0 100%; }
 .focus-room form { margin: 0; }
 /* D243: a course's page, lighter. The plan's weeks are rows of one card, not a card each; the
    weeks done fold into one row that opens (here and in Week by week); this week stands out. */
@@ -8649,6 +8661,13 @@ body[data-sky] .look-scene { display: var(--scene, none); }
 .unsaved { display: flex; align-items: center; gap: 12px; }
 body:has(.unsaved) .g-sprout { display: none; }
 .run-save .signup { max-width: none; margin-top: 18px; }
+.save-face { display: grid; gap: 10px; margin-top: 18px; text-align: center; }
+.save-face > * { margin: 0; }
+.save-or { margin: 16px 0 -4px; color: var(--muted); text-align: center; }
+/* D419: a first session ends in one tap; the rest of the page opens for who has more to say. */
+.log-more { margin: 14px 0 0; }
+.log-more > summary { font-weight: 600; }
+.log-more[open] ~ .run-over { display: none; }
 .start-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }
 .halves-days { display: flex; gap: 6px; }
 .halves-day { flex: 1; min-width: 0; display: grid; gap: 6px; text-align: center; font-size: var(--type-3); font-weight: 600; }
@@ -8845,7 +8864,15 @@ summary.adds::before { content: none; }
 .start-scene > :is(img, canvas) { z-index: -2; }
 .start-scene h1 { margin: 0; text-shadow: var(--place-halo); }
 .start-day { margin: 2px 0 0; font-weight: 600; text-shadow: var(--place-halo); }
-.site .focus-start { position: relative; z-index: 1; margin-top: -28px; }
+:is(.site .focus-start, .room-ways) { position: relative; z-index: 1; margin-top: -28px; }
+/* D418: a study room's link as who has no plan finds it: the place it is in, how long is left, one key. */
+.room-door { max-width: 30rem; margin: 0 auto; }
+.room-door .start-scene { min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 18px; }
+.room-time { margin: 0 0 auto; text-align: right; font-weight: 600; text-shadow: var(--place-halo); }
+.room-time b { font-size: var(--type-9); }
+.room-ways { display: grid; gap: 12px; text-align: center; }
+.room-ways > * { margin: 0; }
+.room-about { margin: 14px 12px 0; text-align: center; }
 .places { min-width: 0; margin: 0; padding: 0; }
 .places legend { margin: 0 0 8px; padding: 0; color: var(--muted); font-size: var(--type-3); font-weight: 600; }
 /* As wide as its card, and as tall as the ring of the chosen one (AUDIT 332: it went 3 px past the card, and cut the ring). */
@@ -8856,6 +8883,9 @@ summary.adds::before { content: none; }
 .place-tile img { display: block; width: 76px; height: 76px; border-radius: var(--radius-lg); }
 .place-tile input:checked + img { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
 .place-tile input:focus-visible + img { outline: 3px solid var(--accent); outline-offset: 6px; }
+.focus-with { margin: 0; }
+.run-plan { display: grid; gap: 10px; margin: 14px auto; text-align: center; }
+.run-plan > * { margin: 0; }
 .start-more > summary { margin: 0; font-weight: 600; }
 .start-more[open] { display: grid; gap: 14px; }
 .start-more[open]::details-content { display: grid; gap: 14px; }  /* closed, Safari still keeps the gaps between its rows (AUDIT 261) */

@@ -48,7 +48,7 @@
     <li>{{ _("Each post says who sees it: only you, your followers, or everyone.") }}</li>
     <li>{{ _("Nobody follows you unless you accept.") }}</li>
   </ul>
-  <a class="btn btn-primary btn-lg" href="/p/{{ token }}/profile">{{ _("Choose a handle") }}</a>
+  <a class="btn btn-primary btn-lg" href="/p/{{ token }}/{{ 'start/you' if people_ask else 'profile' }}">{{ _("Choose a handle") }}</a>
 </section>
 {% endif %}
 

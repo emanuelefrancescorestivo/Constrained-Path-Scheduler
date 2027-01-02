@@ -7,6 +7,9 @@ one ends just before it); signing keeps the week, the sessions, the moment and t
 week after, Today says how it went on its first days, counting from the signature, the plan's
 reported sessions and the diary's once each, without reproach; "Start now" opens Focus; the
 pledge's one claim is a checked source's; the page works without its script, one tap signing.
+
+Since D419 (the owner: "l'avvio accorciato") it does not end the first run any more: Today asks for the
+first one from the third day, once.
 """
 
 from __future__ import annotations
@@ -184,7 +187,8 @@ def _web(tmp_path, at):
     return TestClient(create_app(config))
 
 
-def test_the_first_run_ends_on_the_pledge_and_start_now_opens_focus(tmp_path):
+def test_a_first_run_left_on_the_pledge_still_ends_on_it_and_start_now_opens_focus(tmp_path):
+    # Whoever was at this step when D419 took it out of the first run finds it where they left it.
     sub = service.first_run_at(service.begin_first_run(_plan()), "pledge")
     service.save_subscription(tmp_path, sub)
     web = _web(tmp_path, MONDAY)
@@ -204,6 +208,38 @@ def test_the_first_run_ends_on_the_pledge_and_start_now_opens_focus(tmp_path):
     assert after.options["pledge"]["start"] == "now"
     assert after.options["focus"]["goal"] == service.PLEDGE_START_MINUTES
     assert service.first_run(after)["step"] == "today"
+
+
+def test_the_first_promise_waits_for_the_third_day_and_is_asked_once(tmp_path):
+    sub = service.first_run_at(service.begin_first_run(_plan()), "today")
+    days = {n: MONDAY + timedelta(days=n) for n in (0, 1, 2, 5)}
+    asked = {n: service.promise_ask(sub, at) for n, at in days.items()}
+    assert asked[0] is None and asked[1] is None
+    assert asked[2]["sessions"] == service.pledge_view(sub, days[2])["sessions"] > 0 and asked[5]
+    # Signed, or put off, it does not come again; a plan whose first run asked it, or with none, never has it.
+    assert service.promise_ask(service.sign_pledge(sub, "now", days[2]), days[2]) is None
+    assert service.promise_ask(service.promise_put_off(sub), days[2]) is None
+    assert service.promise_ask(_plan(), days[2]) is None
+    before = {**sub.options["first_run"]}
+    before.pop("promise")
+    asked_then = service.replace(sub, options={**sub.options, "first_run": before})
+    assert service.promise_ask(asked_then, days[2]) is None
+    assert service.promise_put_off(asked_then) is asked_then
+
+
+def test_today_asks_for_it_and_not_now_is_an_answer(tmp_path):
+    sub = service.finish_first_run(service.first_run_at(service.begin_first_run(_plan()), "today"))
+    service.save_subscription(tmp_path, sub)
+    early = unescape(_web(tmp_path, MONDAY).get(f"/p/{sub.token}").text)
+    assert "promise-card" not in early
+    web = _web(tmp_path, MONDAY + timedelta(days=2))
+    page = unescape(web.get(f"/p/{sub.token}").text)
+    card = page[page.index("promise-card") :].split("</form>")[0]
+    assert "This week has" in card and f'href="/p/{sub.token}/pledge"' in card and "Not now" in card
+    gone = web.post(f"/p/{sub.token}/promise/later", follow_redirects=False)
+    assert gone.headers["location"] == f"/p/{sub.token}"
+    assert "promise-card" not in web.get(f"/p/{sub.token}").text
+    assert web.post("/p/" + "x" * 32 + "/promise/later").status_code == 404
 
 
 def test_a_start_later_goes_to_today_and_a_wrong_one_says_why(tmp_path):

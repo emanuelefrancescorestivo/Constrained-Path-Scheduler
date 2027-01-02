@@ -759,6 +759,16 @@ ENTRIES: tuple[Entry, ...] = (
         "Open your courses",
         quiet=True,
     ),
+    Entry(
+        44,
+        date(2027, 1, 2),
+        "Study together with a link",
+        "Start Focus with someone and send it: who opens it is in at once, even without a plan, and your "
+        "clocks end together. A session you did not mean can be thrown away at its end.",
+        "/focus",
+        "Open Focus",
+        quiet=True,
+    ),
 )
 
 

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Study together with a link and nothing else: "With someone" on the Focus page starts the session with its link ready for WhatsApp. Who opens it is in with one tap, even without a plan or an account, and every clock in the room ends at the same moment. Their own plan is offered once they have studied (DECISIONS.md D418).
+- A focus session can be thrown away at its end, in a tap, and taken back from the page after (DECISIONS.md D417, AUDIT 358).
+- A shorter first start, for who is new: 11 taps from the front page to a first session saved, from 16, and 9 with a face or a finger instead of a password. The promise comes on the third day, the reminders are a line on Today, and who is studying is asked when Community is opened (DECISIONS.md D419).
 - A focus session, made calmer: the clock leads, one bar holds the step to do, the pause and Finish, and the Studio keeps the rest together: your path, the week's materials, Spark, and the place with its sound. Each place lends its own two colours. At
   the end your session is there at a glance, with one question to skip, how much of it you understood, that only you see (DECISIONS.md D416).
 - Set up your week: in the calendar, pick what you have on and tap when. Your sessions fade and wait, then the plan is made around the whole week in one go; Undo gives it back. Today offers it once as a week begins (DECISIONS.md D414).

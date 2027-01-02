@@ -33,6 +33,7 @@
   {# The day's goal is the plan's, never a number of ours (D320). #}
   {% if day %}<p class="start-day">{% if day.planned and day.minutes >= day.planned %}<b>{{ day.words }}</b> {{ _("today: all the plan asked") }}{% elif day.planned %}<b>{{ _("{done} of {n}", done=day.words or "0 min", n=day.planned_words) }}</b> {{ _("today") }}{% elif day.minutes %}<b>{{ day.words }}</b> {{ _("already today") }}{% else %}{{ _("first session of the day") }}{% endif %}{% if day.streak %} · <b>{{ day.streak }}</b> {{ _n("day in a row", "days in a row", day.streak) }}{% endif %}</p>{% endif %}
 </section>
+{% if dropped %}<form method="post" action="/p/{{ token }}/log/undrop" class="notice notice-ok dropped" role="status"><p>{{ _("Session discarded.") }}</p><button type="submit" class="btn btn-sm">{{ _("Undo") }}</button></form>{% endif %}
 <form method="post" action="/p/{{ token }}/focus/start" class="card focus-start" id="focus-form" data-tour="focus-start">
   {% if sg %}<input type="hidden" name="sid" value="{{ sg.id }}">
   <p class="kicker">{{ _("From your plan") }} · {{ sg.when }}</p>{% endif %}
@@ -43,6 +44,8 @@
   <p class="focus-other"><label for="focus-course-other" class="visually-hidden">{{ _("What are you studying?") }}</label><input id="focus-course-other" name="course_other" list="focus-courses" autocomplete="off" maxlength="80" placeholder="{{ _('What are you studying?') }}"></p>
   <datalist id="focus-courses">{% for c in focus.courses %}<option value="{{ c }}">{% endfor %}</datalist>
   {% if lengths %}<p class="hint">{{ lengths }}</p>{% endif %}
+  {# D418: in a room at once, with its link to send; who opens it studies too, with a plan or without. #}
+  <p class="focus-with"><button class="btn btn-sm btn-tinted" name="room" value="1">{{ lucide("users") }}{{ _("With someone: a link to send") }}</button></p>
   {# D225: a study method gives the session its steps; chosen on its page, or started without. #}
   {% if method %}<input type="hidden" name="method" value="{{ method.key }}">
   <p class="focus-method">{{ lucide("layout-template") }}<span class="grow">{{ _("Following «{name}»: {steps}", name=method.name, steps=method.steps | map(attribute="name") | join(" → ")) }}</span><a href="/p/{{ token }}/focus">{{ _("Without") }}</a></p>{% endif %}
