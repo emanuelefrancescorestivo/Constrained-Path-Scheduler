@@ -23,9 +23,8 @@ the same commit.
   what others did since, and keeps lacking it if something was pressed meanwhile, until it is opened again. Only where
   there is a service worker: a private window asks the server for every page. Timed in WebKitGTK and Chromium on a
   computer (`benchmarks/tap_speed.py`), not on an iPhone. The first visit of a device, and of a day, waits as before.
-- The day's recap (D252), Show off's first part since D272: its memory days and chances are the memory model's estimate, a flashcard's recomputed with
-  today's parameters; a day counts the answers of local midnight to midnight, not one session's. Its cards take the
-  phone's fonts. The share sheet was not tried (headless Chromium has none). Checked in Chromium only.
+- The day's recap (D252), a receipt since D420: its memory days and chances are the memory model's estimate, a flashcard's recomputed with
+  today's parameters; a day counts the answers of local midnight to midnight, not one session's.
 - A phone's whole screen (D315): the band behind the clock has the colour the page asks for, one colour, never a
   picture. It was checked in Chromium with an iPhone's insets drawn over the page, not on an iPhone: which of the three
   places iOS 26 reads comes from others' reports, and whether it repaints an open page's band as the sky moves is
@@ -428,7 +427,8 @@ the same commit.
   Claude Haiku 5.5 answered one test question (2026-12-10, after AUDIT 162 to 165); HETZNER.md's Brevo example is not
   checked from here.
 - A session sent as a link (D233): its page is public to anyone with the link for thirty days or until taken down, never
-  listed by search engines; the preview's picture is the app's icon (the card as a PNG needs a library, the owner's call);
+  listed by search engines; the preview's picture is the app's icon (the poster is drawn on the device that opens the page,
+  and a chat asks the server; a PNG made there needs a library, the owner's call);
   WhatsApp's preview was not tried; the privacy page's line was approved by the owner on 2026-12-11 (C2). Checked in Chromium only, at
   phone size and 1366 px, light and dark.
 - Visits and comets (D232): only friends of the league, with the owner's yes; a visitor sees a friend's courses, which of
@@ -446,9 +446,11 @@ the same commit.
 - Study methods (D225): five sequences of steps tested in parts, not as sequences; the explaining one rests on practice
   (the Feynman technique); "works best for you" compares the student's own answers over three sessions or more, a
   choice. Checked in Chromium only, at phone size and 1366 px, light and dark.
-- Sharing a session (D224): the photo is put together on the device and never sent; since D233 a link to the session's
-  own page gives a chat its preview. The share sheet was not tried (headless Chromium has none). Checked in Chromium only, at phone size
-  and 1440 × 900, light and dark.
+- The posters for a story (D420): the share sheet and Instagram itself were not tried (headless Chromium has none), and no
+  iPhone has drawn them yet. The receipt takes the device's typewriter face, and lists four courses. A flame holds 150
+  stars: past as many days a star stands for more than one, and says so. The hardest recall quotes its question only when
+  it is short and holds no formula. A session spent in no place is shown under the stars. Checked in Chromium only, in
+  four languages, at phone size and 1280 px.
 - Leagues, levels and ranks drawn as the sky (D403): the constellations are the stars' real places, flattened where
   they stand, not a map projection, and only the stars that make the count; a friend with as many points as the last
   who moves up stands over the line too, and the handle decides between them, as before. More than six in a league
@@ -461,9 +463,8 @@ the same commit.
 - The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is
   50 KB of a first visit to Today's 741 KB (217 KB with gzip since D279, `benchmarks/page_weight.py`), cached a year; before it
   arrives the device's own script face, or none, shows. Checked in Chromium only, at phone size and 1366 px, light and dark.
-- Records and pictures to share (D221): records are what the app counts at its best, the topic's and the week's the
-  model's estimate with average weights; a card's picture takes the device's fonts; the share sheet was not tried
-  (headless Chromium has none), the save was. Checked in Chromium only, at phone size and 1366 px, light and dark.
+- Records (D221) are what the app counts at its best, the topic's and the week's the model's estimate with average
+  weights. Checked in Chromium only, at phone size and 1366 px, light and dark.
 - The streak shown (D220): off until the student says yes; a post keeps the count it was shared with. Checked
   in Chromium only, at phone size and 1366 px, light and dark.
 - Head to head (D219): only friends of the league; courses matched by the words of their names; ranks the

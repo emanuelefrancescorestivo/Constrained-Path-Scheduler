@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 {% from "_preview.html" import preview with context %}
-{# D233: a session shared as a link, as anyone who opens it sees it: its card and its words, in the
+{# D233: a session shared as a link, as anyone who opens it sees it: its poster (D420) and its words, in the
    language it was sent in, never the student's name; the preview a chat app reads (Open Graph:
    the words as its title, the app's icon as its picture); and the way to a plan of one's own.
    Never listed by a search engine (the page's robots line and its X-Robots-Tag). #}
 {% block title %}{{ view.text }} · {{ APP }}{% endblock %}
 {% block head %}
 {{ preview(view.text, _("A study session, planned and timed with Repetita."), url, picture, wide=false) }}
+<link rel="stylesheet" href="{{ asset('share.css') }}"><script type="module" src="{{ asset('show.js') }}"></script>
 {% endblock %}
 {% block main %}
 <div class="card shared-session">
   <h1>{{ view.text }}</h1>
-  <img class="shared-card" src="/shared/{{ view.code }}.svg" width="270" height="480" alt="{{ _('Study session') }}: {{ view.text }}">
+  <div class="poster" data-by="{{ by }}" data-poster='{{ view.poster | tojson }}'><canvas width="540" height="960" hidden></canvas></div>
   <p class="hint">{{ _("Shared from Repetita, without a name. This page stops working on {day}.", day=view.until) }}</p>
   <p><a class="btn btn-primary btn-block" href="/">{{ _("Plan your own study") }}</a></p>
 </div>

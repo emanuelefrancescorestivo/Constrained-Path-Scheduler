@@ -88,7 +88,7 @@
   <form method="post" action="/p/{{ token }}/cards/share"><button type="submit" class="btn btn-tinted btn-block">{{ lucide('users') }}{% if view.shared %}{{ _("Update your post") }}{% else %}{{ _("Show your followers") }}{% endif %}</button></form>
   {% endif %}
   {# D252: the day's recap as cards for a story; D272: Show off's first part. #}
-  <p class="cards-recap"><a class="btn btn-plain btn-block" href="/p/{{ token }}/show?what=day">{{ _("Share your day") }} ›</a></p>
+  <p class="cards-recap"><a class="btn btn-plain btn-block" href="/p/{{ token }}/show#day">{{ _("Share your day") }} ›</a></p>
 </section>
 {% endif %}
 {# D135: at the end of the queue only; while cards are left, nothing stands between one card

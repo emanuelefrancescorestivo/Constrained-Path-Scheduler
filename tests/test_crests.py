@@ -442,8 +442,6 @@ def test_more_than_six_have_their_names_in_a_list(tmp_path, web, league):
 
 
 def test_the_week_s_own_screen_tells_the_move(tmp_path, web, league):
-    from cps.web import emblems
-
     ada = league[0]
     assert "No week of the league is over yet." in web.get(f"/p/{ada.token}/league/week").text
     web.get(f"/p/{ada.token}/community")  # the first look, this week
@@ -460,11 +458,12 @@ def test_the_week_s_own_screen_tells_the_move(tmp_path, web, league):
     assert ">Up to the Silver league</h1>" in page and "1 of 4, with 70 points." in page
     assert "From Monday you play in the Silver league." in page
     assert "The week of 28 September to 4 October" in page
-    # D224: its card to share, under the body of the league it led to, drawn in: a picture loads no other.
+    # D224, D420: its poster to share, over the body of the league it led to, a file of the app's own.
     assert f'href="/p/{ada.token}/show#league"' in page
-    card = web.get(f"/p/{ada.token}/show/league.svg")
-    assert card.status_code == 200 and "Up to the Silver league" in unescape(card.text)
-    assert str(emblems.body("silver")) in card.text and "<image" not in card.text
+    show = unescape(web.get(f"/p/{ada.token}/show").text)
+    poster = show[show.index('id="league"') :]
+    assert "Moving up to the Silver league" in poster and '"place": "1st"' in poster
+    assert re.search(r'data-body="/static/v/\w+/league/silver\.svg"', poster)
 
 
 def test_a_climb_is_announced_by_the_sky(tmp_path, web, league):

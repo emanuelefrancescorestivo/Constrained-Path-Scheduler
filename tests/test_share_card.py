@@ -130,8 +130,12 @@ def test_the_page_gives_the_cards_to_its_script_and_says_them_without_it(tmp_pat
         cards = json.loads(unescape(re.search(r"data-cards='([^']*)'", page).group(1)))
         assert cards[0]["title"] == "L'<b>algebra</b>" and cards[0]["arms"] == [26]
         assert "<b>algebra" not in page and "26 min" in page.split("data-share-plain")[1]
-        assert re.search(r"<details class=\"share-more\" data-share-more>", page)  # the others, closed
-        assert "data-share-more open>" in web.get(f"/p/{sub.token}/show?bg=night").text  # a choice of theirs
+        # D420: the posters come first, this card after them, the session as a link last, closed.
+        assert (
+            page.index('id="session"')
+            < page.index('id="neuron"')
+            < page.index('class="share-more" id="link">')
+        )
         # The end of the session: the same card, and a way to share it without the script.
         ended = web.get(f"/p/{sub.token}/log").text
         card = json.loads(unescape(re.search(r"data-trace-card='([^']*)'", ended).group(1)))

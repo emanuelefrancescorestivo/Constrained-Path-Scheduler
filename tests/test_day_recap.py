@@ -3,16 +3,13 @@ The day's recap (DECISIONS.md D252). The owner, 2026-12-11, with a gym log's rec
 "we need agreed upon metrics for studying effort more than time spent on it". What must hold: a day
 counts its answers (flashcards and self-tests), the ones recalled, the memory days they added (the
 memory model's stability after an answer less before, never below zero, as `cards.schedule` gives
-it) and its hardest recall (the lowest chance of an answer then recalled); each card is drawn as an
-SVG of 1080 by 1920 on each ground and in each lettering, the words escaped; a card with nothing to
-say is not offered; an empty day offers none.
+it) and its hardest recall (the lowest chance of an answer then recalled); since D420 it is said by a
+till's receipt and, for the hardest recall, by a poster of its own; an empty day has neither.
 """
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from datetime import UTC, date, datetime, timedelta
-from html import unescape
 from pathlib import Path
 
 import pytest
@@ -66,11 +63,8 @@ def day(tmp_path):
 def test_a_day_counts_answers_recalls_memory_days_and_its_hardest_recall(day):
     where, sub = day
     recap = service.day_recap(where, sub, DAY2 + timedelta(hours=1))
-    assert (recap["answers"], recap["recalled"], recap["rate"]) == (7, 5, 71)
-    assert [c["course"] for c in recap["courses"]] == ["Algebra 3", "Ethics <&> AI"]
-    assert [c["answers"] for c in recap["courses"]] == [4, 3] and sum(
-        c["share"] for c in recap["courses"]
-    ) == 100
+    assert (recap["answers"], recap["recalled"]) == (7, 5)
+    assert recap["courses"] == [("Algebra 3", 4), ("Ethics <&> AI", 3)]
     # Each answer's chance and gain are the model's, as answering gave them (`cards.schedule`).
     zone = service._zone("Europe/Paris")
     first = datetime.combine(DAY2.astimezone(zone).date(), datetime.min.time(), tzinfo=zone)
@@ -79,10 +73,6 @@ def test_a_day_counts_answers_recalls_memory_days_and_its_hardest_recall(day):
     )
     assert len(answered) == 7 and all(a.chance is not None and 0 < a.chance < 1 for a in answered)
     assert recap["added"] == round(sum(a.added for a in answered)) and recap["added"] > 0
-    # AUDIT 184: the courses' days add up to the day's, each rounded by its largest remainder.
-    assert sum(c["added"] for c in recap["courses"]) == recap["added"]
-    assert service._rounded_parts([2.6, 2.6]) == [3, 2] and service._rounded_parts([]) == []
-    assert service._rounded_parts([100 / 3] * 3) == [34, 33, 33]
     assert all(a.added == 0 for a in answered if not a.recalled)  # a lapse adds nothing
     hardest = min((a for a in answered if a.recalled), key=lambda a: a.chance)
     assert recap["hardest"] == {
@@ -90,73 +80,68 @@ def test_a_day_counts_answers_recalls_memory_days_and_its_hardest_recall(day):
         "course": hardest.course,
         "chance": round(100 * hardest.chance),
     }
-    assert len(recap["curve"]) == 7 and [p["recalled"] for p in recap["curve"]] == [
-        a.recalled for a in answered
-    ]
+    assert recap["marks"] == [a.recalled for a in answered]
     # A card's state after the day's answer is the one the replay reaches.
     one = cards.get(Store(where), sub.token, cards.of(Store(where), sub.token, "Algebra 3")[0].id)
     assert one is not None and one.stability is not None
     # The first day: ten cards seen for the first time, no chance before, all of it new memory.
     before = service.day_recap(where, sub, DAY1 + timedelta(hours=1))
-    assert (
-        before["answers"] == 10
-        and before["curve"] == []
-        and before["hardest"] is None
-        and before["added"] > 0
-    )
-    for kind, ready in (
-        ("curve", False),
-        ("hardest", False),
-        ("receipt", True),
-        ("tiles", True),
-        ("split", True),
-    ):
-        assert service.recap_ready(before, kind) is ready, kind
+    assert before["answers"] == 10 and before["hardest"] is None and before["added"] > 0
 
 
-def test_every_card_is_drawn_on_every_ground_and_lettering_its_words_escaped(day):
+def test_the_day_is_a_receipt_and_its_hardest_recall_a_poster(day):
     where, sub = day
+    posters = {p["kind"]: p for p in service.posters_view(where, sub, DAY2 + timedelta(hours=1))}
+    recap = service.day_recap(where, sub, DAY2 + timedelta(hours=1))
+    receipt = posters["receipt"]
+    assert receipt["rows"] == [
+        ["Algebra 3", "4 answers"],
+        ["Ethics <&> AI", "3 answers"],
+        ["Recalled", "5/7"],
+    ]
+    assert receipt["total"] == ["TOTAL", f"+{recap['added']} days"] and receipt["of"] == "of memory"
+    assert receipt["marks"] == [1, 0, 1, 1, 1, 0, 1]  # a bar an answer, in the order they were given
+    hard = recap["hardest"]
+    assert receipt["hard"] == ["The hardest", f"{hard['chance']} %"] and "hardest" not in posters  # no feat
+    poster = service._hardest_poster({**recap, "hardest": {**hard, "chance": 31}}, "seed")
+    assert poster["what"] == f"“{hard['what']}”" and poster["label"] == hard["course"]
     config = Config(store=where, clock=lambda: DAY2 + timedelta(hours=1), background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
-        # D272: the recap is Show off's first part; its old address leads there, choices kept.
+        # The day's own page of once leads to its poster (D272), and so does the end of a review.
         old = web.get(f"/p/{sub.token}/day-recap?bg=ember&font=serif", follow_redirects=False)
-        assert old.status_code == 303
-        assert old.headers["location"] == f"/p/{sub.token}/show?rbg=ember&font=serif#day"
+        assert old.status_code == 303 and old.headers["location"] == f"/p/{sub.token}/show#day"
         page = web.get(f"/p/{sub.token}/show").text
-        assert 'id="day"' in page and page.index('id="day"') < page.index('id="session"')
-        # D254: a photo of one's own behind the cards, put together on the device by the script.
-        assert "data-recap-photo hidden" in page and 'accept="image/*"' in page
-        for kind in service.RECAP_KINDS:
-            assert f"/p/{sub.token}/day-recap/{kind}.svg?bg=ink&amp;font=sans" in page, kind
-        # A ground chosen for the recap keeps the session's style and the other cards' ground.
-        chosen = unescape(web.get(f"/p/{sub.token}/show?rbg=ember&style=receipt&bg=night").text)
-        assert f"/p/{sub.token}/day-recap/tiles.svg?bg=ember&font=sans" in chosen
-        assert f"/p/{sub.token}/show?bg=night&style=receipt&rbg=ember&font=serif#day" in chosen
-        assert f"/p/{sub.token}/show?bg=sky&style=receipt&rbg=ember&font=sans#more" in chosen
-        for kind in service.RECAP_KINDS:
-            for ground in service.RECAP_BACKGROUNDS:
-                for font in service.RECAP_FONTS:
-                    answer = web.get(f"/p/{sub.token}/day-recap/{kind}.svg?bg={ground}&font={font}")
-                    assert answer.status_code == 200 and answer.headers["content-type"].startswith(
-                        "image/svg+xml"
-                    )
-                    root = ET.fromstring(answer.text)  # well formed: every word escaped
-                    assert root.get("viewBox") == "0 0 1080 1920", (kind, ground, font)
-                    assert "<&>" not in answer.text
-                    if kind in ("split", "receipt"):  # the cards that list the courses by name
-                        assert "Ethics &lt;&amp;&gt; AI" in answer.text, (kind, ground, font)
-                    assert ('<rect width="1080" height="1920"' in answer.text) is (ground != "clear")
-        assert web.get(f"/p/{sub.token}/day-recap/nothing.svg").status_code == 404
-        # The end of a review leads to it (and so does the end of a timed session: test_log).
+        assert 'id="day"' in page and "<&>" not in page and "Ethics \\u003c\\u0026\\u003e AI" in page
+        # Another day's receipt, by its date.
+        first = web.get(f"/p/{sub.token}/show?day=2026-09-29").text
+        assert "Tuesday 29 September" in first and "10/10" in first
 
 
-def test_an_empty_day_offers_no_card(tmp_path):
+def test_an_answer_that_was_likely_is_no_feat_and_an_unlikely_one_says_so(day):
+    where, sub = day
+    recap = service.day_recap(where, sub, DAY2 + timedelta(hours=1))
+    said = {}
+    for chance in (31, 50, 80, 81):
+        poster = service._hardest_poster({**recap, "hardest": {**recap["hardest"], "chance": chance}}, "seed")
+        said[chance] = poster and poster["then"]
+    assert said == {31: "and yet, I did!", 50: "and I did!", 80: "and I did!", 81: None}
+
+
+def test_a_question_with_a_formula_or_a_long_one_is_not_quoted(day):
+    where, sub = day
+    recap = service.day_recap(where, sub, DAY2 + timedelta(hours=1))
+    for asked in ("What is $x^2$?", "Say \\(a\\)", "![a](b.png)", "why " * 40):
+        hard = {**recap["hardest"], "what": asked}
+        assert service._hardest_poster({**recap, "hardest": {**hard, "chance": 40}}, "seed")["what"] == ""
+
+
+def test_an_empty_day_has_no_poster(tmp_path):
     sub = _plan(tmp_path)
-    recap = service.day_recap(tmp_path, sub, DAY1)
-    assert recap["empty"] and not any(service.recap_ready(recap, k) for k in service.RECAP_KINDS)
+    assert service.day_recap(tmp_path, sub, DAY1)["empty"]
+    assert service.posters_view(tmp_path, sub, DAY1) == []
     config = Config(store=tmp_path, clock=lambda: DAY1, background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
-        assert "Nothing to recap yet today" in web.get(f"/p/{sub.token}/day-recap").text
-        assert web.get(f"/p/{sub.token}/day-recap/tiles.svg").status_code == 404
-        assert web.get(f"/p/{sub.token}/day-recap?day=not-a-day").status_code == 200
-        assert web.get(f"/p/{sub.token}/show?day=not-a-day&rbg=nope&font=nope").status_code == 200
+        page = web.get(f"/p/{sub.token}/day-recap").text
+        assert "Your card grows from your first session" in page and "data-poster" not in page
+        for odd in ("day-recap?day=not-a-day", "show?day=not-a-day", "show?day=2031-01-01"):
+            assert web.get(f"/p/{sub.token}/{odd}").status_code == 200

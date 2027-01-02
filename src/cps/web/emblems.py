@@ -16,7 +16,6 @@ the look's own colours.
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
@@ -177,14 +176,6 @@ def level(number: int) -> dict:
 
 def outline(league: str) -> Markup:
     return Markup(OUTLINES[league])
-
-
-@lru_cache(maxsize=8)
-def body(league: str) -> Markup:
-    """What a league's file holds, to be drawn inside another picture: one kept as an image loads no other."""
-    text = (BODIES / f"{league}.svg").read_text(encoding="utf-8")
-    found = re.fullmatch(r"\s*<svg[^>]*>(.*)</svg>\s*", text, flags=re.S)
-    return Markup(found.group(1) if found else "")
 
 
 # A badge is a lens of glass (the style sheet's), and what goes round it says its group: ticks like days for

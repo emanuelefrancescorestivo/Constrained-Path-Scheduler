@@ -86,8 +86,6 @@ from . import (
     icons,
     mathml,
     pairs,
-    recapcards,
-    sharecards,
     sky,
     starchart,
     yearsky,
@@ -102,7 +100,7 @@ mimetypes.add_type("font/woff2", ".woff2")
 # A plan's pages and its sessions' pages: the language is the plan's.
 PLAN_PATH = re.compile(r"^/(?:p|s)/([A-Za-z0-9_-]{22,64})(?:/|$)")
 # D233: a session shared as a link, its page and its card, in the language it was sent in.
-SHARED_PATH = re.compile(r"^/shared/([A-Za-z0-9_-]{12})(?:\.svg)?$")
+SHARED_PATH = re.compile(r"^/shared/([A-Za-z0-9_-]{12})$")
 # Where signing in may lead back to: one of a plan's pages, nothing else (D94).
 NEXT_PATH = re.compile(r"/(?:p|s)/[A-Za-z0-9_-]{22,64}(?:/[A-Za-z0-9_./-]*)?|/r/[A-Za-z0-9_-]{12}")
 # The cookie a signed-in device keeps (D94): a random value, nothing else.
@@ -241,46 +239,6 @@ RECALL_WORDS = {
     "all": "All",
     "skipped": "Skipped",
 }
-
-# The share cards' words (D221, D224), translated where they are shown.
-SHOW_WORDS = {
-    "kinds": {
-        "session": "Your last session",
-        "streak": "Your streak",
-        "rank": "Your memory rank",
-        "week": "Your week",
-        "league": "Last week's league",
-    },
-    "empty": {
-        "session": "A card of your session comes with a session saved in the diary.",
-        "streak": "A streak starts with a day studied.",
-        "rank": "A rank comes with a self-test answered.",
-        "week": "A week to show starts with a session done.",
-        "league": "The league's card comes once a week of the league is over.",
-    },
-    "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
-    # D224: the session card's scenes, after the owner's board.
-    "styles": {
-        "desk": "Desk",
-        "library": "Library",
-        "night": "Night",
-        "receipt": "Receipt",
-        "numbers": "Numbers",
-        "photo": "Your photo",
-    },
-    # D252: the day's recap cards, their grounds and their lettering.
-    "recap": {
-        "receipt": "Receipt",
-        "total": "Memory days",
-        "hardest": "The hardest recall",
-        "curve": "Answer by answer",
-        "tiles": "The day in four",
-        "split": "By course",
-    },
-    "recap_bgs": {"ink": "Dark", "sky": "Sky", "night": "Night", "ember": "Ember", "clear": "No background"},
-    "fonts": {"sans": "Sans", "mono": "Mono", "serif": "Serif"},
-}
-
 
 FAMILIARITY = (
     (1, "New to me"),
@@ -2351,155 +2309,69 @@ def create_app(config: Config | None = None) -> FastAPI:
         where = "you/activities" if saved in DIARY_NOTICES else "you"
         return RedirectResponse(f"/p/{token}/{where}{query}", 302)
 
-    # D221: show off, the share cards. Their words, in the page's language.
+    # A picture that is shared is signed with the address it came from, or the app's name where it has none.
+    site = urlsplit(config.base_url).hostname if config.base_url and config.demo is None else None
+    byline = site or service.APP_NAME
 
     @app.get("/p/{token}/show", response_class=HTMLResponse)
-    def show(
-        request: Request,
-        token: str,
-        bg: str = "sky",
-        style: str = "desk",
-        rbg: str = "ink",
-        font: str = "sans",
-        day: str = "",
-        what: str = "",
-    ) -> HTMLResponse:
-        """D376: what was studied as a card to share, drawn on the device; under it, the cards the server
-        draws (D221, D224), the day's recap among them (D252, D272)."""
+    def show(request: Request, token: str, day: str = "", what: str = "") -> HTMLResponse:
+        """What was studied, to share: the posters for a story, each one fact (D420), and the card that grows
+        from the minutes (D376), all drawn on the device; `day` is the receipt's, else the last one studied;
+        `what` is the card's."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        chosen = bg if bg in service.SHOW_BACKGROUNDS else "sky"
-        chosen_style = style if style in service.SHOW_STYLES else "desk"
-        recap = service.day_recap(store, subscription, config.clock(), _recap_day(day))
-        picks = {
-            "bg": chosen,
-            "style": chosen_style,
-            "rbg": rbg if rbg in service.RECAP_BACKGROUNDS else "ink",
-            "font": font if font in service.RECAP_FONTS else "sans",
-        }
-        if day and _recap_day(day):
-            picks["day"] = day[:10]
-
-        def show_link(anchor: str, **change: str) -> str:
-            """The page again with one choice changed and every other kept, back at its part."""
-            return f"/p/{token}/show?{urlencode({**picks, **change})}#{anchor}"
-
+        now = config.clock()
+        try:
+            chosen = date.fromisoformat(day[:10]) if day else None
+        except ValueError:
+            chosen = None
         return page(
             request,
             "show.html",
             token=token,
-            share=service.share_view(store, subscription, config.clock()),
+            share=service.share_view(store, subscription, now),
+            posters=service.posters_view(
+                store, subscription, now, chosen if chosen and chosen <= now.date() else None
+            ),
             what=what[:20],
-            more=any(k in request.query_params for k in ("bg", "style", "rbg", "font", "day")),
-            view=service.showoff_view(store, subscription, config.clock()),
-            kinds=[k for k in service.SHOW_KINDS if k != "session"],
-            bg=chosen,
-            style=chosen_style,
-            recap=recap,
-            ready=recapcards.kinds_ready(recap, service.RECAP_KINDS),
-            rbg=picks["rbg"],
-            font=picks["font"],
-            recap_query=urlencode({k: picks[k] for k in ("day",) if k in picks}),
-            bgs=service.RECAP_BACKGROUNDS,
-            fonts=service.RECAP_FONTS,
-            WORDS=SHOW_WORDS,
-            show_link=show_link,
-            links=service.share_links_view(store, subscription, config.clock()),  # D233
+            by=byline,
+            scenes=service.focus_scene(subscription)["places"],
+            links=service.share_links_view(store, subscription, now),  # D233
             here=base(request),
-            KIND_WORDS=SHOW_WORDS["kinds"],
-            EMPTY_WORDS=SHOW_WORDS["empty"],
-            BG_WORDS=SHOW_WORDS["bgs"],
-            STYLE_WORDS=SHOW_WORDS["styles"],
             tab="progress",
         )
 
-    @app.get("/p/{token}/show/{kind}.svg")
-    def show_card(request: Request, token: str, kind: str, bg: str = "sky", style: str = "desk") -> Response:
-        """D221: one share card as an SVG of 1080 by 1920; D224: the session's in a scene."""
-        subscription = load(token)
-        if subscription is None or kind not in service.SHOW_KINDS:
-            return Response(status_code=404)
-        view = service.showoff_view(store, subscription, config.clock())
-        if not view[kind]:
-            return Response(status_code=404)
-        if kind == "session":
-            body = sharecards.session_card(
-                view["session"],
-                style if style in service.SHOW_STYLES else "desk",
-                view["handle"],
-                view["streak_count"],
-            )
-            return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
-        body = templates.get_template("showcard.svg").render(
-            kind=kind,
-            card=view,
-            bg=bg if bg in service.SHOW_BACKGROUNDS else "sky",
-            label=service.translate(SHOW_WORDS["kinds"][kind]),
-        )
-        return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
-
-    # D252: the day's recap, effort in what was recalled, as cards to share.
-
-    def _recap_day(value: str) -> date | None:
-        try:
-            chosen = date.fromisoformat(value[:10]) if value else None
-        except ValueError:
-            return None
-        return chosen if chosen and chosen <= config.clock().date() else None
-
     @app.get("/p/{token}/day-recap")
-    def day_recap(
-        request: Request, token: str, bg: str = "ink", font: str = "sans", day: str = ""
-    ) -> Response:
-        """D272: the day's recap is Show off's first part now; its old address leads there."""
+    def day_recap(request: Request, token: str, day: str = "") -> Response:
+        """The day's recap (D252) is a poster of the Share page; its old address leads there."""
         if load(token) is None:
             return missing(request)
-        keep = {"rbg": bg, "font": font, **({"day": day[:10]} if day else {})}
-        return RedirectResponse(f"/p/{token}/show?{urlencode(keep)}#day", status_code=303)
-
-    @app.get("/p/{token}/day-recap/{kind}.svg")
-    def recap_image(
-        request: Request, token: str, kind: str, bg: str = "ink", font: str = "sans", day: str = ""
-    ) -> Response:
-        """D252: one recap card as an SVG of 1080 by 1920."""
-        subscription = load(token)
-        if subscription is None or kind not in service.RECAP_KINDS:
-            return Response(status_code=404)
-        view = service.day_recap(store, subscription, config.clock(), _recap_day(day))
-        if not service.recap_ready(view, kind):
-            return Response(status_code=404)
-        body = recapcards.recap_card(
-            view,
-            kind,
-            bg if bg in service.RECAP_BACKGROUNDS else "ink",
-            font if font in service.RECAP_FONTS else "sans",
-        )
-        return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+        keep = f"?{urlencode({'day': day[:10]})}" if day else ""
+        return RedirectResponse(f"/p/{token}/show{keep}#day", status_code=303)
 
     # D233: the newest session sent as a link to a page of its own, so WhatsApp shows a preview.
 
     @app.post("/p/{token}/show/link")
     async def show_link(request: Request, token: str) -> Response:
-        """The newest session's link, made or brought up to date; then WhatsApp opened with the
-        card's words and the link (`send=whatsapp`), or the page again with the link to copy."""
+        """The newest session's link, made or brought up to date, in the place its poster shows; then WhatsApp
+        opened with its words and the link (`send=whatsapp`), or the page again with the link to copy."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
-        style = str(form.get("style") or "desk")
-        style = style if style in service.SHOW_STYLES else "desk"
-        code = service.share_session_link(store, subscription, style, config.clock())
+        scene = str(form.get("scene") or "")
+        code = service.share_session_link(store, subscription, scene, config.clock())
         if code is None:
-            return RedirectResponse(f"/p/{token}/show?style={style}#session", 303)
+            return RedirectResponse(f"/p/{token}/show", 303)
         service.log_event(store, token, "share_link")
         if form.get("send") == "whatsapp":
             view = service.shared_session_view(store, code, config.clock())
             words = f"{view['text'] if view else ''} {base(request)}/shared/{code}".strip()
             return RedirectResponse("https://wa.me/?text=" + quote(words, safe=""), 303)
-        return RedirectResponse(f"/p/{token}/show?style={style}#session", 303)
+        return RedirectResponse(f"/p/{token}/show#link", 303)
 
     @app.post("/p/{token}/show/link/stop")
     async def show_link_stop(request: Request, token: str) -> Response:
@@ -2510,27 +2382,18 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=4)
         code = str(form.get("code") or "")[:20] or None
         service.stop_share_links(store, subscription, code)
-        return RedirectResponse(f"/p/{token}/show#session", 303)
+        return RedirectResponse(f"/p/{token}/show#link", 303)
 
     def unlisted(response: Response) -> Response:
-        """A shared session's page and card: never listed by a search engine, never kept by a
-        cache, so a link taken down stops showing at once."""
+        """A shared session's page: never listed by a search engine, never kept by a cache, so a link taken
+        down stops showing at once."""
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers["Cache-Control"] = "no-store"
         return response
 
-    @app.get("/shared/{code}.svg")
-    def shared_card_image(request: Request, code: str) -> Response:
-        """A shared session's card, without the student's name (D233)."""
-        view = service.shared_session_view(store, code, config.clock())
-        if view is None:
-            return unlisted(Response(status_code=404))
-        body = sharecards.session_card(view["card"], view["style"], "", view["streak"])
-        return unlisted(Response(body, media_type="image/svg+xml"))
-
     @app.get("/shared/{code}", response_class=HTMLResponse)
     def shared_page(request: Request, code: str) -> Response:
-        """A shared session as anyone with its link sees it (D233): its card, its words, and the
+        """A shared session as anyone with its link sees it (D233): its poster, its words, and the
         way to a plan of one's own; its preview's title, words and picture for a chat app."""
         view = service.shared_session_view(store, code, config.clock())
         if view is None:
@@ -2550,6 +2413,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 request,
                 "shared.html",
                 view=view,
+                by=byline,
                 url=f"{here}/shared/{code}",
                 picture=f"{here}/static/icons/icon-512.png",
                 palette=dict(service.PALETTE_START),  # the app's own look (D222): it is its shop window

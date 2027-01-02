@@ -174,6 +174,16 @@ def format_date(day: date, style: str = "long") -> str:
     return f"{_DAYS[lang][day.weekday()]} {first} {of}{_MONTHS[lang][day.month - 1]}"
 
 
+def ordinal(n: int) -> str:
+    """A place in an order, beside a name: 1st, 2nd, 11th; French 1er, 2e; Italian 1°; Spanish 1.º."""
+    lang = current()
+    if lang == "fr":
+        return "1er" if n == 1 else f"{n}e"
+    if lang != "en":
+        return f"{n}.º" if lang == "es" else f"{n}°"
+    return f"{n}th" if n % 100 in (11, 12, 13) else f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }"
+
+
 def number(value: float, digits: int = 1) -> str:
     """A number as the language writes it: 1.5 in English, 1,5 in French, Italian
     and Spanish; no trailing zero (3, not 3.0)."""

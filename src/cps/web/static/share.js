@@ -191,17 +191,7 @@ function page(root) {
   document.querySelector("[data-share-plain]")?.remove();
   root.hidden = false;
   choose(card);
-
-  // An older address leads to one of the cards below (#sky, #league, #day): they are opened for it.
-  const more = document.querySelector("[data-share-more]");
-  const reveal = () => {
-    const at = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-    if (!at || !more.contains(at)) return;
-    more.open = true;
-    at.scrollIntoView();
-  };
-  addEventListener("hashchange", reveal);
-  reveal();
+  if (root.dataset.what) root.scrollIntoView(); // who comes for this card, from a session's end, lands on it
 }
 
 // The end of a session: its card grows, and Share hands it over without another page.

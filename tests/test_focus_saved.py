@@ -381,11 +381,11 @@ def test_a_link_sent_before_the_page_is_saved_stays_the_session_s(tmp_path):
     with _web(tmp_path) as web:
         _timed(web, sub.token, 50)
         now, kept = web.clock["now"], service.load_subscription(tmp_path, sub.token)
-        code = service.share_session_link(tmp_path, kept, "desk", now)
+        code = service.share_session_link(tmp_path, kept, "sea", now)
         web.post(f"/p/{sub.token}/log", data={"course": "Algebra 3", "minutes": "50", "effort": "5"})
         saved = service.load_subscription(tmp_path, sub.token)
         assert service.share_links_view(tmp_path, saved, now)["current"]["code"] == code
-        assert service.shared_session_view(tmp_path, code, now)["card"]["minutes"] == 50
+        assert service.shared_session_view(tmp_path, code, now)["poster"]["big"] == "50"
         (post,) = _sessions(tmp_path, sub.token)
         web.post(f"/p/{sub.token}/posts/{post.id}/delete")
         assert service.shared_session_view(tmp_path, code, now) is None
