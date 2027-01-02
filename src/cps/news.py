@@ -779,6 +779,16 @@ ENTRIES: tuple[Entry, ...] = (
         "See yours",
         quiet=True,
     ),
+    Entry(
+        46,
+        date(2027, 1, 2),
+        "Your course's files, here",
+        "Tap a lecture in the Studio or on a course's page and it opens in the app, with no sign-in to "
+        "Moodle. Your session's clock goes on.",
+        "/courses",
+        "Open your courses",
+        quiet=True,
+    ),
 )
 
 

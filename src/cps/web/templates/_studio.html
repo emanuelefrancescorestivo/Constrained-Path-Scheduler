@@ -104,13 +104,13 @@
   {# -- with what: the week's files, the course on Moodle, the course here ------------------------------------ #}
   <section class="studio-part is-stuff" aria-label="{{ _('Materials') }}">
     {% set fm = focus.moodle %}
-    {% macro out(url, icon, words) %}<li><a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ lucide(icon) }}<span>{{ words }}</span><i aria-hidden="true">↗</i></a></li>{% endmacro %}
-    {# D174: this week's materials of the course, read from its page; D163: its pages on Moodle. Another tab is time
-       away (D17), and studied time (D236). #}
+    {% macro out(url, icon, words, file="") %}<li><a href="{{ url }}" rel="noopener noreferrer" target="_blank"{{ file_here(file) }}>{{ lucide(icon) }}<span>{{ words }}</span>{% if file %}{{ lucide("chevron-right") }}{% else %}<i aria-hidden="true">↗</i>{% endif %}</a></li>{% endmacro %}
+    {# D174: this week's materials of the course, read from its page, which open here (D422); D163: its pages on
+       Moodle. Another tab is time away (D17), and studied time (D236). #}
     <section>
       <h3>{{ focus.of_week or _("This week") }}</h3>
       {% if focus.materials or (fm and fm.linked) %}
-      <ul class="list studio-links">{% for m in focus.materials %}{{ out(m.url, material_icons[m.kind], m.title) }}{% endfor %}{% if fm and fm.linked %}{{ out(fm.pages.materials, "folder", _("Materials on Moodle")) }}{{ out(fm.pages.course, "link", _("Course page")) }}{% endif %}</ul>
+      <ul class="list studio-links">{% for m in focus.materials %}{{ out(m.url, material_icons[m.kind], m.title, m.file) }}{% endfor %}{% if fm and fm.linked %}{{ out(fm.pages.materials, "folder", _("Materials on Moodle")) }}{{ out(fm.pages.course, "link", _("Course page")) }}{% endif %}</ul>
       {% else %}<p class="hint">{{ _("No file of {course} for this week yet.", course=focus.course) }}</p>{% endif %}
     </section>
     <section>
@@ -160,4 +160,5 @@
       </details>
     </form>
   </section>
+  {% if files_here %}{% include "_reader.html" %}{% endif %}
 </div>

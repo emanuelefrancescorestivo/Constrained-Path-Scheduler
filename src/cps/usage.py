@@ -34,6 +34,7 @@ PARTS: tuple[tuple[str, str], ...] = (
     ("courses", "Courses"),
     ("course", "A course's page"),
     ("topics", "A course's topics"),
+    ("file", "Opening a course's file"),  # D422
     ("program", "The semester's program"),
     ("focus", "Focus"),
     ("timer", "Timing a session"),
@@ -86,6 +87,7 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ("GET", r"/class/[^/]+", "program"),  # a class's program, taken (D104)
     ("GET", r"/courses/\d+", "course"),
     ("GET", r"/topics(/\d+)?", "topics"),
+    ("GET", r"/file/[^/]+", "file"),
     ("GET", r"/focus", "focus"),
     ("GET", r"/log", "diary"),
     ("GET", r"/(community|explain)", "community"),

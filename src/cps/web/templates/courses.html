@@ -132,7 +132,7 @@
         <p class="cc-label">{{ _("What · week {n}", n=u.number) }}</p>
         <p class="cc-big">{{ u.topics[0] if u.topics else _("Week {n}", n=u.number) }}</p>
         {% if u.continued %}<small>{{ _("goes on from week {n}", n=u.continued) }}</small>{% elif u.topics | length > 1 %}<small>{{ u.topics[1:] | join(" · ") }}</small>{% endif %}
-        {% if u.files %}<div class="cc-files">{% for f in u.files %}<a class="file-chip" href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ lucide('file-text') }}<span>{{ f.title }}</span></a>{% endfor %}</div>{% endif %}
+        {% if u.files %}<div class="cc-files">{% for f in u.files %}<a class="file-chip" href="{{ f.url }}" target="_blank" rel="noopener noreferrer"{{ file_here(f.file) }}>{{ lucide('file-text') }}<span>{{ f.title }}</span></a>{% endfor %}</div>{% endif %}
       </div>
       <div class="cc-col">
         <p class="cc-label">{{ _("How") }}</p>

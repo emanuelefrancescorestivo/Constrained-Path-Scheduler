@@ -162,5 +162,6 @@
 {% endif %}
 {% endif %}
 {% if tour %}{% include "_tour.html" %}{% endif %}
+{% if files_here and not live %}{% include "_reader.html" %}{% endif %}
 </body>
 </html>

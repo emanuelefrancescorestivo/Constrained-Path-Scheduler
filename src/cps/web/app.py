@@ -828,6 +828,16 @@ def create_app(config: Config | None = None) -> FastAPI:
         if token:
             context.setdefault("dashboard", dashboard_for(request, token))  # D317: the way in, the owner's
             context.setdefault("unsaved", unsaved_here(request, token))  # D357
+            # D422: a course's file opens over the page; one with none to open does not carry what opens them.
+            files_here: list[str] = []
+
+            def file_here(file: str) -> Markup:
+                if not file:
+                    return Markup("")
+                files_here.append(file)
+                return Markup(' data-file="/p/{}/file/{}"').format(token, file)
+
+            context.update(file_here=file_here, files_here=files_here)
         subscription = None
         if not token:
             # The front page and the account's pages (D193): Spanish among their languages,
@@ -5735,6 +5745,60 @@ def create_app(config: Config | None = None) -> FastAPI:
             lambda current, f: service.remove_course_link(current, index, link_id[:20]),
             "unlinked",
         )
+
+    # D422: a course's file opened over the page it was asked from (reader.js), got from Moodle with the
+    # student's own key. Four at once: each is in memory until it is sent, and the server is a small one.
+    opening = threading.BoundedSemaphore(4)
+    openings = Limiter(120, 600.0)  # files opened by a student
+
+    @app.get("/p/{token}/file/{name}")
+    def course_file(token: str, name: str, part: int | None = None, save: int = 0) -> Response:
+        """A PDF or a picture as it is; any other by its words; what there is to choose, where a link leads,
+        or why not, in a few words of JSON. With `save`, the file itself whatever it is, to be kept."""
+
+        def told(words: str, status: int) -> Response:
+            return JSONResponse({"error": words}, status)
+
+        gone = service.translate("This file is not among your materials any more.")
+        subscription = load(token)
+        if subscription is None:
+            return told(gone, 404)
+        if not openings.allow(token):
+            return told(service.translate("Too many requests; try later."), 429)
+        if not opening.acquire(timeout=20):
+            return told(service.translate("Many files are being opened now. Try again in a moment."), 503)
+        try:
+            found = service.open_material(
+                store,
+                subscription,
+                name[:40],
+                part,
+                call=config.moodle_call,
+                fetch=config.fetch_file,
+                now=config.clock(),
+            )
+        except service.ServiceError as error:
+            return told(str(error), 409)
+        finally:
+            opening.release()
+        if found is None:
+            return told(gone, 404)
+        if "body" not in found:
+            return JSONResponse(found)
+        called, body = found["called"], found["body"]
+        shown = service.shown_as(body)
+        if not shown and not save:
+            said = service.file_words(called, body)
+            blocks = service.spark_blocks(_HEADED.sub(r"\n**\1**\n", said["words"]))
+            html = "".join(_spark_block(block, token, {}) for block in blocks)
+            return JSONResponse({"called": called, "html": html, "cut": said["cut"]})
+        kind = shown or mimetypes.guess_type(called)[0] or "application/octet-stream"
+        way = "attachment" if save else "inline"
+        held = {
+            "Content-Disposition": f"{way}; filename*=UTF-8''{quote(called, safe='')}",
+            "Cache-Control": "private, max-age=600",  # opened again at once, from the student's own device
+        }
+        return Response(body, media_type=kind, headers=held)
 
     # D174: a course's materials, read from where its teacher keeps them.
     def materials_page(
@@ -10790,6 +10854,7 @@ _TIP_MARK = re.compile(r"\s*\[\[([a-z0-9-]+)\]\]")
 _FILE_MARK = re.compile(r"\s*\[\[m\d+\]\]")
 _BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 _CODE = re.compile(r"`([^`\n]+)`")
+_HEADED = re.compile(r"(?m)^#{1,6}\s+(.+)$")  # a heading of a file's words (D422), said in bold
 
 
 def _spark_line(text: str, token: str, read: Mapping[str, str] = MappingProxyType({})) -> str:

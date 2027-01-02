@@ -387,6 +387,13 @@ the same commit.
   fourteen gifts, levels 2, 4 and 6) and the looks are choices; whether they bring more timed sessions is for the pilot, and
   a reward for time on the clock may reward leaving it running. The demo's students log without the timer, so theirs start
   locked. Checked in Chromium only, at phone size and 1280 px, light and dark.
+- A course's file opened in the app (D422): tried with a made-up Moodle, in Chromium at phone size and 1280 px and in
+  WebKitGTK 2.52, never with a real Moodle nor on a real iPhone. It needs the student's key, and a file of 30 MB at
+  most: a video opens on Moodle. Only PDFs and pictures are shown as they are; a presentation or a document by its
+  words, without its pictures. The links inside a PDF are not live, and one that leaves out the letters of a Chinese,
+  Japanese or Korean font may miss some. Moodle does not count it as seen, for a course that ticks off what is opened
+  there. Four files are asked of Moodle at once, for everybody: a fifth waits. PDF.js 4.10.38 is two years old, kept
+  because what came after needs WebAssembly; a page of ours cannot run a script hidden in a PDF.
 - A course read from Moodle and planned (D208): with the student's own key, before any university's
   agreement (the owner's choice; docs/CURRICULUM.md §5a); tried against a made-up Moodle only; a
   university can turn its mobile service off; with single sign-on the key may appear only after the Moodle
@@ -749,8 +756,8 @@ the same commit.
 - A course's materials (D174) are read by rules from the pages a student brings: a course page saved
   from Moodle (a computer's step), a teacher's site or a shared document read from its address. Tried on
   the owner's six course pages, one teacher's site and one reading list (not in the repository); Moodle 3's
-  markup was not tried on a real page. Moodle is not signed in to: the files open there with the student's
-  own sign-in, and only names and addresses are kept.
+  markup was not tried on a real page. Without the student's key the files open on Moodle with their own
+  sign-in, and with it here (D422); only names and addresses are kept.
   Checked in Chromium only, at 1280 px and phone size, light and dark.
 - Busy times in Settings (D173): the same name and hours on several days are one card; checked in Chromium
   only, at 1280 px and phone size.

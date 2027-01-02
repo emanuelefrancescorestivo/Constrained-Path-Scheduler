@@ -2,12 +2,13 @@
 {# A course's materials (D174), read from where its teacher keeps them: a page saved
    from Moodle, the teacher's own site, a shared reading list. Each item on its week,
    else for the whole course or for exam practice; moved with one choice, saved as it
-   is made (D165). Only names and addresses are kept: the files open where they live. #}
+   is made (D165). Only names and addresses are kept: the files open here with the
+   student's own key (D422), else where they live. #}
 {% block title %}{{ view.course }} · {{ _("Materials") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% macro item_row(m) %}
 <li class="mat-row" id="m-{{ m.id }}">
-  <a class="mat-link" href="{{ m.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[m.kind], "mat-icon") }}<span class="grow">{{ m.title }}{% if m.group %}<small class="muted">{{ m.group }}</small>{% endif %}</span></a>
+  <a class="mat-link" href="{{ m.url }}" rel="noopener noreferrer" target="_blank"{{ file_here(m.file) }}>{{ lucide(material_icons[m.kind], "mat-icon") }}<span class="grow">{{ m.title }}{% if m.group %}<small class="muted">{{ m.group }}</small>{% endif %}</span></a>
   <details class="mat-move">
     <summary aria-label="{{ _('Move or remove {title}', title=m.title) }}">{{ _("Move") }}</summary>
     <form method="post" action="/p/{{ token }}/courses/{{ view.index }}/materials/{{ m.id }}/move" data-autosave>
@@ -93,6 +94,6 @@
     <div class="row-input"><input id="mat-address" name="address" type="url" inputmode="url" maxlength="500" value="{{ draft or '' }}" placeholder="https://"><button type="submit" class="btn">{{ _("Read it") }}</button></div>
     <p class="hint">{{ _("A public page or a document shared with a link. Its weeks, dates and classes place each link on its week.") }}</p>
   </form>
-  <p class="hint">{{ _("Only each item's name and address are kept, never the page itself. The files open on Moodle, which asks for your own sign-in.") }}</p>
+  <p class="hint">{% if files_here %}{{ _("Only each item's name and address are kept, never the page itself. The files open here with your Moodle key, and none of them is kept.") }}{% else %}{{ _("Only each item's name and address are kept, never the page itself. The files open on Moodle, which asks for your own sign-in.") }}{% endif %}</p>
 {% if view.count %}</details>{% else %}</div>{% endif %}
 {% endblock %}

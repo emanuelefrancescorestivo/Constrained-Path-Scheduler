@@ -164,6 +164,21 @@ def _text_files(
     return out
 
 
+def ways_out(contents: object) -> dict[str, str]:
+    """D422: where each link of a course leads, by its page on Moodle: an address elsewhere, which asks for no
+    sign-in to Moodle. Only http and https."""
+    out: dict[str, str] = {}
+    for raw in contents if isinstance(contents, list) else []:
+        for module in (raw.get("modules") or []) if isinstance(raw, Mapping) else []:
+            if not isinstance(module, Mapping) or module.get("modname") != "url":
+                continue
+            for item in module.get("contents") or []:
+                address = str(item.get("fileurl") or "") if isinstance(item, Mapping) else ""
+                if item.get("type") == "url" and re.match(r"https?://[^\s/]", address, re.IGNORECASE):
+                    out.setdefault(str(module.get("url") or ""), address)
+    return out
+
+
 def inventory(contents: object) -> Counter[str]:
     """D214: what Moodle sent for a course, its activities counted by kind (`modname`), those
     hidden from the student left out; for saying why nothing could be read."""

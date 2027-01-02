@@ -54,7 +54,7 @@
     {% if pw and pw.how %}<ul class="plan-how">{% for h in pw.how %}<li class="how-{{ h.kind }}"><b>{{ h.name }}</b><span>{{ h.what }}</span></li>{% endfor %}</ul>{% endif %}
     {% if w.readings %}<p class="week-readings"><span class="muted">{{ _("To read") }}:</span> {{ w.readings | join("; ") }}</p>{% endif %}
     {# D174: the week's materials, read from the course's pages, and the links added by hand. #}
-    {% if w.links %}<ul class="week-materials">{% for l in w.links %}<li><a href="{{ l.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[l.kind or "link"], "mat-icon") }}<span>{{ l.title }}</span></a></li>{% endfor %}</ul>{% endif %}
+    {% if w.links %}<ul class="week-materials">{% for l in w.links %}<li><a href="{{ l.url }}" rel="noopener noreferrer" target="_blank"{{ file_here(l.file) }}>{{ lucide(material_icons[l.kind or "link"], "mat-icon") }}<span>{{ l.title }}</span></a></li>{% endfor %}</ul>{% endif %}
     <p class="week-meta">
       {% if w.memory %}<span class="mtag lvl-{{ w.memory.level }}">{{ _("{n} % recall today", n=w.memory.recall) }}</span>{% endif %}
       {% if w.ahead %}<span>{{ _n("{n} review planned", "{n} reviews planned", w.ahead) }}</span>{% endif %}

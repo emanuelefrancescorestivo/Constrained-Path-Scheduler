@@ -4355,8 +4355,8 @@ def catch_up_view(
     return {
         "questions": (asks[first:] + asks[:first])[:CATCH_UP_QUESTIONS],
         "files": [
-            {"title": x["title"], "url": x["url"], "kind": x.get("kind") or "link"}
-            for x in _links(subscription, course)
+            {"title": x["title"], "url": x["url"], "kind": x.get("kind") or "link", "file": x["file"]}
+            for x in _with_files(subscription, _links(subscription, course))
             if x.get("week") == week and x.get("url")
         ][:CATCH_UP_FILES],
         "sections": _week_sections(subscription, course, week),
@@ -14199,7 +14199,7 @@ def workspace_view(subscription: Subscription, now: datetime | None = None) -> d
     for index, name in enumerate(courses[:WORKSPACE_COURSES]):
         links = [
             x
-            for x in _links(subscription, name)
+            for x in _with_files(subscription, _links(subscription, name))
             if x.get("week") == monday or (not x.get("week") and not x.get("source"))
         ]
         links.sort(key=lambda x: x.get("week") != monday)
@@ -34443,6 +34443,7 @@ def _material_row(x: Mapping) -> dict:
         "id": x["id"],
         "title": x["title"],
         "url": x["url"],
+        "file": x["file"],  # D422
         "kind": x.get("kind") or "link",
         "group": x.get("group") or "",
         "where": x.get("week") or x.get("shelf") or "course",
@@ -34459,7 +34460,7 @@ def course_materials_view(subscription: Subscription, index: int, now: datetime 
     key = course_key(course)
     mondays = _teaching(subscription, course)[0]
     today = now.astimezone(_zone(subscription.options["tz"])).date()
-    read = [x for x in _links(subscription, course) if x.get("source")]
+    read = [x for x in _with_files(subscription, _links(subscription, course)) if x.get("source")]
     weeks = []
     for number, monday in enumerate(mondays, start=1):
         items = [_material_row(x) for x in read if x.get("week") == monday.isoformat()]
@@ -34535,9 +34536,163 @@ def week_materials(
     if not mondays:
         return []
     weeks = weeks or [mondays[-1].isoformat()]
-    return [_material_row(x) for x in _links(subscription, course) if x.get("week") in weeks][
-        :MATERIALS_ON_FOCUS
-    ]
+    rows = [x for x in _links(subscription, course) if x.get("week") in weeks][:MATERIALS_ON_FOCUS]
+    return [_material_row(x) for x in _with_files(subscription, rows)]
+
+
+# --------------------------------------------------------------------------- #
+# D422: a course's file opened in the app, with the student's own key
+# --------------------------------------------------------------------------- #
+# The owner, 2027-01-02, of the Studio: "if I tap a material it sends me to Moodle, but I have to sign in?
+# That is an annoying wall in between". A material is a page of Moodle's, which asks a browser to sign in;
+# the key the student gave (D208) opens the same file with no sign-in, as it does for Moodle's own app. So the
+# server asks Moodle for it and hands it to the student whose key it is. Nothing of it is kept, and the key
+# never leaves the server.
+
+OPENED_HERE = ("file", "folder", "page", "link")  # of `coursepages.KINDS`: a quiz is taken on Moodle
+FILES_KNOWN = timedelta(minutes=15)  # how long where a course's files are is remembered, for the next one
+FILES_KNOWN_MOST = 64  # of them, in all: the latest
+FILE_WORDS_MOST = 120_000  # characters of a file shown by its words
+_KnownFiles = tuple[datetime, dict[str, list[_studyplan.File]], dict[str, str]]
+_files_known: dict[tuple[str, str], _KnownFiles] = {}
+_FILES_LOCK = threading.Lock()
+
+
+def _file_name(url: str) -> str:
+    """What a material is asked for by here: a digest of its page's address, which stays when the course is
+    read again, as its row's own id does not."""
+    return hashlib.sha256(url.encode()).hexdigest()[:16]
+
+
+def _with_files(subscription: Subscription, links: Iterable[Mapping]) -> list[dict]:
+    """Each material with `file`, what it is opened by here; "" for one that opens where it lives: a link
+    added by hand, a quiz, one of a Moodle whose key the student has not given."""
+    site = str((subscription.options.get("moodle_key") or {}).get("site") or "").rstrip("/")
+    ready = bool(site) and _moodle_key(subscription, site) is not None
+    out = []
+    for link in links:
+        home = _source_home(str(link.get("source") or ""))
+        here = ready and home is not None and home[0].rstrip("/") == site and link.get("kind") in OPENED_HERE
+        out.append({**link, "file": _file_name(str(link["url"])) if here else ""})
+    return out
+
+
+def _course_files(
+    token: str, site: str, number: int, key: str, ask: Callable[..., object], now: datetime, *, anew: bool
+) -> _KnownFiles:
+    """The files of a course on Moodle by the page of each, and where its links lead; asked of Moodle, or as
+    it said a few minutes ago."""
+    which = (token, f"{site}#{number}")
+    with _FILES_LOCK:
+        known = _files_known.get(which)
+    if known is not None and not anew and timedelta(0) <= now - known[0] < FILES_KNOWN:
+        return known
+    contents = ask(site, key, "core_course_get_contents", {"courseid": number})
+    files: dict[str, list[_studyplan.File]] = {}
+    for section in _studyplan.sections(contents, site, current_language()):
+        for activity in section.activities:
+            files.setdefault(activity.page, []).extend(activity.files)
+    known = (now, files, _studyplan.ways_out(contents))
+    with _FILES_LOCK:
+        _files_known.pop(which, None)
+        _files_known[which] = known
+        while len(_files_known) > FILES_KNOWN_MOST:
+            del _files_known[next(iter(_files_known))]
+    return known
+
+
+def open_material(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    name: str,
+    part: int | None = None,
+    *,
+    call: Callable[..., object] | None = None,
+    fetch: Callable[..., bytes] | None = None,
+    now: datetime | None = None,
+) -> dict | None:
+    """A material of the student's by its name here (`_with_files`): a file (`body`, its bytes, and what it is
+    `called`); the `files` of a folder or the chapters of a book, one of which is then asked for by its
+    `part`; or where a link leads (`to`). None when it is not theirs. Raises `InvalidInput` with what to tell
+    the student when Moodle does not give it."""
+    now = now or datetime.now(UTC)
+    links = itertools.chain.from_iterable((subscription.options.get("materials") or {}).values())
+    link = next((x for x in links if x.get("source") and _file_name(str(x["url"])) == name), None)
+    home = _source_home(str(link["source"])) if link else None
+    if link is None or home is None:
+        return None
+    site, number = home
+    if _class_digest(site, number) in courses_out(store):
+        raise MoodleKeptOut  # D359: before anything is asked of Moodle
+    key = _moodle_key(subscription, site)
+    if key is None:
+        raise InvalidInput(_("Add your Moodle key in Connections first."))
+    url = str(link["url"])
+    ask = call or _sources.moodle_call
+    try:
+        _at, files, out = _course_files(subscription.token, site, number, key, ask, now, anew=False)
+        if url not in out and not files.get(url):  # put there since, or put there again
+            _at, files, out = _course_files(subscription.token, site, number, key, ask, now, anew=True)
+        if url in out:
+            return {"to": out[url], "host": _host(out[url])}
+        found = files.get(url) or []
+        if not found:
+            raise InvalidInput(_("Moodle does not give this one to apps: open it there."))
+        if part is None and len(found) > 1:
+            return {"files": [f.filename.removesuffix(".html") if f.written else f.filename for f in found]}
+        if not 0 <= (part or 0) < len(found):
+            return None
+        file = found[part or 0]
+        body = (fetch or _sources.fetch_file)(
+            _studyplan.with_key(file.address, key), limit=_studyplan.FILE_MOST
+        )
+    except _sources.MoodleError as exc:
+        raise InvalidInput(_moodle_refusal(exc)) from exc
+    except _sources.SourceError as exc:
+        raise InvalidInput(str(exc)) from exc
+    if (refused := _refused_file(file.filename, body)) is not None:
+        raise InvalidInput(_moodle_refusal(refused))
+    return {"body": body, "called": file.filename}
+
+
+def _refused_file(name: str, body: bytes) -> _sources.MoodleError | None:
+    """Moodle's no in place of a file: it answers a key it does not accept with a few words of JSON."""
+    if name.lower().endswith(".json") or len(body) > 4000 or not body.lstrip().startswith(b"{"):
+        return None
+    try:
+        said = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(said, dict) or not said.get("errorcode"):
+        return None
+    return _sources.MoodleError(str(said.get("error") or said["errorcode"])[:200], str(said["errorcode"]))
+
+
+_SHOWN = (  # what a page shows as it is, told by its first bytes and never by its name
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"GIF8", "image/gif"),
+)
+
+
+def shown_as(body: bytes) -> str:
+    """The type of a file a page shows as it is: a PDF or a picture; "" for any other, which is told by its
+    words or saved, and never opened as a page of ours."""
+    if b"%PDF-" in body[:1024]:
+        return "application/pdf"
+    if body[:4] == b"RIFF" and body[8:12] == b"WEBP":
+        return "image/webp"
+    return next((kind for start, kind in _SHOWN if body.startswith(start)), "")
+
+
+def file_words(name: str, body: bytes) -> dict:
+    """What a file that no browser shows says (`notefiles`), and whether it goes on; no words when none can be
+    read in it."""
+    try:
+        found = _notefiles.text(name, body, quick=True, most=FILE_WORDS_MOST)
+    except _notefiles.NotesError:
+        return {"words": "", "cut": False}
+    return {"words": found.text.strip(), "cut": found.cut or found.read < found.parts}
 
 
 # --------------------------------------------------------------------------- #
@@ -36691,10 +36846,17 @@ def courses_out(store: str | os.PathLike) -> frozenset[str]:
         return frozenset(row[0] for row in db.execute("SELECT class FROM courses_out"))
 
 
-def _source_class(source: str) -> str:
-    """The course on Moodle a course's links came from (`_source_key`), as its digest; "" for another page."""
+def _source_home(source: str) -> tuple[str, int] | None:
+    """The course on Moodle a course's links came from (`_source_key`): its site and its number; None for
+    another page."""
     site, _hash, number = source.removeprefix("moodle:").rpartition("#")
-    return _class_digest(site, int(number)) if source.startswith("moodle:") and number.isdecimal() else ""
+    return (site, int(number)) if source.startswith("moodle:") and number.isdecimal() else None
+
+
+def _source_class(source: str) -> str:
+    """That course as its digest; "" for another page."""
+    home = _source_home(source)
+    return _class_digest(*home) if home else ""
 
 
 def _linked_to(store: str | os.PathLike, klass: str) -> list[tuple[str, str, str]]:
@@ -37145,8 +37307,8 @@ def course_week(
     own = date.fromisoformat(kept["weeks"][w["continued"] - 1]["monday"]) if w.get("continued") else None
     files_week = (own or date.fromisoformat(w["monday"])).isoformat()
     files = [
-        {"title": x["title"], "url": x["url"], "kind": x.get("kind") or ""}
-        for x in _links(subscription, course)
+        {"title": x["title"], "url": x["url"], "kind": x.get("kind") or "", "file": x["file"]}
+        for x in _with_files(subscription, _links(subscription, course))
         if x.get("week") == files_week and x.get("url")
     ][:4]
     done = set((((subscription.options.get("unit_steps") or {}).get(key)) or {}).get(w["monday"]) or ())
@@ -37733,10 +37895,11 @@ def course_view(
     weeks = _week_states(subscription, course, mondays, today, now) if subscription.plan else []
     cards = [c for c in flashcards.of(_store(store), subscription.token) if course_key(c.course) == key]
     due_stamp = now.astimezone(UTC).isoformat(timespec="seconds")
+    material = _with_files(subscription, _links(subscription, course))
     for w in weeks:
         own = [c for c in cards if c.week == w["monday"]]
         w["cards"] = len(own)
-        w["links"] = [x for x in _links(subscription, course) if x.get("week") == w["monday"]]
+        w["links"] = [x for x in material if x.get("week") == w["monday"]]
     kept = (subscription.options.get("topics") or {}).get(key) or {}
     items = kept.get("items") or []
     unplaced = [i["title"] for i in items if not i.get("monday")]

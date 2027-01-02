@@ -15,15 +15,30 @@ export const shares = () => {
   }
 };
 
-function kept(blob) {
+function kept(blob, name = "repetita.png") {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "repetita.png";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 4000);
   return t("Saved: the picture is among your downloads.");
 }
 const failed = (error) => (error && error.name === "AbortError" ? "" : t("The picture could not be made. Try again."));
+
+// A file handed over as it is (D422): a phone's share sheet takes it to the app that opens it; a computer keeps it.
+export async function give(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return "";
+    } catch (error) {
+      if (error.name === "AbortError") return "";
+    }
+  }
+  kept(blob, name);
+  return t("Saved: it is among your downloads.");
+}
 
 // What to say of it when it is done: nothing when the share sheet took it, or was closed.
 export async function send(make) {
