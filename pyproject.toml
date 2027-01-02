@@ -31,6 +31,8 @@ where = ["src"]
     "static/vendor/lucide/*", "static/landing/*/*",
     # flag-icons 7.6.0's square flags, with their licence (D143).
     "static/vendor/flags/*", "static/vendor/flags/1x1/*",
+    # PDF.js 4.10.38, Mozilla's, which draws a course's file opened in the app, with its licence (D422).
+    "static/vendor/pdfjs/*",
     # The focus page's recordings in the public domain, with their notice (D210).
     "static/sounds/*",
     # The pictures of the places to focus in, made from their own scenes (D320).

@@ -1,0 +1,19 @@
+{# D422: a course's file opened over the page it was asked from (reader.js), on the pages whose links to it carry
+   `data-file`. In a session it is inside the Studio, which a dialog outside it would shut. #}
+<link rel="stylesheet" href="{{ asset('reader.css') }}">
+<dialog class="reader" id="reader" aria-labelledby="reader-name">
+  <header class="reader-bar">
+    <button type="button" class="reader-key" data-read="shut" aria-label="{{ _('Close') }}">{{ lucide("x") }}</button>
+    <button type="button" class="reader-key" data-read="files" aria-label="{{ _('All its files') }}" hidden>{{ lucide("chevron-left") }}</button>
+    <p class="reader-name"><b id="reader-name"></b><small data-part="at"></small></p>
+    <time class="reader-clock" data-part="clock" aria-hidden="true" hidden></time>
+    <span class="reader-zoom" data-part="zoom" hidden>
+      <button type="button" class="reader-key" data-read="out" aria-label="{{ _('Zoom out') }}">{{ lucide("minus") }}</button>
+      <button type="button" class="reader-key" data-read="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>
+    </span>
+    <button type="button" class="reader-key" data-read="save" aria-label="{{ _('Share or save the file') }}" hidden>{{ lucide("share") }}</button>
+  </header>
+  <div class="reader-pages" data-part="pages" tabindex="0" autofocus></div>
+  <p class="reader-said" role="status" data-part="said"></p>
+</dialog>
+<script type="module" src="{{ asset('reader.js') }}"></script>

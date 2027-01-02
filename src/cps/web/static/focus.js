@@ -305,6 +305,7 @@ section.addEventListener("click", ({ target }) => {
 }, true);
 const talk = () => part("spark").checked && studio.matches(":popover-open") && import(chatting.dataset.src).then((spark) => spark.settle(chatting));
 studio.addEventListener("toggle", talk);
+if (document.getElementById("reader")) import("./reader.js"); // D422: its materials, on a page focusstart.js turned into this one too
 studio.addEventListener("change", (event) => event.target.name === "studio" && talk());
 
 let turned = Number(section.dataset.turned || 0);

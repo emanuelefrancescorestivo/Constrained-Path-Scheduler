@@ -13880,3 +13880,22 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Rejected.** A word of comfort on the day of the exam: nothing read says it helps. Calling it protection from stress: ten studies, and mixed.
 
 **How to go back.** Take the tip out of `tips.py`, and its moment goes back to the one about sleep.
+
+## D422. A course's files open in the app
+
+**Asked.** The owner, on 2027-01-02, of a session's Studio: "if I tap a material it sends me to Moodle, but I have to sign in? That is an annoying wall in between".
+
+**Chosen.**
+
+- **The student's key opens it.** A material is a page of Moodle's, which asks a browser to sign in; the key the student gave (D208) opens the same file without. The server asks Moodle for it as Moodle's own app would, and hands it to that student alone. Nothing of it is kept, and the key never leaves the server. Where a course's files are is remembered for fifteen minutes, in memory, so that the second one opens at once.
+- **Over the page, not in place of it.** A session's clock goes on and its sound too, and the reader shows the time. One bar: shut it, the file's name and the page one is at, share or save. Two fingers bring it closer; it opens again where it was left.
+- **A PDF is drawn by PDF.js 4.10.38**, Mozilla's, Apache 2.0, kept in `static/vendor/pdfjs`: 530 kB as sent, asked for with the first file opened and never before. Its pages are drawn as they come near and let go when they are far, and their words can be chosen. A picture is shown as it is; a presentation or a document by its words, with the file itself a tap away; a folder gives its files to choose from; a link leads where it points, past Moodle's sign-in.
+- **What cannot be opened here** is said in words, with Moodle's own page a tap away: no key, a file over 30 MB, a course its teacher asked to keep out (D359), which Moodle is not asked for. Without the script the link leads where it did.
+
+**Rejected.** A link with the key in it: browsers keep addresses, and people send them. The PDF as a page of its own: in the app installed on an iPhone it takes the whole screen, with no way back. A frame: an iPhone shows its first page alone. Signing in to Moodle for the student: it would take their password. The pages drawn on our server by PDFium, which the app has (D308): work for the one small server at every page, and words nobody can choose. The newest PDF.js: its decoders come as WebAssembly in files of their own, which the app's security policy refuses; npm's advisories list nothing against 4.10.38 on 2027-01-02.
+
+**Cost.** None: no model is asked.
+
+**Disclosed.** Tried with a made-up Moodle and a PDF of 36 pages made for it, in Chromium at a phone's and a laptop's size, and in WebKitGTK 2.52, Safari's engine; not with a real Moodle, nor on a real iPhone. The links inside a PDF are not live. A PDF that leaves out the letters of a Chinese, Japanese or Korean font may miss some. Moodle does not count a file opened here as seen: a course that ticks it off when it is opened there still needs that, and the link is at the end of the file.
+
+**How to go back.** Revert the one release: the links lead to Moodle as before, and nothing was kept.

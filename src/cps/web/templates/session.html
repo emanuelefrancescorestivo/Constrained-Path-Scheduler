@@ -100,7 +100,7 @@
         {% if not work.questions and work.sections %}<p class="hint">{{ _("What could each of these be? Write a line before you read:") }}</p><ul class="week-topics">{% for x in work.sections[:3] %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
       </div></li>
       <li><div><p>{{ c.todo[1] }}</p>
-        {% if work.files %}<ul class="week-materials">{% for f in work.files %}<li><a href="{{ f.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[f.kind], "mat-icon") }}<span>{{ f.title }}</span></a></li>{% endfor %}</ul>
+        {% if work.files %}<ul class="week-materials">{% for f in work.files %}<li><a href="{{ f.url }}" rel="noopener noreferrer" target="_blank"{{ opens(f.file) }}>{{ lucide(material_icons[f.kind], "mat-icon") }}<span>{{ f.title }}</span></a></li>{% endfor %}</ul>
         {% elif c.course_index is not none %}<p class="hint"><a href="/p/{{ token }}/courses/{{ c.course_index }}#material">{{ _("The course's material") }}</a></p>{% endif %}
         {% if work.questions and work.sections %}<ul class="week-topics">{% for x in work.sections %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
       </div></li>

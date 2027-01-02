@@ -650,7 +650,7 @@
         </div>
         {% if c.links %}
         <div class="work-links">
-          {% for l in c.links %}<a class="work-link" href="{{ l.url }}" target="_blank" rel="noopener noreferrer"><b>{{ l.title }}</b><small>{% if l.this_week %}{{ _("this week") }} · {% endif %}{{ l.host }}</small><span class="work-out" aria-hidden="true">↗</span></a>{% endfor %}
+          {% for l in c.links %}<a class="work-link" href="{{ l.url }}" target="_blank" rel="noopener noreferrer"{{ opens(l.file) }}><b>{{ l.title }}</b><small>{% if l.this_week %}{{ _("this week") }} · {% endif %}{{ l.host }}</small><span class="work-out" aria-hidden="true">{{ "›" if l.file else "↗" }}</span></a>{% endfor %}
           {% if c.more %}<a class="work-more" href="/p/{{ token }}/courses/{{ c.index }}">{{ _n("{n} more", "{n} more", c.more) }} ›</a>{% endif %}
           <a class="work-add" href="/p/{{ token }}/courses/{{ c.index }}#link">{{ lucide('plus') }}{{ _("Add a link") }}</a>
         </div>
