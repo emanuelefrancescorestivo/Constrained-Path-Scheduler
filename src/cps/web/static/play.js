@@ -294,6 +294,7 @@ if (truth) {
 // wrong one marks the pick and shows the right answer and why. D292 (the owner: "after you answer wrong
 // you don't have time to see the correction"): a wrong one waits for Next, the clock stopped meanwhile;
 // at the end, what was missed, with its answer, and those questions come first in the next round.
+// D423: an answer is given as known, or by its "?" as a guess; a wrong one that was sure comes back in a week.
 const quiz = document.querySelector("[data-quiz]");
 if (quiz) {
   const rounds = [...quiz.querySelectorAll("[data-round]")];
@@ -308,6 +309,8 @@ if (quiz) {
   let stopped = 0; // ms the clock stood while a correction was read
   const missed = [];
   const picks = []; // D379: the place of each answer chosen, for the server to judge
+  const said = []; // D423: each question, whether its answer was sure, and right
+  let guessed = "guessed" in quiz.dataset; // until the "?" is used once, a tap says nothing of how sure
   const next = document.createElement("button");
   next.type = "button";
   next.className = "btn btn-primary btn-block quiz-next";
@@ -423,10 +426,16 @@ if (quiz) {
           rounds: String(rounds.length),
           seconds: seconds.toFixed(2),
           missed: missed.map((card) => card.dataset.key || "").filter(Boolean).join(","),
+          said: said.join(","),
         }),
       });
       if (!answer.ok) return;
       const result = await answer.json();
+      const box = end.querySelector("[data-quiz-said]");
+      if (box && result.said && result.said.length) {
+        box.replaceChildren(...result.said.map((words) => Object.assign(document.createElement("p"), { textContent: words })));
+        box.hidden = false;
+      }
       if (result.new_best) {
         end.querySelector("[data-quiz-new]").hidden = false;
       } else {
@@ -439,13 +448,22 @@ if (quiz) {
     }
   }
 
-  function pick(button) {
+  function pick(button, sure = true) {
     if (waiting || at >= rounds.length) return;
     const card = rounds[at];
     if (!card.contains(button)) return;
+    const good = button.dataset.right === "1";
     picks.push([...card.querySelectorAll("[data-pick]")].indexOf(button));
+    if (card.querySelector("[data-maybe]")) {
+      if (!sure) guessed = true;
+      said.push(`${card.dataset.key}.${sure ? 1 : 0}${good ? 1 : 0}`);
+      if (sure && guessed && !good) {
+        const returns = Object.assign(document.createElement("p"), { className: "quiz-again", textContent: quiz.dataset.returns });
+        card.append(returns);
+      }
+    }
     fill(card, button);
-    settle(card, button.dataset.right === "1", button);
+    settle(card, good, button);
   }
 
   // D307: what was chosen or typed, in the formula's gap.
@@ -469,7 +487,7 @@ if (quiz) {
   // An answer given, by a button or typed (`button` absent): counted, shown, and the round goes on.
   function settle(card, good, button) {
     waiting = true;
-    card.querySelectorAll("[data-pick], .gap-type :is(input, button)").forEach((b) => (b.disabled = true));
+    card.querySelectorAll("[data-pick], [data-maybe], .gap-type :is(input, button)").forEach((b) => (b.disabled = true));
     if (good) {
       right += 1;
       run += 1;
@@ -522,8 +540,11 @@ if (quiz) {
   }
 
   quiz.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-pick]");
-    if (button) pick(button);
+    const button = event.target.closest("[data-pick], [data-maybe]");
+    if (!button) return;
+    if ("pick" in button.dataset) return void pick(button);
+    button.classList.add("is-said");
+    pick(button.previousElementSibling, false);
   });
   document.addEventListener("keydown", (event) => {
     const card = rounds[at];
@@ -536,8 +557,14 @@ if (quiz) {
       return;
     }
     if (quiz.dataset.mode === "type" && card.querySelector(".gap-type")) return;
+    // The digits answer; "?" before one says it is a guess (D423).
+    if (event.key === "?" && card.querySelector("[data-maybe]")) quiz.classList.toggle("is-guessing");
     const n = Number(event.key);
-    if (n >= 1 && n <= buttons.length) pick(buttons[n - 1]);
+    if (!(n >= 1 && n <= buttons.length)) return;
+    const maybe = quiz.classList.contains("is-guessing") && buttons[n - 1].nextElementSibling;
+    quiz.classList.remove("is-guessing");
+    if (maybe) maybe.click();
+    else pick(buttons[n - 1]); // a place in a drawing has no click of its own
   });
 
   // D308: a figure that asks nothing (a logo, half a table) is left out: the round goes on as if it

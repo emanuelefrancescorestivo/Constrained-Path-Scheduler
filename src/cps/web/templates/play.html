@@ -11,7 +11,9 @@
 </div>
 {% if cards_due %}<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>{% endif %}
 {% from "_dare.html" import dare_row with context %}{{ dare_row(token, dare) }}
-<a class="card game-exam" href="/p/{{ token }}/play/exam"><span class="game-icon">{{ lucide('pencil-line') }}</span><span class="grow"><b>{{ _("Mock exam") }}</b><small>{{ _("Open questions, the clock running, then what was missing.") }}</small></span><span aria-hidden="true">›</span></a>
+{# D423: the wrong answers given as sure a week ago. #}
+{% for b in back %}<a class="cards-due dare" href="/p/{{ token }}/play/quiz?kind=mix&amp;course={{ b.course | urlencode }}{% if b.on %}&amp;on={{ b.on }}{% endif %}"><span class="game-icon">{{ lucide('repeat') }}</span><b class="grow">{{ _n("{n} question you were sure of is back", "{n} questions you were sure of are back", b.n) }}<small>{{ b.course }}</small></b><span>{{ _("Play") }} ›</span></a>
+{% endfor %}<a class="card game-exam" href="/p/{{ token }}/play/exam"><span class="game-icon">{{ lucide('pencil-line') }}</span><span class="grow"><b>{{ _("Mock exam") }}</b><small>{{ _("Open questions, the clock running, then what was missing.") }}</small></span><span aria-hidden="true">›</span></a>
 <div class="game-tiles">
   <a class="card game-tile{% if not games.mix %} is-off{% endif %}" href="/p/{{ token }}/play/quiz?kind=mix">
     <span class="game-icon">{{ lucide('repeat') }}</span>

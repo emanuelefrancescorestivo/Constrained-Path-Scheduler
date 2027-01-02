@@ -13889,7 +13889,7 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 
 - **The student's key opens it.** A material is a page of Moodle's, which asks a browser to sign in; the key the student gave (D208) opens the same file without. The server asks Moodle for it as Moodle's own app would, and hands it to that student alone. Nothing of it is kept, and the key never leaves the server. Where a course's files are is remembered for fifteen minutes, in memory, so that the second one opens at once.
 - **Over the page, not in place of it.** A session's clock goes on and its sound too, and the reader shows the time. One bar: shut it, the file's name and the page one is at, share or save. Two fingers bring it closer; it opens again where it was left.
-- **A PDF is drawn by PDF.js 4.10.38**, Mozilla's, Apache 2.0, kept in `static/vendor/pdfjs`: 530 kB as sent, asked for with the first file opened and never before. Its pages are drawn as they come near and let go when they are far, and their words can be chosen. A picture is shown as it is; a presentation or a document by its words, with the file itself a tap away; a folder gives its files to choose from; a link leads where it points, past Moodle's sign-in.
+- **A PDF is drawn by PDF.js 4.10.38**, Mozilla's, Apache 2.0, kept in `static/vendor/pdfjs`: 530 kB with gzip, asked for with the first file opened and never before. Its pages are drawn as they come near and let go when they are far, and their words can be chosen. A picture is shown as it is; a presentation or a document by its words, with the file itself a tap away; a folder gives its files to choose from; a link leads where it points, past Moodle's sign-in.
 - **What cannot be opened here** is said in words, with Moodle's own page a tap away: no key, a file over 30 MB, a course its teacher asked to keep out (D359), which Moodle is not asked for. Without the script the link leads where it did.
 
 **Rejected.** A link with the key in it: browsers keep addresses, and people send them. The PDF as a page of its own: in the app installed on an iPhone it takes the whole screen, with no way back. A frame: an iPhone shows its first page alone. Signing in to Moodle for the student: it would take their password. The pages drawn on our server by PDFium, which the app has (D308): work for the one small server at every page, and words nobody can choose. The newest PDF.js: its decoders come as WebAssembly in files of their own, which the app's security policy refuses; npm's advisories list nothing against 4.10.38 on 2027-01-02.
@@ -13899,3 +13899,25 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Disclosed.** Tried with a made-up Moodle and a PDF of 36 pages made for it, in Chromium at a phone's and a laptop's size, and in WebKitGTK 2.52, Safari's engine; not with a real Moodle, nor on a real iPhone. The links inside a PDF are not live. A PDF that leaves out the letters of a Chinese, Japanese or Korean font may miss some. Moodle does not count a file opened here as seen: a course that ticks it off when it is opened there still needs that, and the link is at the end of the file.
 
 **How to go back.** Revert the one release: the links lead to Moodle as before, and nothing was kept.
+
+## D423. Sure, or a guess
+
+**Asked.** The owner, on 2027-01-02, of ten ideas drawn from the literature on learning, shown with their sources: six of them, this one first, "because they are about the research on learning, which is the very point of the app".
+
+**Found.** A quiz took a right guess for knowledge, and a mistake one was sure of for any other mistake: what a round got wrong came back first in the next round (D292), and right once was right for good. Reading the correction puts right the mistakes one was surest of more often than the others, after a week too; but those not put right are more likely to come back as the same mistake, once the correction is forgotten [ref:butler2011].
+
+**Chosen.**
+
+- **One tap, as before.** In Quiz and Mix each answer has two parts: itself, tapped when one knows it, and a "?" at its right, as wide as a finger, when one guesses. Nothing is asked before or after the answer.
+- **A mistake one was sure of comes back in a week**, the study's own delay: first in that course's next round, saying why, and on the games' page that day. It leaves when it is right and sure; right by a guess, or wrong, it waits a week more. That it comes back first in the next round stays as it was.
+- **The end of a round says how many sure answers and how many guesses were right**, and from twenty sure answers on, how many of a hundred. Under eighty, it suggests to say why an answer is right before giving it as sure; with seven guesses in ten right, that one knows more than one thinks. Past two hundred answers all count half: it is about how one is now.
+- **Nothing is counted until the "?" has been used once.** Before, a tap says nothing of how sure one is, and the line on the first card says how it works. Then the line goes.
+- It is the student's alone: no classmate, no friend and no page of the owner's sees it.
+
+**Rejected.** Four degrees of sureness after each answer, as the studies ask: a second tap for every question. To ask it in the rounds with the class, in True or false, or where a word or a picture is chosen: there one plays against a clock, or the server judges. Points for knowing that one does not know: points for studying are the league's, and a game gives none. To move a flashcard's next review: a quiz recognises, it does not recall (D264).
+
+**Cost.** None: no model is asked.
+
+**Disclosed.** A week is the one delay that study tried. Its questions were of general knowledge, and nobody has measured this on a course of ours.
+
+**How to go back.** Revert the one release: what it kept is ignored by the version before.

@@ -140,6 +140,10 @@ the same commit.
   cheat can. Two classmates with different files of a course, or one who left a question out, may be asked other things and
   are not compared. A deck's round is one's own. A surprise round needs a lecture's questions newly written, by somebody who
   asked for them (D369): a class that writes nothing has none. Nobody has played one yet.
+- Sure, or a guess (D423): counted in Quiz and Mix alone, and from the first "?" on. A mistake one was sure of comes back after
+  a week, the one delay its study tried, on questions of general knowledge; nobody has measured it on a course. Of four answers a
+  guess is right one time in four, of two one in two: the end of a round counts them together. What comes back waits for
+  a round of its course: no notification says it.
 - Quiz and Mix (D264): recognising, no points; on a deck a wrong answer is another card's, the most like it since D360, so two
   cards that say the same can make two right answers, the card's own taken as the only one.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within

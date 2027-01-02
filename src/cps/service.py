@@ -21374,6 +21374,10 @@ QUIZ_KINDS = ("quiz", "mix")
 QUIZ_OPTIONS = 4
 QUIZ_LEAST = 4  # D271: the questions that make a round
 GAMES_SEEN_KEPT = 600  # AUDIT 201: the questions whose last round a plan remembers, every course together
+SURE_BACK = timedelta(days=7)  # D423: a wrong answer one was sure of comes back after the week of the study
+SURE_KEPT = 200  # the most such questions a plan keeps, the newest
+SURE_TOLD = 20  # sure answers, before the app says how many of a hundred are right; half as many guesses
+SURE_FADES = 200  # answers of a kind, past which all count half: how one is now, not how one began
 GAMES_FEATURE = "games"  # the model's calls for them, in the ledger
 # D368: the lectures one student's playing has written by the strongest model in a day, and in all: past the
 # first the small one writes, which costs next to nothing. What failed, and what the server had written on its
@@ -22229,6 +22233,92 @@ def games_missed(subscription: Subscription, keys: Iterable[str]) -> Subscriptio
     return replace(subscription, options={**subscription.options, "games_seen": seen})
 
 
+def _sure_due(subscription: Subscription, now: datetime) -> dict[str, str]:
+    """D423: the questions that come back today, each with its course's key."""
+    kept = subscription.options.get("games_sure") or {}
+    today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    return {key: course for key, (back, course) in kept.items() if back <= today}
+
+
+def games_said(
+    subscription: Subscription, said: Iterable[tuple[str, bool, bool]], course: str, now: datetime
+) -> tuple[Subscription, list[str]]:
+    """D423: a round's answers, each (question, sure or a guess, right or wrong), and what its end says of
+    them. A wrong one given as sure comes back in a week, as it is the kind that returns once its correction
+    is forgotten; one that had come back leaves when it is right and sure, else it waits a week more. Nothing
+    is counted until the student has called one a guess: before, an answer tapped says nothing of how sure."""
+    known = _games_seen(subscription)
+    said = [x for x in said if x[0] in known]
+    counts = {k: list(v) for k, v in (subscription.options.get("games_calibration") or {}).items()}
+    if not said or not (counts.get("guess") or any(not sure for _key, sure, _right in said)):
+        return subscription, []
+    due = _sure_due(subscription, now)
+    kept = dict(subscription.options.get("games_sure") or {})
+    back = (now.astimezone(_zone(subscription.options["tz"])).date() + SURE_BACK).isoformat()
+    here: dict[str, list[int]] = {"sure": [0, 0], "guess": [0, 0]}
+    again: set[str] = set()
+    for key, sure, right in said:
+        here["sure" if sure else "guess"][0] += right
+        here["sure" if sure else "guess"][1] += 1
+        if key in due and sure and right:
+            kept.pop(key, None)
+            again.discard(key)
+        elif key in due or (sure and not right):
+            kept.pop(key, None)  # the newest last
+            kept[key] = [back, course_key(course)]
+            again.add(key)
+    for how, (hits, of) in here.items():
+        had = counts.get(how) or [0, 0]
+        both = [had[0] + hits, had[1] + of]
+        counts[how] = [round(n / 2) for n in both] if both[1] > SURE_FADES else both
+    options = {**subscription.options, "games_calibration": counts}
+    options["games_sure"] = dict(list(kept.items())[-SURE_KEPT:])
+    return replace(subscription, options=options), _said_of(here, counts, len(again))
+
+
+def _said_of(here: Mapping[str, Sequence[int]], counts: Mapping[str, Sequence[int]], again: int) -> list[str]:
+    """What the end of a round says of how sure the answers were: the round's, so far, and what comes back."""
+    lines = []
+    if here["sure"][1]:
+        lines.append(_("Sure answers: {n} of {of} right.", n=here["sure"][0], of=here["sure"][1]))
+    if here["guess"][1]:
+        lines.append(_("Guesses: {n} of {of} right.", n=here["guess"][0], of=here["guess"][1]))
+    (right, of), (lucky, tries) = counts["sure"], counts["guess"]
+    if of >= SURE_TOLD:
+        so_far = _("So far, of every 100 sure answers {n} were right.", n=round(100 * right / of))
+        if right < 0.8 * of:
+            so_far += " " + _("Before you give one as sure, try to say why it is right.")
+        lines.append(so_far)
+    if tries >= SURE_TOLD / 2 and lucky >= 0.7 * tries:
+        most = round(100 * lucky / tries)
+        lines.append(_("You know more than you think: of every 100 guesses {n} were right.", n=most))
+    if again:
+        lines.append(_n("{n} question comes back in a week.", "{n} questions come back in a week.", again))
+    return lines
+
+
+def sure_back(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> list[dict]:
+    """D423, for the games' page: in which courses questions come back today, how many, and what to play them
+    on; only those still there to be asked."""
+    due = _sure_due(subscription, now or datetime.now(UTC))
+    if not due:
+        return []
+    decks = _decks(store, subscription)
+    names = {course_key(n): n for n in (*decks, *topic_courses(subscription))}
+    out = []
+    for key in (k for k in dict.fromkeys(due.values()) if k in names):
+        made = [x["made"] or {} for x in _game_lectures(store, subscription, key)]
+        asked = {q["id"] for m in made for sort in ("quiz", "statements") for q in m.get(sort, ())}
+        dealt = {f"c{c.id}{mark}" for c in decks.get(names[key], ()) for mark in "qt"}
+        for on, there in (("", asked), (MY_CARDS, dealt)):
+            n = sum(course == key and q in there for q, course in due.items())
+            if n:
+                out.append({"course": names[key], "n": n, "on": on})
+    return out
+
+
 def played_on(store: str | os.PathLike, token: str, round_: Mapping, now: datetime) -> None:
     """A round given to a student: its questions are asked last from now on (AUDIT 201), and a lecture that
     a classmate had written is counted as given again (D360), once a student."""
@@ -22324,9 +22414,12 @@ def _of_deck(
     rounds: list[dict] = []
     used: set[str] = set()
     marks = rng.sample(list(lines), len(lines))
+    first = {m: {c.id for c in deck if seen.get(f"c{c.id}{m}") == ""} for m in lines}
     while len(rounds) < TRUTH_ROUNDS:
         mark = marks[len(rounds) % len(marks)]
-        left = [c for c in lines[mark] if c.id not in used]
+        # A card whose other question comes first in this round (D292, D423) is left for that one.
+        kept = {c for m in lines if m != mark for c in first[m]} - first[mark]
+        left = [c for c in lines[mark] if c.id not in used | kept]
         if not left:
             used.clear()  # every card given once: round them again
             left = lines[mark]
@@ -22368,7 +22461,8 @@ def quiz_view(
     sorts = ("quiz", "statements") if kind == "mix" else ("quiz",)
     decks = _decks(store, subscription)
     ground = _ground(store, subscription, sorts, decks, QUIZ_OPTIONS, now, course, on, week)
-    rng, seen = random.Random(secrets.randbits(64)), _games_seen(subscription)
+    due = _sure_due(subscription, now)  # D423: those come first
+    rng, seen = random.Random(secrets.randbits(64)), {**_games_seen(subscription), **dict.fromkeys(due, "")}
     weeks: list[dict] = []
     if ground["deck"]:
         deck = ground["deck"]
@@ -22385,9 +22479,11 @@ def quiz_view(
         lines = [asks, says] if rng.random() < 0.5 else [says, asks]
         rounds = _turns(*lines) if kind == "mix" else asks[:TRUTH_ROUNDS]
         rounds = rounds if len(rounds) >= QUIZ_LEAST else []
+    rounds = [{**r, "again": r["key"] in due} for r in rounds]
     return {
         **_round_of(ground, kind, subscription, rounds),
         "kind": kind,
+        "guessed": "games_calibration" in subscription.options,  # D423: how to say one guesses is known
         "weeks": weeks,
         "week": week,
         "rounds": rounds,

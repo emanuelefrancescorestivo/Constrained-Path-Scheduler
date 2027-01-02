@@ -2,7 +2,8 @@
 {# D264: Quiz, a question and four answers to choose from, and Mix, quiz questions and true-or-false
    sentences in one round. D360: written by the model from each lecture, once a class (`_game_on.html`), or
    made of the student's own cards. Every choice is a button that knows whether it is right (play.js); like
-   the other games it changes no card's memory and gives no points; the best round per course is kept. #}
+   the other games it changes no card's memory and gives no points; the best round per course is kept.
+   D423: each answer is given as known or as a guess. #}
 {% set title = _("Mix") if view.kind == "mix" else _("Quiz") %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
@@ -26,7 +27,7 @@
 <nav class="seg-links match-courses course-chips week-chips" aria-label="{{ _('Weeks') }}"><a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}&amp;on=cards"{% if not view.week %} aria-current="page"{% endif %}>{{ _("Everything") }}</a>{% for w in view.weeks %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}&amp;on=cards&amp;week={{ w.value }}"{% if w.value == view.week %} aria-current="page"{% endif %}>{{ w.label }}</a>{% endfor %}</nav>
 {% endif %}
 {% if view.ready %}
-<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
+<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}" data-returns="{{ _('You gave it as sure: it comes back in a week.') }}"{% if view.guessed %} data-guessed{% endif %}>
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
@@ -34,13 +35,14 @@
   </div>
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}
-  {{ quiz_card(r, not loop.first) }}
+  {{ quiz_card(r, not loop.first, sure=true, told=view.guessed or not loop.first) }}
   {% endfor %}
   <div class="match-end" data-quiz-end hidden>
     <p class="match-score"><b data-quiz-score></b>/{{ view.count }}</p>
     <p class="muted" data-quiz-time></p>
     <p class="match-new" data-quiz-new hidden>{{ _("A new best!") }}</p>
     <p class="muted" data-quiz-before hidden>{{ _("Your best") }}: <b data-quiz-best></b></p>
+    <div class="quiz-said" data-quiz-said hidden></div>
     {# D292: what the round got wrong, with the right answer and why; they come back first next round. #}
     <div class="quiz-missed" data-quiz-missed hidden>
       <h2>{{ _("What you missed") }}</h2>
