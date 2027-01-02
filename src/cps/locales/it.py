@@ -7395,7 +7395,7 @@ MESSAGES: dict[str, str] = {
     "See all you have done": "Guarda tutto quello che hai fatto",
     "Write down a session": "Segna una sessione",
     "Put it on your list": "Mettilo in lista",
-    "See your garden": "Guarda il tuo giardino",
+    "See your days": "Guarda i tuoi giorni",
     "Ask Spark a question": "Fai una domanda a Spark",
     "Answer {n} card now": "Rispondi a {n} carta adesso",
     "Answer {n} cards now": "Rispondi a {n} carte adesso",

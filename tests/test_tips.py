@@ -127,7 +127,12 @@ def test_a_story_is_read_at_a_glance_and_opens_where_it_is_done(semester, tmp_pa
             view = service.tips_view(topic, tmp_path, semester, MORNING)
             doors |= {t["does"]["href"] for t in view["tips"]}
         for path in doors:
-            assert web.get(f"/p/{semester.token}{path}").status_code == 200, path
+            page = web.get(f"/p/{semester.token}{path}")
+            assert page.status_code == 200, path
+            # AUDIT 360: a button opens the student's own page, at the part it names, never one that explains.
+            there, _hash, part = path.partition("#")
+            assert there not in ("/garden", "/science", "/how"), path
+            assert not part or f'id="{part}"' in page.text, path
         studying = {
             t["key"]: t["does"]["says"]
             for t in service.tips_view("studying", tmp_path, semester, MORNING)["tips"]

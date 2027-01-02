@@ -2957,3 +2957,6 @@ to leave. Found by the owner, with a picture of a session of one minute: "possia
 
 **359. The older cards to share had words nobody could read, and lent their styles to two other pages.** Severity: low, since D224 and D252. On the Share page the scene chosen for a card was white on a pale pill, and "GIORNATA DI STUDIO" ran off the receipt; on Today the card of a finished semester lost its margin, and the page of its numbers the width of its columns, to rules written for the
 recap's cards under the same names. Found in the owner's pictures of them, and taking them away (D420). Status: fixed; the cards and their rules are gone.
+
+**360. The tip on a missed day opened the page that explains the app.** Severity: low, since D404. "See your garden", under "One missed day ruins nothing", led to `/garden`, which is How it works, its courses drawn as plants: who tapped it to see their own days read about memory instead. The test asked each button only for a page that
+answers. Found by the owner, with a picture of both pages: "è corretto?". Status: fixed; the button is "See your days" and opens them on You, the last five weeks day by day; the test asks for the part a button names, and refuses a page that explains (`tests/test_tips.py`).

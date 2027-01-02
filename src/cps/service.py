@@ -26798,7 +26798,7 @@ TIP_DOORS: dict[str, tuple[str, str]] = {
     "track": ("Write down a session", "/log?new=1"),
     "if-then": ("See your sessions", "/week"),
     "plan-it": ("Put it on your list", "/todo"),
-    "habit": ("See your garden", "/garden"),
+    "habit": ("See your days", "/you#you-days"),
 }
 
 
